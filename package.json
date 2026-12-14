@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "fetch-osm": "tsx scripts/fetch-osm.ts"
+    "fetch-osm": "tsx scripts/fetch-osm.ts",
+    "test:collision": "tsx scripts/test-collision.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",
