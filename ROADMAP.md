@@ -1,5 +1,14 @@
 # Roadmap
 
+> El 2D (Phaser) está congelado en el tag `v0.1-2d`. El desarrollo continúa en 3D (Three.js) en la rama `feat/3d`.
+
+## Bug conocido (pendiente): el personaje 2D entra a veces en edificios
+
+No se arregla en el 2D. Causas identificadas en el diagnóstico (detalle en la sección siguiente):
+- **Colisión (Phaser):** solo se comprueba la posición final de cada frame; con deltas grandes (lag, pestaña en segundo plano) atraviesa edificios finos.
+- **Datos (corregido en `main`):** el script ignoraba los edificios multipolígono (relaciones OSM).
+- Posible origen compartido con el 3D: datos/proyección. Si el 3D revela otra causa en esa capa, se avisa antes de tocarla.
+
 ## Requisitos para la versión 3D (hallazgos del diagnóstico de colisiones)
 
 Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/map/Collision.ts`, `src/player/Player.ts`) y **no se arreglan en 2D**: hay que resolverlos en la versión 3D.
