@@ -45,7 +45,12 @@ function drawChunk(ctx: CanvasRenderingContext2D, map: MapData, ox: number, oy: 
   };
   const fillPoly = (p: Polygon, fill: string, edge: string, lw: number) => {
     path(p.pts, true);
-    ctx.fillStyle = fill; ctx.fill();
+    for (const h of p.holes ?? []) {
+      ctx.moveTo(h[0], h[1]);
+      for (let i = 2; i < h.length; i += 2) ctx.lineTo(h[i], h[i + 1]);
+      ctx.closePath();
+    }
+    ctx.fillStyle = fill; ctx.fill('evenodd');
     ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
   };
 

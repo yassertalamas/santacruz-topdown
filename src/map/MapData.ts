@@ -3,7 +3,7 @@ import { Bbox, Projection } from './projection';
 
 /** Puntos aplanados [x0, y0, x1, y1, ...] en píxeles del mundo. */
 export interface Road { highway: string; name?: string; width: number; pts: number[] }
-export interface Polygon { pts: number[]; minX: number; minY: number; maxX: number; maxY: number }
+export interface Polygon { pts: number[]; holes?: number[][]; minX: number; minY: number; maxX: number; maxY: number }
 export interface Park extends Polygon { name?: string }
 
 interface GeoFeature {
@@ -42,7 +42,9 @@ export class MapData {
         const wm = ROAD_WIDTH_M[highway ?? ''] ?? DEFAULT_ROAD_WIDTH_M;
         this.roads.push({ highway: highway ?? '', name, width: wm / METERS_PER_PIXEL, pts: flat(f.geometry.coordinates as number[][]) });
       } else {
-        const p = poly(flat((f.geometry.coordinates as number[][][])[0]));
+        const rings = f.geometry.coordinates as number[][][];
+        const p = poly(flat(rings[0]));
+        if (rings.length > 1) p.holes = rings.slice(1).map(flat);
         if (kind === 'building') this.buildings.push(p);
         else if (kind === 'plaza') this.plaza = { ...p, name };
         else this.parks.push({ ...p, name });
