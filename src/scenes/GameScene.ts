@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
 import { MapData } from '../map/MapData';
 import { renderMap } from '../map/MapRenderer';
+import { CollisionGrid } from '../map/Collision';
+import { Player } from '../player/Player';
 
 const ZOOM = 1.5;
 
 export class GameScene extends Phaser.Scene {
   private map!: MapData;
+  private player!: Player;
 
   constructor() {
     super('GameScene');
@@ -29,7 +32,17 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, this.map.width, this.map.height);
     cam.setZoom(ZOOM);
-    cam.centerOn(px, py);
 
+    const collision = new CollisionGrid(this.map.buildings, this.map.width);
+    this.player = new Player(this, px, py, collision, this.map);
+    cam.startFollow(this.player.container, true, 0.15, 0.15);
+    cam.roundPixels = true;
+
+    if (import.meta.env.DEV) (window as unknown as { __scene: GameScene }).__scene = this;
+
+  }
+
+  update(_time: number, delta: number): void {
+    this.player.update(delta);
   }
 }
