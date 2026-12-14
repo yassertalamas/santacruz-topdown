@@ -11,6 +11,7 @@ Prototipo mínimo de un juego **top-down** ambientado en el **casco viejo de San
 | WASD / flechas | Mover (8 direcciones) |
 | Shift | Correr |
 | M | Mostrar/ocultar minimapa |
+| F1 | Depuración: dibuja los contornos reales de colisión |
 
 El personaje aparece en la Plaza 24 de Septiembre, choca con los edificios y la cámara lo sigue. El HUD muestra el nombre de la calle más cercana.
 
@@ -34,7 +35,7 @@ El contenido de `dist/` se puede servir desde cualquier servidor estático (ngin
 npm run fetch-osm
 ```
 
-`scripts/fetch-osm.ts` consulta Overpass **una vez** y escribe `public/data/centro.geojson` (calles `highway=*`, edificios `building=*` y parques/jardines). Ese archivo está commiteado: el juego **no** llama a Overpass en tiempo de ejecución. El script prueba varios mirrors de Overpass en orden por si alguno falla.
+`scripts/fetch-osm.ts` consulta Overpass **una vez** y escribe `public/data/centro.geojson` (calles `highway=*`, edificios `building=*` —tanto ways como relaciones multipolígono, con sus huecos— y parques/jardines). Ese archivo está commiteado: el juego **no** llama a Overpass en tiempo de ejecución. El script prueba varios mirrors de Overpass en orden por si alguno falla.
 
 ## Decisiones técnicas
 
@@ -64,6 +65,4 @@ public/data/  centro.geojson
 
 ## Roadmap
 
-1. Despliegue en AWS (S3 + CloudFront, desde la CI).
-2. Vehículos.
-3. Más allá: NPCs, tráfico, interiores (fuera del alcance actual).
+Ver [ROADMAP.md](ROADMAP.md).

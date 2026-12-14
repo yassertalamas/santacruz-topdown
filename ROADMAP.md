@@ -1,0 +1,31 @@
+# Roadmap
+
+## Requisitos para la versión 3D (hallazgos del diagnóstico de colisiones)
+
+Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/map/Collision.ts`, `src/player/Player.ts`) y **no se arreglan en 2D**: hay que resolverlos en la versión 3D.
+
+1. **Colisión continua (swept / subpasos).** Hoy el movimiento solo comprueba la posición final de cada frame. Medido en el navegador (corriendo a 240 px/s, apuntando contra el centro de cada edificio):
+   | delta por frame | edificios atravesados |
+   |---|---|
+   | 16.7 ms (60 fps) | 0 / 1789 |
+   | 50 ms | 0 / 1640 |
+   | 100 ms | 4 / 1630 |
+   | 200 ms | 401 / 1699 |
+   | 1000 ms | 888 / 1973 |
+
+   Con 60 fps no ocurre, pero un pico de lag o volver a la pestaña tras estar en segundo plano sí puede hacer que el personaje atraviese paredes. En 3D: dividir el movimiento en subpasos de menos de `radio` píxeles, o hacer barrido (swept circle) contra los segmentos, y limitar el `delta` máximo.
+2. **Huecos interiores (patios).** Los 50 edificios multipolígono con huecos se dibujan con su patio, pero la colisión usa solo el anillo exterior, así que los patios son sólidos. En 3D: tratar los huecos como zonas transitables (o como interiores) si se quiere acceso.
+3. **Polígonos que salen del bbox.** 40 edificios cruzan el borde del bbox (coordenadas negativas o mayores que el mapa). La rejilla espacial indexa con `cy * cols + cx`, lo que aliasaría celdas con índices fuera de rango. No se detectaron colisiones fantasma (0 en 60 000 sondeos), pero conviene recortar los polígonos al bbox o usar una clave segura.
+4. **Radio y forma del jugador:** el círculo de 6 px es una aproximación; en 3D definir una cápsula real.
+
+## Datos (capa compartida con 3D)
+
+- ✅ Corregido: el script ignoraba los edificios que son **relaciones multipolígono** (56 relaciones → 60 polígonos, 50 con huecos). Ahora se ensamblan los anillos y se incluyen.
+- ⚠️ Pendiente de verificar: **21 ways `building:part`** no se descargan. Si son partes de edificios que ya tienen contorno no importa; si no tienen contorno, faltarían edificios. Overpass estaba saturado y no se pudo comprobar; revisar al regenerar.
+- OSM no está completo: manzanas enteras sin edificios mapeados (patios, solares) se ven como terreno libre. Eso no es un error del juego.
+
+## Próximos pasos
+
+1. Despliegue en AWS (S3 + CloudFront, desde la CI).
+2. Vehículos.
+3. Versión 3D.
