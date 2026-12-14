@@ -69,7 +69,7 @@ export function proceduralFacade(s: FacadeStyle): THREE.CanvasTexture {
     } else {
       for (let b = 0; b < s.bays; b++) {
         const cx = (b + 0.5) * bayW;
-        win(cx, top + 0.6, Math.min(1.2, bayW * 0.45), upperH - 1.3, s.windows === 'arch');
+        win(cx, top + 0.5, Math.min(s.windows === 'arch' ? 1.7 : 1.2, bayW * 0.5), upperH - 1.1, s.windows === 'arch');
         if (s.balconyColor && fl === 1) { g.fillStyle = s.balconyColor; g.fillRect((cx - 0.75) * px, (top + upperH - 0.75) * py, 1.5 * px, 0.14 * py); }
       }
       g.fillStyle = s.trim; g.fillRect(0, (top + upperH - 0.18) * py, W, 0.2 * py);

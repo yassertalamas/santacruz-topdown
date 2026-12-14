@@ -2,10 +2,16 @@ import * as THREE from 'three';
 import { Building, MapData } from '../map/MapData';
 import { catedral } from './catedral';
 import { casaCultura } from './casaCultura';
+import { casaGobierno } from './casaGobierno';
+import { clubSocial } from './clubSocial';
+import { edificioArgentina } from './edificioArgentina';
 import { Ctx, Landmark } from './kit';
+import { minorLandmarks } from './minor';
+import { createPlaza } from './plaza';
+import { shoppingBolivar } from './shoppingBolivar';
 
 /** Edificios modelados a mano (el resto del mapa se extruye genéricamente). */
-const LANDMARKS: Landmark[] = [catedral, casaCultura];
+const LANDMARKS: Landmark[] = [catedral, casaCultura, casaGobierno, clubSocial, shoppingBolivar, edificioArgentina, ...minorLandmarks];
 
 export interface LandmarkSet {
   group: THREE.Group;
@@ -31,5 +37,6 @@ export function createLandmarks(map: MapData): LandmarkSet {
       console.warn(`[landmarks] fallo al construir ${lm.name}`, e);
     }
   }
+  try { group.add(createPlaza(map)); } catch (e) { console.warn('[landmarks] fallo al construir la plaza', e); }
   return { group, replaced, heights };
 }

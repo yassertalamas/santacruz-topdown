@@ -146,7 +146,7 @@ export function hipRoof(cx: number, cz: number, w: number, d: number, y: number,
 }
 
 /** Arcada: columnas redondas con arcos sobre una cara, delante de un muro oscuro interior. */
-export function arcade(f: Face, u0: number, u1: number, count: number, height: number, mat: THREE.Material, backMat: THREE.Material, off = -0.5): THREE.Group {
+export function arcade(f: Face, u0: number, u1: number, count: number, height: number, mat: THREE.Material, backMat: THREE.Material, off = -0.5, backOff = off - 1.4): THREE.Group {
   const g = new THREE.Group();
   const span = ((u1 - u0) * f.len) / count;
   const r = Math.min(0.32, span * 0.1);
@@ -167,7 +167,7 @@ export function arcade(f: Face, u0: number, u1: number, count: number, height: n
   }
   // viga/entablamento sobre los arcos y muro del fondo
   g.add(faceBox(f, (u0 + u1) / 2, off, colH + archR, (u1 - u0) * f.len, 0.45, r * 2.4, mat));
-  g.add(faceBox(f, (u0 + u1) / 2, off - 1.4, 0, (u1 - u0) * f.len, height, 0.2, backMat));
+  g.add(faceBox(f, (u0 + u1) / 2, backOff, 0, (u1 - u0) * f.len, height, 0.2, backMat));
   return g;
 }
 
