@@ -6,8 +6,11 @@ const CELL = 64;
 export class CollisionGrid {
   private readonly cells = new Map<number, Polygon[]>();
   private readonly cols: number;
+  /** Polígonos realmente usados para colisión (para el overlay de depuración). */
+  readonly polygons: readonly Polygon[];
 
   constructor(polys: Polygon[], width: number) {
+    this.polygons = polys;
     this.cols = Math.ceil(width / CELL) + 1;
     for (const p of polys) {
       const x0 = Math.floor(p.minX / CELL), x1 = Math.floor(p.maxX / CELL);

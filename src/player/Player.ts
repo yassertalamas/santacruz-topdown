@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CollisionGrid } from '../map/Collision';
 
-const RADIUS = 6;
+export const RADIUS = 6;
 const WALK_SPEED = 130; // px/s
 const RUN_SPEED = 240;
 

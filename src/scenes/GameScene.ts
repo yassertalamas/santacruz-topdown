@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { MapData } from '../map/MapData';
 import { renderMap } from '../map/MapRenderer';
 import { CollisionGrid } from '../map/Collision';
+import { DebugOverlay } from './DebugOverlay';
 import { Hud } from './Hud';
 import { Player } from '../player/Player';
 
@@ -11,6 +12,7 @@ export class GameScene extends Phaser.Scene {
   private map!: MapData;
   private player!: Player;
   private hud!: Hud;
+  private debug!: DebugOverlay;
 
   constructor() {
     super('GameScene');
@@ -41,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     cam.roundPixels = true;
 
     this.hud = new Hud(this.map);
+    this.debug = new DebugOverlay(this, collision);
 
     if (import.meta.env.DEV) (window as unknown as { __scene: GameScene }).__scene = this;
 
@@ -49,5 +52,6 @@ export class GameScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.player.update(delta);
     this.hud.update(time, this.player.x, this.player.y);
+    this.debug.update(this.player.x, this.player.y);
   }
 }
