@@ -10,6 +10,7 @@ import { createRoads } from '../world/RoadsMesh';
 import { createLandmarks } from '../landmarks';
 import { PLAYER_RADIUS } from '../player/PlayerController';
 import { DebugOverlay } from './DebugOverlay';
+import { Credits } from './Credits';
 import { Minimap } from './Minimap';
 
 const SHADOWS = true;
@@ -70,6 +71,7 @@ export class Game {
     this.scene.add(this.player.model.root);
     this.debug = new DebugOverlay(this.scene, this.world);
     this.minimap = new Minimap(map);
+    new Credits();
 
     const prompt = document.getElementById('prompt')!;
     const canvas = this.renderer.domElement;

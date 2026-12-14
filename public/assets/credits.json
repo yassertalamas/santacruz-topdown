@@ -1,0 +1,26 @@
+{
+  "images": [
+    {
+      "osmId": 302936318,
+      "building": "Casa Municipal de Cultura Raúl Otero Reiche",
+      "title": "File:Casa de la Cultura 24 de Sep.jpg",
+      "author": "AriomPardo",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Casa_de_la_Cultura_24_de_Sep.jpg",
+      "changes": "Recortada, corregida la perspectiva, reducida a 1024 px y convertida a WebP.",
+      "file": "assets/facades/302936318.webp"
+    },
+    {
+      "osmId": 302935722,
+      "building": "Catedral Basílica Menor de San Lorenzo",
+      "title": "File:Basílica menor de San Lorenzo Mártir Santa Cruz de la Sierra, Bolivia.jpg",
+      "author": "KarenRobles",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_menor_de_San_Lorenzo_M%C3%A1rtir_Santa_Cruz_de_la_Sierra,_Bolivia.jpg",
+      "changes": "Recortada, corregida la perspectiva, cielo vuelto transparente, reducida a 1024 px y convertida a WebP.",
+      "file": "assets/facades/302935722.webp"
+    }
+  ]
+}

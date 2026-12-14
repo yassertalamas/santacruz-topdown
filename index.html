@@ -11,6 +11,11 @@
       .box { position: fixed; color: #fff; background: #000a; padding: 5px 10px; border-radius: 4px; pointer-events: none; }
       #street { top: 10px; left: 10px; font-weight: bold; font-size: 16px; }
       #hint { top: 10px; right: 10px; font-size: 12px; color: #ddd; }
+      #credits { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
+      #credits.hidden { display: none; }
+      #credits .panel { max-width: 640px; max-height: 80vh; overflow: auto; background: #1d2024; color: #eee; padding: 16px 22px; border-radius: 8px; font: 13px/1.45 system-ui, sans-serif; }
+      #credits a { color: #8cc4ff; }
+      #credits li { margin-bottom: 10px; }
       #credit { left: 8px; bottom: 8px; font-size: 12px; padding: 3px 6px; }
       #credit a { color: #fff; pointer-events: auto; }
       #debug { left: 10px; top: 52px; font: 12px monospace; white-space: pre; background: #000c; }
@@ -24,7 +29,7 @@
     <div id="game"></div>
     <div id="loading">Cargando Santa Cruz…</div>
     <div id="street" class="box">—</div>
-    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · Ratón (clic): cámara · Q/E: girar cámara · M: minimapa · F1: debug</div>
+    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · Ratón (clic): cámara · Q/E: girar cámara · M: minimapa · C: créditos · F1: debug</div>
     <div id="debug" class="box hidden"></div>
     <div id="minimap"><canvas id="minicanvas"></canvas></div>
     <div id="prompt">Haz clic para controlar la cámara con el ratón</div>

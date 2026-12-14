@@ -70,3 +70,10 @@ scripts/       fetch-osm.ts, test-collision.ts
 ```
 
 Ver [ROADMAP.md](ROADMAP.md).
+
+## Plaza 24 de Septiembre «real» (rama `feat/plaza-real`)
+La plaza y los edificios que dan a ella (`src/landmarks/`, un módulo por edificio) se modelan con la huella real de OSM
+y se texturizan con fotos de **Wikimedia Commons** con licencia libre (rectificadas con OpenCV, máx. 1K, en
+`public/assets/facades/<osm_id>.webp`) o, si no hay foto libre utilizable, con fachadas procedurales basadas en fotos de referencia.
+Créditos completos en [ASSETS.md](ASSETS.md) y dentro del juego con la tecla **C**. Las texturas de `public/assets/` conservan
+su propia licencia (CC BY-SA 4.0); el código sigue siendo MIT.
