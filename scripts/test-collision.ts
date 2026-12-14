@@ -12,9 +12,21 @@ const R = 0.4;
 const map = new MapData(JSON.parse(readFileSync('public/data/centro.geojson', 'utf8')), 1);
 const world = new CollisionWorld(solidsFromBuildings(map.buildings, () => 8), map.width, map.height);
 
+/** Índice propio de la prueba (independiente de CollisionWorld): cubetas de 32 m por bbox. */
+const BUCKET = 32;
+const buckets = new Map<string, typeof map.buildings>();
+for (const b of map.buildings) {
+  for (let cx = Math.floor(b.minX / BUCKET); cx <= Math.floor(b.maxX / BUCKET); cx++) {
+    for (let cz = Math.floor(b.minY / BUCKET); cz <= Math.floor(b.maxY / BUCKET); cz++) {
+      const k = `${cx},${cz}`;
+      (buckets.get(k) ?? buckets.set(k, []).get(k)!).push(b);
+    }
+  }
+}
+
 /** Punto dentro de un edificio (par/impar sobre todos sus anillos), independiente de CollisionWorld. */
 function insideAny(x: number, z: number): boolean {
-  for (const b of map.buildings) {
+  for (const b of buckets.get(`${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`) ?? []) {
     if (x < b.minX || x > b.maxX || z < b.minY || z > b.maxY) continue;
     let ins = false;
     for (const ring of [b.pts, ...(b.holes ?? [])]) {
@@ -44,8 +56,10 @@ for (const step of [0.15, 0.45, 2, 10, 50]) {
       let z = axis === 'x' ? (b.minY + b.maxY) / 2 : b.minY - 3;
       if (world.collides(x, z, R)) continue;
       tested++;
-      for (let i = 0; i < 400; i++) {
+      let stuck = 0;
+      for (let i = 0; i < 400 && stuck < 3; i++) { // 3 frames sin avanzar = bloqueado por la pared
         const p = world.move(x, z, axis === 'x' ? step : 0, axis === 'z' ? step : 0, R);
+        stuck = Math.hypot(p.x - x, p.z - z) < 0.01 ? stuck + 1 : 0;
         x = p.x; z = p.z;
         if (insideAny(x, z) || world.collides(x, z, R)) { violations++; break; }
         if ((axis === 'x' ? x : z) > (axis === 'x' ? b.maxX : b.maxY) + 3) break;
