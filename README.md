@@ -15,6 +15,7 @@ Juego ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dent
 | Clic + ratón | Capturar el ratón (pointer lock) y girar la cámara; Esc lo libera |
 | Rueda | Acercar / alejar la cámara |
 | Q / E | Girar la cámara con el teclado |
+| M | Minimapa: zona cercana → mapa completo (con la plaza marcada) → oculto |
 | F1 | Depuración: contornos de colisión, círculo del jugador, FPS, posición, draw calls |
 
 Apareces en la Plaza 24 de Septiembre. El HUD muestra la calle más cercana.
@@ -60,7 +61,7 @@ npm run fetch-osm
 ## Estructura
 
 ```
-src/game/      bucle del juego, F1 debug
+src/game/      bucle del juego, minimapa (M), F1 debug
 src/world/     edificios extruidos, calles, suelo, colores
 src/player/    CambaModel, PlayerController (+ cámara)
 src/physics/   CollisionWorld

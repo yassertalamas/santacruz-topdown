@@ -45,6 +45,9 @@ export class PlayerController {
     }, { passive: false });
   }
 
+  /** Dirección hacia la que mira la cámara (0 = norte). */
+  get viewYaw(): number { return this.camYaw; }
+
   private down(...codes: string[]): number { return codes.some((c) => this.keys.has(c)) ? 1 : 0; }
 
   update(dtRaw: number): void {

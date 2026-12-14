@@ -9,6 +9,7 @@ import { createGround, createPlazaLabel } from '../world/Ground';
 import { createRoads } from '../world/RoadsMesh';
 import { PLAYER_RADIUS } from '../player/PlayerController';
 import { DebugOverlay } from './DebugOverlay';
+import { Minimap } from './Minimap';
 
 const SHADOWS = true;
 
@@ -21,6 +22,7 @@ export class Game {
   world!: CollisionWorld;
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
+  private minimap!: Minimap;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -65,6 +67,7 @@ export class Game {
     this.player = new PlayerController(this.camera, this.renderer.domElement, this.world, sx, sz);
     this.scene.add(this.player.model.root);
     this.debug = new DebugOverlay(this.scene, this.world);
+    this.minimap = new Minimap(map);
 
     const prompt = document.getElementById('prompt')!;
     const canvas = this.renderer.domElement;
@@ -114,6 +117,7 @@ export class Game {
       this.streetEl.textContent = this.street.nearest(x, z, 40) ?? '—';
     }
 
+    this.minimap.update(x, z, this.player.viewYaw);
     this.debug.update(dt, x, z, this.player.speed, this.renderer);
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(() => this.frame());
