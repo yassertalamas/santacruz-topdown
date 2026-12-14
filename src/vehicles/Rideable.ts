@@ -37,6 +37,8 @@ export interface Rideable {
   readonly heading: number;
   /** Velocidad con signo a lo largo del rumbo (m/s). */
   readonly speed: number;
+  /** Inclinación lateral (rad, + = derecha) y velocidad con signo, para posar al conductor. */
+  readonly pose: { lean: number; speed: number };
   readonly interactRadius: number;
   readonly prompts: { mount: string; dismount: string };
 

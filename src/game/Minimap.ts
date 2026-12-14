@@ -64,7 +64,7 @@ export class Minimap {
   }
 
   /** @param yaw hacia dónde mira la cámara (0 = norte; adelante = (-sin yaw, -cos yaw)) */
-  update(x: number, z: number, yaw: number): void {
+  update(x: number, z: number, yaw: number, markers: { x: number; z: number }[] = []): void {
     if (this.mode === 'off') return;
     const g = this.ctx, W = this.canvas.width, H = this.canvas.height;
     g.clearRect(0, 0, W, H);
@@ -82,6 +82,14 @@ export class Minimap {
       const [px, pz] = this.map.plazaCenter;
       g.fillStyle = '#fff'; g.strokeStyle = '#1d3a12'; g.lineWidth = 2;
       g.beginPath(); g.arc((px / this.map.width) * W, (pz / this.map.height) * H, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    // Vehículos (cuadrito cian).
+    g.fillStyle = '#19d3ff'; g.strokeStyle = '#003a4d'; g.lineWidth = 1.5;
+    for (const m of markers) {
+      const mx = this.mode === 'local' ? sx + (m.x - x) * PX_PER_M * (W / (LOCAL_RADIUS * 2 * PX_PER_M)) : (m.x / this.map.width) * W;
+      const my = this.mode === 'local' ? sy + (m.z - z) * PX_PER_M * (H / (LOCAL_RADIUS * 2 * PX_PER_M)) : (m.z / this.map.height) * H;
+      if (mx < 4 || my < 4 || mx > W - 4 || my > H - 4) continue;
+      g.fillRect(mx - 4, my - 4, 8, 8); g.strokeRect(mx - 4, my - 4, 8, 8);
     }
     // Flecha del jugador apuntando hacia donde mira la cámara.
     g.save();

@@ -16,6 +16,19 @@
       #credits .panel { max-width: 640px; max-height: 80vh; overflow: auto; background: #1d2024; color: #eee; padding: 16px 22px; border-radius: 8px; font: 13px/1.45 system-ui, sans-serif; }
       #credits a { color: #8cc4ff; }
       #credits li { margin-bottom: 10px; }
+      #veh-keys { position: fixed; left: 10px; top: 42%; display: flex; flex-direction: column; gap: 6px; pointer-events: none; font: 14px system-ui, sans-serif; }
+      #veh-keys .krow { color: #fff9; background: #0006; padding: 6px 10px; border-radius: 6px; border: 2px solid transparent; transition: all .15s; }
+      #veh-keys .krow.active { color: #fff; background: #1c7c3acc; border-color: #7dffa0; transform: translateX(4px); }
+      #veh-keys kbd { display: inline-block; min-width: 18px; text-align: center; padding: 1px 6px; margin-right: 6px; border-radius: 4px; background: #fff3; border: 1px solid #fff6; font: bold 13px monospace; }
+      #veh-keys .active kbd { background: #fff; color: #145c2a; }
+      #ride-hud { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); text-align: center; color: #fff; background: #000a; padding: 8px 18px; border-radius: 10px; pointer-events: none; font-family: system-ui, sans-serif; }
+      #ride-hud .spd { font-size: 38px; font-weight: bold; line-height: 1; }
+      #ride-hud .spd small { font-size: 14px; font-weight: normal; margin-left: 3px; }
+      #ride-hud .bat { width: 170px; height: 9px; margin: 6px auto 2px; background: #fff3; border-radius: 5px; overflow: hidden; }
+      #ride-hud .bat div { height: 100%; background: #3ddc6a; }
+      #ride-hud .bat div.low { background: #ff5a4d; }
+      #ride-hud .battxt { font-size: 12px; color: #ddd; }
+      #veh-msg { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); font: bold 26px system-ui, sans-serif; color: #fff; text-shadow: 0 2px 6px #000; pointer-events: none; }
       #credit { left: 8px; bottom: 8px; font-size: 12px; padding: 3px 6px; }
       #credit a { color: #fff; pointer-events: auto; }
       #debug { left: 10px; top: 52px; font: 12px monospace; white-space: pre; background: #000c; }
@@ -29,7 +42,7 @@
     <div id="game"></div>
     <div id="loading">Cargando Santa Cruz…</div>
     <div id="street" class="box">—</div>
-    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · Ratón (clic): cámara · Q/E: girar cámara · M: minimapa · C: créditos · F1: debug</div>
+    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar patineta · Ratón (clic): cámara · Q/E: girar cámara · M: minimapa · C: créditos · F1: debug</div>
     <div id="debug" class="box hidden"></div>
     <div id="minimap"><canvas id="minicanvas"></canvas></div>
     <div id="prompt">Haz clic para controlar la cámara con el ratón</div>

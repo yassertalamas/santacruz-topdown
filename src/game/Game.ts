@@ -12,6 +12,9 @@ import { PLAYER_RADIUS } from '../player/PlayerController';
 import { DebugOverlay } from './DebugOverlay';
 import { Credits } from './Credits';
 import { Minimap } from './Minimap';
+import { Skateboard } from '../vehicles/Skateboard';
+import { Surface } from '../vehicles/Surface';
+import { VehicleManager } from '../vehicles/VehicleManager';
 
 const SHADOWS = true;
 
@@ -25,6 +28,8 @@ export class Game {
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
+  vehicles!: VehicleManager;
+  surface!: Surface;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -70,6 +75,12 @@ export class Game {
     this.player = new PlayerController(this.camera, this.renderer.domElement, this.world, sx, sz);
     this.scene.add(this.player.model.root);
     this.debug = new DebugOverlay(this.scene, this.world);
+
+    // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
+    this.surface = new Surface(map);
+    const spawn = this.findBoardSpawn(map);
+    this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
+    this.debug.addExtra(() => this.vehicles.debugText());
     this.minimap = new Minimap(map);
     new Credits();
 
@@ -96,6 +107,16 @@ export class Game {
     return [x, z];
   }
 
+  /** Punto de calzada libre lo más cerca posible del borde de la plaza (al lado del jugador). */
+  private findBoardSpawn(map: MapData): { x: number; z: number; heading: number } {
+    const [cx, cz] = map.plazaCenter;
+    
+    const free = (x: number, z: number) => !this.world.collides(x, z, 1.2) && this.surface.isRoad(x, z);
+    const near = this.surface.nearestRoadPoint(this.player.x, this.player.z, 200, free)
+      ?? this.surface.nearestRoadPoint(cx, cz, 400, free);
+    return near ?? { x: this.player.x + 3, z: this.player.z, heading: 0 };
+  }
+
   private resize(): void {
     const w = this.host.clientWidth || window.innerWidth, h = this.host.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
@@ -108,6 +129,7 @@ export class Game {
     const dt = (now - this.last) / 1000;
     this.last = now;
 
+    this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
 
     // El sol (y su frustum de sombras) sigue al jugador.
@@ -121,7 +143,7 @@ export class Game {
       this.streetEl.textContent = this.street.nearest(x, z, 40) ?? '—';
     }
 
-    this.minimap.update(x, z, this.player.viewYaw);
+    this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers());
     this.debug.update(dt, x, z, this.player.speed, this.renderer);
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(() => this.frame());
