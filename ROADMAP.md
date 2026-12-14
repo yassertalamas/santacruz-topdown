@@ -35,6 +35,13 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Próximos pasos
 
-1. Despliegue en AWS (S3 + CloudFront, desde la CI).
-2. Vehículos.
-3. Versión 3D.
+1. **Bug de colisiones 2D** (pendiente, congelado en `v0.1-2d`): ver arriba. El 3D lo resuelve con subpasos + depenetración y una prueba automática.
+2. **Auto**: vehículo conducible con física simple y colisión contra los mismos polígonos.
+3. **Tráfico**: coches de IA siguiendo la red de calles de OSM.
+4. **Primera misión**.
+5. **Despliegue en AWS** (S3 + CloudFront desde la CI).
+
+## Notas del 3D
+
+- Los requisitos de colisión listados arriba (subpasos, patios, polígonos fuera del bbox) quedaron **resueltos en `src/physics/CollisionWorld.ts`** y cubiertos por `npm run test:collision`.
+- Mejoras posibles: texturas/ventanas procedurales en fachadas, LOD o instancing para más zona, recorte de polígonos al bbox.

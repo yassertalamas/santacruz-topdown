@@ -1,19 +1,23 @@
 # santacruz-topdown
 
-Prototipo mínimo de un juego **top-down** ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dentro del Primer Anillo), con el mapa construido a partir de datos reales de OpenStreetMap. Alcance actual: solo mapa + personaje caminando.
+Juego ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dentro del Primer Anillo), construido con datos reales de OpenStreetMap. Ahora en **3D** (Three.js): caminas por el centro con un camba clásico, con cámara en tercera persona y colisiones contra los edificios reales.
 
-![Captura](docs/captura.jpg)
+![Captura 3D](docs/captura-3d.jpg)
+
+> La versión 2D top-down (Phaser) quedó congelada en el tag [`v0.1-2d`](../../releases/tag/v0.1-2d) / `git checkout v0.1-2d`. En `feat/3d` el código 2D (`src/scenes/`, `src/map/MapRenderer.ts`, `Collision.ts`) sigue en el árbol pero ya no se usa.
 
 ## Controles
 
 | Tecla | Acción |
 |---|---|
-| WASD / flechas | Mover (8 direcciones) |
+| WASD / flechas | Mover (relativo a la cámara) |
 | Shift | Correr |
-| M | Mostrar/ocultar minimapa |
-| F1 | Depuración: dibuja los contornos reales de colisión |
+| Clic + ratón | Capturar el ratón (pointer lock) y girar la cámara; Esc lo libera |
+| Rueda | Acercar / alejar la cámara |
+| Q / E | Girar la cámara con el teclado |
+| F1 | Depuración: contornos de colisión, círculo del jugador, FPS, posición, draw calls |
 
-El personaje aparece en la Plaza 24 de Septiembre, choca con los edificios y la cámara lo sigue. El HUD muestra el nombre de la calle más cercana.
+Apareces en la Plaza 24 de Septiembre. El HUD muestra la calle más cercana.
 
 ## Instalación y ejecución
 
@@ -21,13 +25,12 @@ Requisitos: Node.js 20+ y npm.
 
 ```bash
 npm install
-npm run dev       # servidor de desarrollo (http://localhost:5173)
-npm run build     # genera dist/ (web estática, rutas relativas)
-npm run preview   # sirve dist/ localmente
+npm run dev             # http://localhost:5173
+npm run build           # genera dist/ (web estática, rutas relativas)
+npm run preview
 npm run lint
+npm run test:collision  # prueba de colisiones sobre los datos reales
 ```
-
-El contenido de `dist/` se puede servir desde cualquier servidor estático (nginx, S3, etc.).
 
 ## Regenerar los datos de OSM
 
@@ -35,34 +38,34 @@ El contenido de `dist/` se puede servir desde cualquier servidor estático (ngin
 npm run fetch-osm
 ```
 
-`scripts/fetch-osm.ts` consulta Overpass **una vez** y escribe `public/data/centro.geojson` (calles `highway=*`, edificios `building=*` —tanto ways como relaciones multipolígono, con sus huecos— y parques/jardines). Ese archivo está commiteado: el juego **no** llama a Overpass en tiempo de ejecución. El script prueba varios mirrors de Overpass en orden por si alguno falla.
+`scripts/fetch-osm.ts` consulta Overpass **una vez** y escribe `public/data/centro.geojson`: calles (`highway=*`), edificios (`building=*`, ways **y relaciones multipolígono con huecos**, con sus tags `height` y `building:levels`) y parques. El archivo está commiteado; el juego no llama a Overpass en ejecución.
 
-## Decisiones técnicas
+## Decisiones técnicas (3D)
 
-- **Phaser 3 + Vite + TypeScript**: arranque rápido, build estático sin backend.
-- **Zona (bbox)**: en OSM no existe una vía única llamada «Primer Anillo»; solo hay la *Ciclovía/Senda Primer Anillo* (~50 tramos). Se usó la extensión de esa ciclovía más ~170 m de margen: `S -17.799, W -63.1905, N -17.773, E -63.170` (≈ 2.2 × 2.9 km). La plaza es el way OSM `440254832`, verificado vía Overpass.
-- **Proyección**: equirectangular local con origen en la esquina noroeste; metros por píxel configurable en `src/map/config.ts` (`METERS_PER_PIXEL = 0.5`). Para esta extensión es precisa de sobra.
-- **Rendimiento**: el mapa (~4350 × 5750 px) se pre-renderiza una sola vez en **chunks de 1024 px** con Canvas 2D; en ejecución solo se dibujan imágenes estáticas, así que mantiene ~60 fps.
-- **Colisiones**: código propio con una **rejilla espacial** de polígonos y prueba círculo-vs-polígono. Arcade Physics solo maneja rectángulos y los edificios de OSM son irregulares. El movimiento por ejes separados permite deslizarse a lo largo de las paredes.
-- **Calle más cercana**: distancia punto-segmento sobre las vías con nombre, refrescada 5 veces por segundo.
-- **HUD, minimapa y crédito OSM** en DOM, por simplicidad y para que no les afecte el zoom de la cámara.
-- **Personaje**: formas geométricas, sin assets externos.
+- **Three.js + Vite + TypeScript**, sin modelos ni texturas externas.
+- **Escala**: 1 unidad = 1 metro; el suelo es el plano XZ (x = este, z = sur). Se reutiliza `MapData` y la proyección equirectangular local del 2D (parametrizada con `mpp`).
+- **Edificios**: cada polígono se extruye (`ExtrudeGeometry`, con patios como huecos). Altura = `height` de OSM, o `building:levels` × 3 m, o un valor por defecto de 4–10 m (3 m las casetas) determinista por id. Fachada pastel y techo ~40 % más oscuro mediante color por vértice. Se **fusionan en chunks de 256 m** (≈ 116 mallas): pocas draw calls y *frustum culling*.
+- **Calles**: cintas planas a ras de suelo, ancho según tipo de vía, en 4 niveles de altura (milímetros) para evitar *z-fighting*; discos en uniones para curvas sin huecos.
+- **Luz**: ambiente + sol direccional con sombras (PCF, mapa 2048) que sigue al jugador; niebla para el borde del mundo.
+- **Personaje** (`src/player/CambaModel.ts`): solo primitivas — sombrero de saó, camisa y pantalón blancos, abarcas, piel morena y faja. Animación de piernas y brazos, más rápida y amplia al correr.
+- **Colisiones** (`src/physics/CollisionWorld.ts`): círculo contra los **polígonos reales** (plano XZ) con rejilla espacial. El movimiento se divide en **subpasos ≤ radio/2** y se **depenetra** contra la pared (desliza sin atascarse), por lo que no se atraviesan muros ni con picos de lag. El límite del mapa es parte de la colisión. Los patios (huecos) son transitables.
+- **Prueba automática** (`npm run test:collision`, también en CI): sobre los datos reales, ataca cada edificio con pasos de 0,15 a 50 m por frame y hace caminatas aleatorias con deltas de hasta 2 s; exige 0 violaciones. (En el 2D la misma idea atravesaba 401 de 1699 edificios con deltas de 200 ms.)
+- **Cámara**: tercera persona con seguimiento suave del punto de mira; se acerca al jugador si un edificio se interpone.
 
 ## Datos y licencias
 
 - Código: [MIT](LICENSE).
-- Datos del mapa: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), disponibles bajo la licencia [ODbL](https://opendatacommons.org/licenses/odbl/). Cualquier derivado de `public/data/centro.geojson` debe mantener la atribución y la misma licencia.
+- Mapa: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), bajo [ODbL](https://opendatacommons.org/licenses/odbl/). Derivados de `public/data/centro.geojson` deben conservar la atribución y la licencia.
 
 ## Estructura
 
 ```
-src/scenes/   escena del juego y HUD
-src/map/      datos, proyección, render por chunks, colisiones, buscador de calles
-src/player/   personaje
-scripts/      fetch-osm.ts
-public/data/  centro.geojson
+src/game/      bucle del juego, F1 debug
+src/world/     edificios extruidos, calles, suelo, colores
+src/player/    CambaModel, PlayerController (+ cámara)
+src/physics/   CollisionWorld
+src/map/       MapData, proyección, StreetFinder (compartido con el 2D)
+scripts/       fetch-osm.ts, test-collision.ts
 ```
-
-## Roadmap
 
 Ver [ROADMAP.md](ROADMAP.md).
