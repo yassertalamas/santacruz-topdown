@@ -7,6 +7,7 @@ import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
 import { PALETTE } from '../world/colors';
 import { createGround, createPlazaLabel } from '../world/Ground';
 import { createRoads } from '../world/RoadsMesh';
+import { createLandmarks } from '../landmarks';
 import { PLAYER_RADIUS } from '../player/PlayerController';
 import { DebugOverlay } from './DebugOverlay';
 import { Minimap } from './Minimap';
@@ -58,9 +59,10 @@ export class Game {
     this.map = new MapData(geo, 1); // 1 unidad = 1 metro
     const map = this.map;
 
-    this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings), createPlazaLabel(map));
+    const lm = createLandmarks(map);
+    this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings, lm.replaced), lm.group, createPlazaLabel(map));
 
-    this.world = new CollisionWorld(solidsFromBuildings(map.buildings, buildingHeight), map.width, map.height);
+    this.world = new CollisionWorld(solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), map.width, map.height);
     this.street = new StreetFinder(map);
 
     const [sx, sz] = this.findFreeSpot(map.plazaCenter[0], map.plazaCenter[1]);

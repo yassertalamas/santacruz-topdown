@@ -24,10 +24,11 @@ function ring(pts: number[]): THREE.Vector2[] {
  * Extruye cada polígono (con huecos) y fusiona los edificios por chunks espaciales:
  * pocas draw calls y frustum culling por chunk. Color por vértice: techo más oscuro que la fachada.
  */
-export function createBuildings(buildings: Building[]): THREE.Group {
+export function createBuildings(buildings: Building[], exclude?: Set<number>): THREE.Group {
   const chunks = new Map<string, THREE.BufferGeometry[]>();
 
   for (const b of buildings) {
+    if (exclude?.has(b.id)) continue; // modelado aparte en src/landmarks
     try {
       const shape = new THREE.Shape(ring(b.pts));
       for (const h of b.holes ?? []) shape.holes.push(new THREE.Path(ring(h)));
