@@ -8,6 +8,9 @@ export class DebugOverlay {
   private readonly circle: THREE.LineLoop;
   private readonly panel = document.getElementById('debug')!;
   private on = false;
+  private readonly extras: (() => string)[] = [];
+  get enabled(): boolean { return this.on; }
+  addExtra(fn: () => string): void { this.extras.push(fn); }
   private frames = 0;
   private acc = 0;
   private fps = 0;
@@ -53,7 +56,7 @@ export class DebugOverlay {
     const i = renderer.info;
     this.panel.textContent =
       `FPS ${this.fps.toFixed(0)}\npos x=${x.toFixed(1)} z=${z.toFixed(1)} m\nvel ${speed.toFixed(1)} m/s\n` +
-      `draw calls ${i.render.calls} · tris ${(i.render.triangles / 1000).toFixed(0)}k\ncolisión: ${world_count(this.lines)} aristas`;
+      `draw calls ${i.render.calls} · tris ${(i.render.triangles / 1000).toFixed(0)}k\ncolisión: ${world_count(this.lines)} aristas` + this.extras.map((f) => '\n' + f()).join('');
   }
 }
 
