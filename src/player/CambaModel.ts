@@ -23,6 +23,11 @@ export class CambaModel {
   private readonly legR = new THREE.Group();
   private readonly armL = new THREE.Group();
   private readonly armR = new THREE.Group();
+  private readonly hat = new THREE.Group();
+  private ridePose = 0; // 0 = a pie, 1 = montado
+  private rideTarget = 0;
+  private rideLean = 0;
+  private rideSpeed = 0;
   private phase = 0;
   private amount = 0; // 0 = quieto, 1 = animación completa
 
@@ -67,15 +72,31 @@ export class CambaModel {
     add(this.body, box(0.025, 0.02, 0.02), C.eye, 0.045, 1.59, 0.11);
 
     // Sombrero de saó: ala ancha, copa y cinta.
-    add(this.body, cyl(0.34, 0.34, 0.025), C.straw, 0, 1.66, 0);
-    add(this.body, cyl(0.135, 0.155, 0.14), C.straw, 0, 1.735, 0);
-    add(this.body, cyl(0.16, 0.16, 0.035), C.hatBand, 0, 1.685, 0);
+    this.hat.position.set(0, 1.66, 0);
+    add(this.hat, cyl(0.34, 0.34, 0.025), C.straw, 0, 0, 0);
+    add(this.hat, cyl(0.135, 0.155, 0.14), C.straw, 0, 0.075, 0);
+    add(this.hat, cyl(0.16, 0.16, 0.035), C.hatBand, 0, 0.025, 0);
+    this.body.add(this.hat);
 
     this.root.add(this.body);
   }
 
+  /**
+   * Postura de patinador: de lado (el modelo debe girarse 90° respecto a la tabla), piernas abiertas con las
+   * rodillas «flexionadas» (cuerpo más bajo), brazos abiertos y sombrero que se echa atrás con la velocidad.
+   * @param lean inclinación lateral de la tabla (rad), @param speed velocidad con signo (m/s)
+   */
+  setRiding(on: boolean, lean = 0, speed = 0): void {
+    this.rideTarget = on ? 1 : 0;
+    this.rideLean = lean; this.rideSpeed = speed;
+  }
+
+  get riding(): boolean { return this.rideTarget === 1; }
+
   /** @param speed0to1 0 = quieto, 1 = velocidad máxima. @param running correr = ciclo más rápido y más amplio. */
   update(dt: number, speed0to1: number, running: boolean): void {
+    this.ridePose += (this.rideTarget - this.ridePose) * Math.min(1, dt * 12);
+    if (this.ridePose > 0.01) { this.updateRide(dt); return; }
     const target = Math.min(1, speed0to1);
     this.amount += (target - this.amount) * Math.min(1, dt * 14);
     this.phase += dt * (running ? 15 : 9) * (0.4 + 0.6 * this.amount);
@@ -88,5 +109,27 @@ export class CambaModel {
     this.armR.rotation.x = s * swing * 0.85;
     this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.035 * this.amount;
     this.body.rotation.x = (running ? 0.14 : 0.04) * this.amount; // se inclina al avanzar
+    this.hat.rotation.set(0, 0, 0);
+    this.armL.rotation.z = this.armR.rotation.z = 0;
+    this.legL.rotation.z = this.legR.rotation.z = 0;
+  }
+
+  private updateRide(dt: number): void {
+    const k = this.ridePose, t = performance.now() / 1000;
+    const wobble = Math.sin(t * 7) * 0.05 * Math.min(1, Math.abs(this.rideSpeed) / 6);
+    const spread = 0.38 * k;
+    this.legL.rotation.set(0, 0, -spread);
+    this.legR.rotation.set(0, 0, spread);
+    this.armL.rotation.set(0, 0, (-1.15 + wobble - this.rideLean * 0.8) * k);
+    this.armR.rotation.set(0, 0, (1.15 + wobble - this.rideLean * 0.8) * k);
+    // Rodillas flexionadas: el cuerpo baja lo que suben los pies al abrir las piernas, y un poco más.
+    this.body.position.y = -(0.9 * (1 - Math.cos(spread)) + 0.09 * k);
+    this.body.rotation.set(0, 0, 0);
+    this.body.rotation.x = 0.1 * k; // ligera inclinación del torso hacia delante
+    // Sombrero: el viento lo echa hacia atrás (opuesto al avance) y lo hace bambolear.
+    const wind = Math.min(1, Math.abs(this.rideSpeed) / 12);
+    this.hat.rotation.set(0, 0, 0);
+    this.hat.rotation.z = (wind * 0.22 + Math.sin(t * 9) * 0.03 * wind) * k * Math.sign(this.rideSpeed || 1);
+    void dt;
   }
 }
