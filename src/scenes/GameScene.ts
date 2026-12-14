@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { MapData } from '../map/MapData';
 import { renderMap } from '../map/MapRenderer';
 import { CollisionGrid } from '../map/Collision';
+import { Hud } from './Hud';
 import { Player } from '../player/Player';
 
 const ZOOM = 1.5;
@@ -9,6 +10,7 @@ const ZOOM = 1.5;
 export class GameScene extends Phaser.Scene {
   private map!: MapData;
   private player!: Player;
+  private hud!: Hud;
 
   constructor() {
     super('GameScene');
@@ -38,11 +40,14 @@ export class GameScene extends Phaser.Scene {
     cam.startFollow(this.player.container, true, 0.15, 0.15);
     cam.roundPixels = true;
 
+    this.hud = new Hud(this.map);
+
     if (import.meta.env.DEV) (window as unknown as { __scene: GameScene }).__scene = this;
 
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
     this.player.update(delta);
+    this.hud.update(time, this.player.x, this.player.y);
   }
 }
