@@ -12,4 +12,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test:collision
+      - run: npm run test:patineta
       - run: npm run build

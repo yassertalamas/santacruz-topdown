@@ -77,3 +77,13 @@ y se texturizan con fotos de **Wikimedia Commons** con licencia libre (rectifica
 `public/assets/facades/<osm_id>.webp`) o, si no hay foto libre utilizable, con fachadas procedurales basadas en fotos de referencia.
 Créditos completos en [ASSETS.md](ASSETS.md) y dentro del juego con la tecla **C**. Las texturas de `public/assets/` conservan
 su propia licencia (CC BY-SA 4.0); el código sigue siendo MIT.
+
+## Patineta eléctrica (rama `feat/patineta`)
+Una patineta eléctrica aparece aparcada en la calle junto a la plaza (cuadrito cian en el minimapa).
+- **E**: subir (a menos de 2 m, a pie) / bajar (montado). El panel lateral izquierdo muestra ambas teclas; la de subir se ilumina solo cuando estás cerca.
+- **W** acelera, **S** frena (parado: marcha atrás), **A/D** giran (más abierto a más velocidad), **Shift** turbo. HUD con km/h y batería.
+- Choque suave: rebota; choque fuerte de frente: el camba se cae, se levanta a los ~2 s y la patineta se queda ahí. Bordillos: se suben despacio, a alta velocidad se rebota.
+- Si bajas rápido, primero frena sola.
+- Todos los parámetros en `src/config/patineta.ts`. El sistema genérico está en `src/vehicles/` (`Rideable`, `VehicleManager`) para añadir un auto después.
+- `npm run test:patineta`: prueba headless (no atraviesa edificios, choque fuerte/suave, bordillos, batería, punto de bajada libre).
+- F1 muestra además estado, velocidad, batería y la zona de interacción (círculo amarillo; verde si estás dentro).

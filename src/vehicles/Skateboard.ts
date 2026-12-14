@@ -118,7 +118,9 @@ export class Skateboard implements Rideable {
     const bl = Math.hypot(bx, bz);
     if (bl / dt > 0.5 && this.bounceCd === 0) {
       this.x = p.x; this.z = p.z;
-      this.impact(-bx / bl, -bz / bl, bl / dt, true);
+      const nx = -bx / bl, nz = -bz / bl;
+      // Velocidad real contra la pared (la parte bloqueada de un solo paso subestimaría el golpe).
+      this.impact(nx, nz, Math.abs(this.speed * (hx * nx + hz * nz)), true);
       return;
     }
 
@@ -195,7 +197,6 @@ export class Skateboard implements Rideable {
 
   hud(): VehicleHud { return { speedKmh: Math.abs(this.speed) * 3.6, battery: this.battery }; }
 
-  /** Intensidad de inclinación y rebote, para posar al camba. */
   get pose(): { lean: number; speed: number } { return { lean: this.lean, speed: this.speed }; }
 
   debugText(): string {

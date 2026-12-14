@@ -36,7 +36,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 ## Próximos pasos
 
 1. **Bug de colisiones 2D** (pendiente, congelado en `v0.1-2d`): ver arriba. El 3D lo resuelve con subpasos + depenetración y una prueba automática.
-2. **Auto**: vehículo conducible con física simple y colisión contra los mismos polígonos.
+2. **Auto**: vehículo conducible; implementar `Rideable` (`src/vehicles/Rideable.ts`) y añadirlo al `VehicleManager`: la tecla E, el HUD, la cámara y el frenado al bajar ya funcionan con cualquier vehículo. ✅ La patineta eléctrica ya usa este sistema (rama `feat/patineta`).
 3. **Tráfico**: coches de IA siguiendo la red de calles de OSM.
 4. **Primera misión**.
 5. **Despliegue en AWS** (S3 + CloudFront desde la CI).
@@ -45,3 +45,8 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 - Los requisitos de colisión listados arriba (subpasos, patios, polígonos fuera del bbox) quedaron **resueltos en `src/physics/CollisionWorld.ts`** y cubiertos por `npm run test:collision`.
 - Mejoras posibles: texturas/ventanas procedurales en fachadas, LOD o instancing para más zona, recorte de polígonos al bbox.
+
+## Patineta: pendientes conocidos
+- Los bordillos son **lógicos** (frontera calzada ↔ acera/plaza según las calles de OSM, `src/vehicles/Surface.ts`); el suelo sigue siendo plano y no hay geometría de bordillo/acera con altura.
+- Fuera de alcance por ahora: trucos, sonido, varias patinetas, NPCs y tráfico.
+- Rodillas del camba: la postura de patinador las simula bajando el cuerpo y abriendo las piernas (las piernas del modelo son una pieza sin articulación).
