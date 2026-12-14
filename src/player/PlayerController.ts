@@ -1,0 +1,111 @@
+import * as THREE from 'three';
+import { CollisionWorld } from '../physics/CollisionWorld';
+import { CambaModel } from './CambaModel';
+
+export const PLAYER_RADIUS = 0.4;
+const WALK_SPEED = 4.5; // m/s
+const RUN_SPEED = 9;
+const EYE_HEIGHT = 1.5;
+
+/** Camba controlable (WASD/flechas, Shift) con cámara en tercera persona (ratón con pointer lock, Q/E, rueda). */
+export class PlayerController {
+  readonly model = new CambaModel();
+  x: number;
+  z: number;
+  speed = 0;
+  running = false;
+
+  private heading = 0; // yaw del modelo
+  private camYaw = 0; // dirección hacia donde mira la cámara (0 = norte, -z)
+  private camPitch = 0.55; // elevación sobre el horizonte
+  private camDist = 9;
+  private readonly smoothTarget = new THREE.Vector3();
+  private readonly keys = new Set<string>();
+
+  constructor(
+    private readonly camera: THREE.PerspectiveCamera,
+    private readonly canvas: HTMLCanvasElement,
+    private readonly world: CollisionWorld,
+    x: number, z: number,
+  ) {
+    this.x = x; this.z = z;
+    this.smoothTarget.set(x, EYE_HEIGHT, z);
+
+    window.addEventListener('keydown', (e) => { this.keys.add(e.code); });
+    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); });
+    window.addEventListener('blur', () => this.keys.clear());
+    document.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement !== this.canvas) return;
+      this.camYaw -= e.movementX * 0.0025;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + e.movementY * 0.0025, 0.05, 1.3);
+    });
+    canvas.addEventListener('wheel', (e) => {
+      this.camDist = THREE.MathUtils.clamp(this.camDist + Math.sign(e.deltaY) * 0.8, 3, 18);
+      e.preventDefault();
+    }, { passive: false });
+  }
+
+  private down(...codes: string[]): number { return codes.some((c) => this.keys.has(c)) ? 1 : 0; }
+
+  update(dtRaw: number): void {
+    const dt = Math.min(dtRaw, 0.05); // limita picos de lag; la colisión además usa subpasos
+    // Cámara con teclado (útil sin ratón capturado).
+    this.camYaw += (this.down('KeyQ') - this.down('KeyE')) * 1.8 * dt;
+
+    const ix = this.down('KeyD', 'ArrowRight') - this.down('KeyA', 'ArrowLeft');
+    const iy = this.down('KeyW', 'ArrowUp') - this.down('KeyS', 'ArrowDown');
+    this.running = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+
+    // Dirección relativa a la cámara: adelante = (-sin yaw, -cos yaw), derecha = (cos yaw, -sin yaw).
+    const fx = -Math.sin(this.camYaw), fz = -Math.cos(this.camYaw);
+    const rx = Math.cos(this.camYaw), rz = -Math.sin(this.camYaw);
+    let dx = fx * iy + rx * ix, dz = fz * iy + rz * ix;
+    const len = Math.hypot(dx, dz);
+
+    if (len > 0) {
+      dx /= len; dz /= len;
+      const v = this.running ? RUN_SPEED : WALK_SPEED;
+      const p = this.world.move(this.x, this.z, dx * v * dt, dz * v * dt, PLAYER_RADIUS);
+      this.speed = Math.hypot(p.x - this.x, p.z - this.z) / dt;
+      this.x = p.x; this.z = p.z;
+      // Rotar suavemente hacia donde camina (camino más corto).
+      const target = Math.atan2(dx, dz);
+      let d = target - this.heading;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.heading += d * Math.min(1, dt * 14);
+    } else {
+      this.speed = 0;
+    }
+
+    this.model.root.position.set(this.x, 0, this.z);
+    this.model.root.rotation.y = this.heading;
+    this.model.update(dt, this.speed / RUN_SPEED * (this.running ? 1 : 1.6), this.running);
+
+    this.updateCamera(dt);
+  }
+
+  private updateCamera(dt: number): void {
+    // Seguimiento suave del punto de mira; el giro con el ratón es inmediato.
+    const k = 1 - Math.exp(-dt * 12);
+    this.smoothTarget.x += (this.x - this.smoothTarget.x) * k;
+    this.smoothTarget.z += (this.z - this.smoothTarget.z) * k;
+    this.smoothTarget.y = EYE_HEIGHT;
+
+    const cp = Math.cos(this.camPitch);
+    const ox = Math.sin(this.camYaw) * cp * this.camDist;
+    const oy = Math.sin(this.camPitch) * this.camDist;
+    const oz = Math.cos(this.camYaw) * cp * this.camDist;
+
+    // Si algo (un edificio más alto que la cámara) se interpone, acercar la cámara al personaje.
+    let t = 1;
+    for (let s = 1; s <= 10; s++) {
+      const f = s / 10;
+      if (this.world.insideBuildingAbove(this.smoothTarget.x + ox * f, this.smoothTarget.z + oz * f, EYE_HEIGHT + oy * f)) {
+        t = Math.max(0.12, (s - 1) / 10);
+        break;
+      }
+    }
+    this.camera.position.set(this.smoothTarget.x + ox * t, this.smoothTarget.y + oy * t, this.smoothTarget.z + oz * t);
+    this.camera.lookAt(this.smoothTarget);
+  }
+}
