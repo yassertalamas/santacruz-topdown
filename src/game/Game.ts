@@ -1,0 +1,152 @@
+import * as THREE from 'three';
+import { MapData } from '../map/MapData';
+import { StreetFinder } from '../map/StreetFinder';
+import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
+import { PlayerController } from '../player/PlayerController';
+import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
+import { PALETTE } from '../world/colors';
+import { createGround, createPlazaLabel } from '../world/Ground';
+import { createRoads } from '../world/RoadsMesh';
+import { createLandmarks } from '../landmarks';
+import { PLAYER_RADIUS } from '../player/PlayerController';
+import { DebugOverlay } from './DebugOverlay';
+import { Credits } from './Credits';
+import { installDevShot } from './devShot';
+import { Minimap } from './Minimap';
+import { Skateboard } from '../vehicles/Skateboard';
+import { Surface } from '../vehicles/Surface';
+import { VehicleManager } from '../vehicles/VehicleManager';
+
+const SHADOWS = true;
+
+export class Game {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.3, 1200);
+  map!: MapData;
+  player!: PlayerController;
+  world!: CollisionWorld;
+  private sun!: THREE.DirectionalLight;
+  private debug!: DebugOverlay;
+  private minimap!: Minimap;
+  vehicles!: VehicleManager;
+  surface!: Surface;
+  private street!: StreetFinder;
+  private streetEl = document.getElementById('street')!;
+  private streetT = 0;
+  private last = performance.now();
+
+  constructor(private readonly host: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = SHADOWS;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.appendChild(this.renderer.domElement);
+
+    this.scene.background = new THREE.Color(PALETTE.sky);
+    this.scene.fog = new THREE.Fog(PALETTE.sky, 220, 900);
+
+    // Luz ambiente + sol direccional.
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.7));
+    this.sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
+    this.sun.castShadow = SHADOWS;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const sc = this.sun.shadow.camera;
+    sc.left = -90; sc.right = 90; sc.top = 90; sc.bottom = -90; sc.near = 10; sc.far = 400;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.08;
+    this.scene.add(this.sun, this.sun.target);
+
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+  }
+
+  async start(): Promise<void> {
+    const geo = await (await fetch('data/centro.geojson')).json();
+    this.map = new MapData(geo, 1); // 1 unidad = 1 metro
+    const map = this.map;
+
+    const lm = createLandmarks(map);
+    this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings, lm.replaced), lm.group, createPlazaLabel(map));
+
+    this.world = new CollisionWorld(solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), map.width, map.height);
+    this.street = new StreetFinder(map);
+
+    const [sx, sz] = this.findFreeSpot(map.plazaCenter[0], map.plazaCenter[1]);
+    this.player = new PlayerController(this.camera, this.renderer.domElement, this.world, sx, sz);
+    this.scene.add(this.player.model.root);
+    this.debug = new DebugOverlay(this.scene, this.world);
+
+    // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
+    this.surface = new Surface(map);
+    const spawn = this.findBoardSpawn(map);
+    this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
+    this.debug.addExtra(() => this.vehicles.debugText());
+    this.minimap = new Minimap(map);
+    new Credits();
+
+    const prompt = document.getElementById('prompt')!;
+    const canvas = this.renderer.domElement;
+    prompt.addEventListener('click', () => canvas.requestPointerLock());
+    canvas.addEventListener('click', () => { if (document.pointerLockElement !== canvas) canvas.requestPointerLock(); });
+    document.addEventListener('pointerlockchange', () => prompt.classList.toggle('hidden', document.pointerLockElement === canvas));
+
+    if (import.meta.env.DEV) { (window as unknown as { __game: Game }).__game = this; installDevShot(this); }
+    document.getElementById('loading')?.remove();
+    this.player.update(0); // posiciona la cámara antes del primer frame
+    requestAnimationFrame(() => this.frame());
+  }
+
+  /** Espiral desde (x, z) hasta hallar un punto libre de edificios. */
+  private findFreeSpot(x: number, z: number): [number, number] {
+    for (let r = 0; r < 60; r += 1) {
+      for (let a = 0; a < 12; a++) {
+        const px = x + Math.cos((a / 12) * Math.PI * 2) * r, pz = z + Math.sin((a / 12) * Math.PI * 2) * r;
+        if (!this.world.collides(px, pz, PLAYER_RADIUS + 0.2)) return [px, pz];
+      }
+    }
+    return [x, z];
+  }
+
+  /** Punto de calzada libre lo más cerca posible del borde de la plaza (al lado del jugador). */
+  private findBoardSpawn(map: MapData): { x: number; z: number; heading: number } {
+    const [cx, cz] = map.plazaCenter;
+    
+    const free = (x: number, z: number) => !this.world.collides(x, z, 1.2) && this.surface.isRoad(x, z);
+    const near = this.surface.nearestRoadPoint(this.player.x, this.player.z, 200, free)
+      ?? this.surface.nearestRoadPoint(cx, cz, 400, free);
+    return near ?? { x: this.player.x + 3, z: this.player.z, heading: 0 };
+  }
+
+  private resize(): void {
+    const w = this.host.clientWidth || window.innerWidth, h = this.host.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private frame(): void {
+    const now = performance.now();
+    const dt = (now - this.last) / 1000;
+    this.last = now;
+
+    this.vehicles.update(dt, this.debug.enabled);
+    this.player.update(dt);
+
+    // El sol (y su frustum de sombras) sigue al jugador.
+    const { x, z } = this.player;
+    this.sun.target.position.set(x, 0, z);
+    this.sun.position.set(x + 60, 90, z + 40);
+
+    this.streetT += dt;
+    if (this.streetT > 0.25) {
+      this.streetT = 0;
+      this.streetEl.textContent = this.street.nearest(x, z, 40) ?? '—';
+    }
+
+    this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers());
+    this.debug.update(dt, x, z, this.player.speed, this.renderer);
+    this.renderer.render(this.scene, this.camera);
+    requestAnimationFrame(() => this.frame());
+  }
+}

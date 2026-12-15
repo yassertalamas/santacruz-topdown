@@ -1,10 +1,6 @@
-import Phaser from 'phaser';
-import { GameScene } from './scenes/GameScene';
+import { Game } from './game/Game';
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  backgroundColor: '#1b2418',
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-  scene: [GameScene],
+new Game(document.getElementById('game')!).start().catch((e) => {
+  document.getElementById('loading')!.textContent = `Error: ${e}`;
+  throw e;
 });

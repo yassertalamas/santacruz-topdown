@@ -1,5 +1,14 @@
 # Roadmap
 
+> El 2D (Phaser) está congelado en el tag `v0.1-2d`. El desarrollo continúa en 3D (Three.js) en la rama `feat/3d`.
+
+## Bug conocido (pendiente): el personaje 2D entra a veces en edificios
+
+No se arregla en el 2D. Causas identificadas en el diagnóstico (detalle en la sección siguiente):
+- **Colisión (Phaser):** solo se comprueba la posición final de cada frame; con deltas grandes (lag, pestaña en segundo plano) atraviesa edificios finos.
+- **Datos (corregido en `main`):** el script ignoraba los edificios multipolígono (relaciones OSM).
+- Posible origen compartido con el 3D: datos/proyección. Si el 3D revela otra causa en esa capa, se avisa antes de tocarla.
+
 ## Requisitos para la versión 3D (hallazgos del diagnóstico de colisiones)
 
 Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/map/Collision.ts`, `src/player/Player.ts`) y **no se arreglan en 2D**: hay que resolverlos en la versión 3D.
@@ -26,6 +35,21 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Próximos pasos
 
-1. Despliegue en AWS (S3 + CloudFront, desde la CI).
-2. Vehículos.
-3. Versión 3D.
+1. **Bug de colisiones 2D** (pendiente, congelado en `v0.1-2d`): ver arriba. El 3D lo resuelve con subpasos + depenetración y una prueba automática.
+2. **Auto**: vehículo conducible; implementar `Rideable` (`src/vehicles/Rideable.ts`) y añadirlo al `VehicleManager`: la tecla E, el HUD, la cámara y el frenado al bajar ya funcionan con cualquier vehículo. ✅ La patineta eléctrica ya usa este sistema (rama `feat/patineta`).
+3. **Tráfico**: coches de IA siguiendo la red de calles de OSM.
+4. **Primera misión**.
+5. **Despliegue en AWS** (S3 + CloudFront desde la CI).
+
+## Notas del 3D
+
+- Los requisitos de colisión listados arriba (subpasos, patios, polígonos fuera del bbox) quedaron **resueltos en `src/physics/CollisionWorld.ts`** y cubiertos por `npm run test:collision`.
+- Mejoras posibles: texturas/ventanas procedurales en fachadas, LOD o instancing para más zona, recorte de polígonos al bbox.
+
+## Patineta: pendientes conocidos
+- Los bordillos son **lógicos** (frontera calzada ↔ acera/plaza según las calles de OSM, `src/vehicles/Surface.ts`); el suelo sigue siendo plano y no hay geometría de bordillo/acera con altura.
+- Fuera de alcance por ahora: trucos, sonido, varias patinetas, NPCs y tráfico.
+- Rodillas del camba: la postura de patinador las simula bajando el cuerpo y abriendo las piernas (las piernas del modelo son una pieza sin articulación).
+
+## Catedral: pendientes
+- Nave y capillas simples (sin contrafuertes ni arcada ciega); se pueden refinar con más geometría.

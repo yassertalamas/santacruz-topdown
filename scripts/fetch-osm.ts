@@ -123,6 +123,15 @@ const ways = await query();
 const features: object[] = [];
 const counts = { highway: 0, building: 0, buildingFromRelations: 0, relationsSkipped: 0, park: 0 };
 
+/** Altura/niveles OSM (height="12", "12 m", building:levels="3"). */
+function buildingProps(t: Record<string, string> | undefined): Record<string, unknown> {
+  const num = (v?: string) => {
+    const n = v ? parseFloat(v.replace(',', '.')) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  return { kind: 'building', height: num(t?.height), levels: num(t?.['building:levels']) };
+}
+
 const toCoords = (ring: Pt[]) => ring.map((p) => [r6(p.lon), r6(p.lat)]);
 
 for (const el of ways) {
@@ -135,7 +144,7 @@ for (const el of ways) {
     for (const outer of outers) {
       const holes = inners.filter((h) => pointInRing(h[0], outer));
       features.push({
-        type: 'Feature', id: el.id, properties: { kind: 'building', relation: true },
+        type: 'Feature', id: el.id, properties: { ...buildingProps(el.tags), relation: true },
         geometry: { type: 'Polygon', coordinates: [toCoords(outer), ...holes.map(toCoords)] },
       });
       counts.buildingFromRelations++;
@@ -150,7 +159,7 @@ for (const el of ways) {
   const closed = g.length >= 4 && g[0].lat === g[g.length - 1].lat && g[0].lon === g[g.length - 1].lon;
 
   if (t.building && closed) {
-    features.push({ type: 'Feature', id: w.id, properties: { kind: 'building' }, geometry: { type: 'Polygon', coordinates: [coords] } });
+    features.push({ type: 'Feature', id: w.id, properties: buildingProps(t), geometry: { type: 'Polygon', coordinates: [coords] } });
     counts.building++;
   } else if (t.leisure && closed) {
     features.push({

@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "osmId": 302936318,
+      "building": "Casa Municipal de Cultura Raúl Otero Reiche",
+      "title": "File:Casa de la Cultura 24 de Sep.jpg",
+      "author": "AriomPardo",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Casa_de_la_Cultura_24_de_Sep.jpg",
+      "changes": "Recortada, corregida la perspectiva, reducida a 1024 px y convertida a WebP.",
+      "file": "assets/facades/302936318.webp"
+    }
+  ]
+}

@@ -9,14 +9,18 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "fetch-osm": "tsx scripts/fetch-osm.ts"
+    "fetch-osm": "tsx scripts/fetch-osm.ts",
+    "test:collision": "tsx scripts/test-collision.ts",
+    "test:patineta": "tsx scripts/test-patineta.ts"
   },
   "dependencies": {
-    "phaser": "^4.3.0"
+    "phaser": "^4.3.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
     "eslint": "^10.17.0",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",

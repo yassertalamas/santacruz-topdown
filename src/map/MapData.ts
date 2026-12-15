@@ -5,9 +5,12 @@ import { Bbox, Projection } from './projection';
 export interface Road { highway: string; name?: string; width: number; pts: number[] }
 export interface Polygon { pts: number[]; holes?: number[][]; minX: number; minY: number; maxX: number; maxY: number }
 export interface Park extends Polygon { name?: string }
+/** Edificio con id OSM y altura (m) solo si OSM la trae vía `height` o `building:levels`. */
+export interface Building extends Polygon { id: number; height?: number }
 
 interface GeoFeature {
-  properties: { kind: 'road' | 'building' | 'park' | 'plaza'; highway?: string; name?: string };
+  id?: number;
+  properties: { kind: 'road' | 'building' | 'park' | 'plaza'; highway?: string; name?: string; height?: number; levels?: number };
   geometry: { type: 'LineString' | 'Polygon'; coordinates: number[][] | number[][][] };
 }
 interface GeoJson { metadata: { bbox: Bbox }; features: GeoFeature[] }
@@ -16,13 +19,14 @@ export class MapData {
   readonly width: number;
   readonly height: number;
   readonly roads: Road[] = [];
-  readonly buildings: Polygon[] = [];
+  readonly buildings: Building[] = [];
   readonly parks: Park[] = [];
   plaza!: Park;
   plazaCenter: [number, number] = [0, 0];
 
-  constructor(geo: GeoJson) {
-    const proj = new Projection(geo.metadata.bbox);
+  /** @param mpp metros por unidad de salida (2D: píxeles = 0.5 m; 3D: 1 = metros). */
+  constructor(geo: GeoJson, mpp = METERS_PER_PIXEL) {
+    const proj = new Projection(geo.metadata.bbox, mpp);
     this.width = proj.width;
     this.height = proj.height;
 
@@ -37,15 +41,15 @@ export class MapData {
     };
 
     for (const f of geo.features) {
-      const { kind, highway, name } = f.properties;
+      const { kind, highway, name, height, levels } = f.properties;
       if (kind === 'road') {
         const wm = ROAD_WIDTH_M[highway ?? ''] ?? DEFAULT_ROAD_WIDTH_M;
-        this.roads.push({ highway: highway ?? '', name, width: wm / METERS_PER_PIXEL, pts: flat(f.geometry.coordinates as number[][]) });
+        this.roads.push({ highway: highway ?? '', name, width: wm / mpp, pts: flat(f.geometry.coordinates as number[][]) });
       } else {
         const rings = f.geometry.coordinates as number[][][];
         const p = poly(flat(rings[0]));
         if (rings.length > 1) p.holes = rings.slice(1).map(flat);
-        if (kind === 'building') this.buildings.push(p);
+        if (kind === 'building') this.buildings.push({ ...p, id: f.id ?? 0, height: height ?? (levels ? levels * 3 : undefined) });
         else if (kind === 'plaza') this.plaza = { ...p, name };
         else this.parks.push({ ...p, name });
       }
