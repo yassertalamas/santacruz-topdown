@@ -12,6 +12,9 @@ export interface ModeloGeo {
   detalles: THREE.BufferGeometry;
   vidrio: THREE.BufferGeometry | null;
   luces: THREE.BufferGeometry;
+  /** Faros delanteros (material sin iluminación: brillan de noche) y puntos donde va su halo (coordenadas locales). */
+  faros: THREE.BufferGeometry;
+  haloFaros: [number, number, number][];
   /** Centros de las ruedas (x, z) y su radio / ancho. */
   ruedas: [number, number][];
   radioRueda: number;
@@ -66,7 +69,7 @@ function auto(id: string): ModeloGeo {
   };
   const f = P[id];
   const L = f.largo / 2, A = f.ancho, zc = (f.zAtras + f.zFrente) / 2, hCab = f.alto - f.cintura;
-  const pint: THREE.BufferGeometry[] = [], det: THREE.BufferGeometry[] = [], luz: THREE.BufferGeometry[] = [], vid: THREE.BufferGeometry[] = [];
+  const pint: THREE.BufferGeometry[] = [], det: THREE.BufferGeometry[] = [], luz: THREE.BufferGeometry[] = [], vid: THREE.BufferGeometry[] = [], faro: THREE.BufferGeometry[] = [];
   const blanco = '#ffffff';
   // carrocería baja
   pint.push(caja(A, f.cintura - f.libre, f.largo, blanco, 0, (f.cintura + f.libre) / 2, 0));
@@ -86,7 +89,7 @@ function auto(id: string): ModeloGeo {
   det.push(caja(A * 1.0, 0.2, 0.14, COL.oscuro, 0, f.libre + 0.1, L - 0.05), caja(A * 1.0, 0.2, 0.14, COL.oscuro, 0, f.libre + 0.1, -L + 0.05)); // paragolpes
   det.push(caja(A * 0.55, 0.14, 0.05, COL.oscuro, 0, f.cintura - 0.2, L + 0.01)); // parrilla
   for (const s of [-1, 1]) {
-    det.push(caja(0.3, 0.13, 0.06, COL.faro, s * A * 0.33, f.cintura - 0.12, L + 0.01)); // faros
+    faro.push(caja(0.3, 0.13, 0.06, COL.faro, s * A * 0.33, f.cintura - 0.12, L + 0.01)); // faros
     luz.push(caja(0.3, 0.13, 0.06, COL.luzFreno, s * A * 0.33, f.cintura - 0.12, -L - 0.01)); // luces de freno
     det.push(caja(0.1, 0.09, 0.18, COL.oscuro, s * (A / 2 + 0.07), f.cintura + 0.1, f.zFrente - 0.15)); // espejos
   }
@@ -101,7 +104,8 @@ function auto(id: string): ModeloGeo {
   if (id === 'pickup') luz.push(caja(0.26, 0.12, 0.05, COL.luzFreno, A * 0.36, f.cintura + 0.05, -L - 0.01), caja(0.26, 0.12, 0.05, COL.luzFreno, -A * 0.36, f.cintura + 0.05, -L - 0.01));
   const zCond = Math.min(f.zFrente - 0.45, zc + 0.2);
   return {
-    pintura: unir(pint), detalles: unir(det), vidrio: unir(vid), luces: unir(luz),
+    pintura: unir(pint), detalles: unir(det), vidrio: unir(vid), luces: unir(luz), faros: unir(faro),
+    haloFaros: [[A * 0.33, f.cintura - 0.12, L + 0.5], [-A * 0.33, f.cintura - 0.12, L + 0.5]],
     ruedas: [[A / 2 - 0.08, f.ejeDel], [-A / 2 + 0.08, f.ejeDel], [A / 2 - 0.08, f.ejeTras], [-A / 2 + 0.08, f.ejeTras]],
     radioRueda: f.radio, anchoRueda: 0.24, conductor: [A * 0.22, f.cintura - 0.03, zCond], jinete: null,
   };
@@ -109,7 +113,9 @@ function auto(id: string): ModeloGeo {
 
 function moto(id: string): ModeloGeo {
   const blanco = '#ffffff';
-  const pint: THREE.BufferGeometry[] = [], det: THREE.BufferGeometry[] = [], luz: THREE.BufferGeometry[] = [];
+  const pint: THREE.BufferGeometry[] = [], det: THREE.BufferGeometry[] = [], luz: THREE.BufferGeometry[] = [], faro: THREE.BufferGeometry[] = [];
+  let faroY = 0.88;
+  const faroZ = 0.62;
   let radio: number, zDel: number, zTras: number, asiento: { y: number; z: number };
   if (id === 'scooter') {
     radio = 0.22; zDel = 0.6; zTras = -0.55; asiento = { y: 0.74, z: -0.3 };
@@ -119,7 +125,7 @@ function moto(id: string): ModeloGeo {
     pint.push(caja(0.2, 0.09, 0.42, blanco, 0, 0.5, 0.68)); // guardabarros
     det.push(caja(0.3, 0.1, 0.55, COL.oscuro, 0, 0.7, -0.3)); // asiento
     det.push(caja(0.6, 0.05, 0.05, COL.oscuro, 0, 1.0, 0.52), caja(0.05, 0.3, 0.05, COL.gris, 0, 0.85, 0.52)); // manillar
-    det.push(caja(0.18, 0.14, 0.08, COL.faro, 0, 0.88, 0.62));
+    faro.push(caja(0.18, 0.14, 0.08, COL.faro, 0, 0.88, 0.62));
     luz.push(caja(0.16, 0.07, 0.04, COL.luzFreno, 0, 0.58, -0.74));
   } else {
     const trabajo = id === 'trabajo';
@@ -130,7 +136,7 @@ function moto(id: string): ModeloGeo {
     det.push(caja(0.27, 0.34, 0.42, COL.gris, 0, 0.5, 0.05)); // motor
     det.push(caja(0.3, 0.1, 0.62, COL.oscuro, 0, 0.8, trabajo ? -0.12 : -0.3)); // asiento
     det.push(caja(0.64, 0.05, 0.05, COL.oscuro, 0, 1.08, 0.5), caja(0.05, 0.4, 0.05, COL.gris, 0, 0.9, 0.5)); // manillar y horquilla
-    det.push(caja(0.18, 0.18, 0.09, COL.faro, 0, 0.95, 0.62));
+    faro.push(caja(0.18, 0.18, 0.09, COL.faro, 0, 0.95, 0.62)); faroY = 0.95;
     det.push(caja(0.08, 0.08, 0.6, COL.cromo, 0.2, 0.32, -0.45)); // escape
     luz.push(caja(0.16, 0.07, 0.04, COL.luzFreno, 0, 0.74, -0.86));
     if (trabajo) {
@@ -140,7 +146,7 @@ function moto(id: string): ModeloGeo {
   }
   det.push(caja(0.18, 0.08, 0.02, COL.placa, 0, 0.5, -1.0 + 0.1));
   return {
-    pintura: unir(pint), detalles: unir(det), vidrio: null, luces: unir(luz),
+    pintura: unir(pint), detalles: unir(det), vidrio: null, luces: unir(luz), faros: unir(faro), haloFaros: [[0, faroY, faroZ + 0.4]],
     ruedas: [[0, zDel], [0, zTras]], radioRueda: radio, anchoRueda: id === 'scooter' ? 0.1 : 0.13, conductor: null, jinete: asiento,
   };
 }

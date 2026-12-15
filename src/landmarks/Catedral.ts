@@ -20,6 +20,12 @@ const ORIGIN = { x: 905.4, z: 1196.0 };
 const ROT = 0.0855;
 
 // ── alturas (m) ──
+/** Torres en coordenadas del mundo (centro de cada una), para las campanas. La oeste lleva el reloj. */
+export function torresCatedral(): { x: number; z: number; reloj: boolean }[] {
+  const c = Math.cos(ROT), sn = Math.sin(ROT);
+  return ([[5.2, 6.8, true], [34.15, 7.1, false]] as const).map(([lx, lz, reloj]) => ({ x: ORIGIN.x + lx * c + lz * sn, z: ORIGIN.z - lx * sn + lz * c, reloj }));
+}
+
 const T = { base: 8.7, mid: 16.7, shaft: 24.9, top: 29.8, dome: 34.1, lantern: 38.0, cross: 40.5 };
 const CENTER_CORNICE = 21;
 const BODY_H = 10.5; // naves laterales / capillas

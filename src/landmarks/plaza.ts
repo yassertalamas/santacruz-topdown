@@ -47,6 +47,9 @@ function flagTexture(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+/** Posiciones (x, z) de las farolas de la plaza, para ponerles halo de noche. Se llena al construir la plaza. */
+export const FAROLAS_PLAZA: [number, number][] = [];
+
 export function createPlaza(map: MapData): THREE.Group {
   const root = new THREE.Group();
   const plaza = map.plaza;
@@ -208,10 +211,12 @@ export function createPlaza(map: MapData): THREE.Group {
 
   // ── farolas y bancas junto a los senderos ──
   const lamps = new THREE.Group();
+  FAROLAS_PLAZA.length = 0;
   const iron = lambert('#2c2f33'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b8' });
   pathPts.filter((_, i) => i % 6 === 0).forEach(([x, z]) => {
     if (Math.hypot(x - mx, z - mz) < 18) return;
     const lx = x + 1.5, lz = z + 1.5;
+    FAROLAS_PLAZA.push([lx, lz]);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.2, 6), iron); pole.position.set(lx, 2.1, lz); lamps.add(pole);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), glow); globe.position.set(lx, 4.4, lz); lamps.add(globe);
   });

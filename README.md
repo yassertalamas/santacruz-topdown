@@ -144,3 +144,15 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - Si te quedas delante, frena y espera; pasados 5 s (`TRAFICO.rodeo.espera`) te rodea despacio por el otro carril si está libre (sin vehículos cerca ni gente), y si no, sigue esperando.
 - La patineta aparcada se deja junto al bordillo, no en mitad de la calzada.
 
+## Sonido ambiente (`src/audio/`)
+- El audio solo suena con **grabaciones propias** en `sounds/` (carpeta fuera del repo): `murmullo`, `pajaros`, `conversacion`, `campana`, `paso_baldosa`, `paso_calle`, `patineta`, `grillos` (.ogg/.mp3/.wav). Cada archivo activa solo su sonido; sin archivos el juego queda en silencio. Los sonidos sintéticos (`src/audio/sintesis.ts`) están apagados con `AUDIO.procedural = false` porque sonaban mal.
+- Se activa con el primer clic ("Haz clic para empezar"); **M** silencia y **N** alterna el minimapa. Volúmenes y límites en `src/config/audio.ts`.
+- Campanadas desde las torres de la Catedral a las horas en punto del reloj del juego (12 h), pasos según la superficie, ruedas de la patineta con tono según la velocidad, murmullo posicional de los grupos que conversan. Reloj del juego en `src/ambiente/Reloj.ts` (`src/config/ambiente.ts`: 20 min = 1 día, empieza a las 16:30). F1 muestra las fuentes de audio activas.
+
+## Ciclo día/noche (`src/ambiente/`)
+- Reloj del juego: un día = 20 min reales (`src/config/ambiente.ts`), empieza a las 16:30; **T** avanza 1 hora para probar; la hora y la fase (amanecer, día, atardecer, noche) se ven arriba a la derecha.
+- Sol y luna: una sola luz direccional que sale por el este y se pone por el oeste (de noche es la luna, tenue); cielo, niebla y luz ambiente cambian por fotogramas de hora (amanecer, día, atardecer cálido, noche azul oscura).
+- Noche sin luces dinámicas por objeto: farolas de las calles (cada ~30 m, OSM no trae `street_lamp`) y de la plaza con material emisivo y halo; ventanas encendidas al azar (semilla = id OSM del edificio) en una sola malla instanciada; faros de autos y motos con halo. Las únicas luces reales son dos: un foco cálido sobre la fachada de la Catedral y una luz tenue junto al jugador.
+- Vida según la hora: de noche la gente baja a ~la mitad, cafeteros y lustrabotas se retiran a las 21:00 (vuelven a las 6:30), siguen los gendarmes y el tráfico baja a 6–12 autos y 2–4 motos. Todo en `src/config/ambiente.ts`.
+- F1 muestra hora, fase, luces reales activas, farolas, ventanas y si los puestos están abiertos. Prueba: `npm run test:ambiente`.
+
