@@ -68,7 +68,6 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Paso 0: calles identificadas y sentido confirmado (Libertad ↓ sur, 24 de Septiembre ↑ norte).
 - [x] Paso 1: carriles desde OSM, aparición/desaparición, conteo 10–20 autos y 4–6 motos, seguimiento del de adelante, F1 con carriles.
 - [x] Paso 2: calles peatonales con piso de losetas, bolardos y macetones en las esquinas, cruces peatonales, vehículos que frenan ante NPCs/jugador/patineta y ceden en el cruce, NPCs que cruzan mirando y esperando.
-- [ ] Luces de freno y ruedas que giran (necesitan los modelos del paso siguiente; `Vehiculo.luzFreno` y `Vehiculo.rueda` ya se calculan).
-- [ ] Modelos low-poly (5 autos, 3 motos con conductor).
+- [x] Paso 3: modelos low-poly (5 autos con conductor visible, 3 motos con motociclista con casco), ruedas que giran y luces de freno.
 - [ ] Interacción con el jugador (colisión, caída en patineta, rodeo).
 - [ ] Siguiente: que el jugador pueda subirse a un auto.

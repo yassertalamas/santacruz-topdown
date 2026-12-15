@@ -88,6 +88,7 @@ export class NpcRenderer {
     else if (l.pelo === 'largo') this.pieza(npc, 2, head, 0, 0.145, -0.02, 0.225, 0.2, 0.235); else this.pieza(npc, 2, head, 0, 0.22, -0.005, 0.215, 0.07, 0.215);
     if (l.sombrero === 'ninguno') { this.ocultar(npc, 3); this.ocultar(npc, 4); }
     else if (l.sombrero === 'gorra') { this.pieza(npc, 3, head, 0, 0.235, 0, 0.215, 0.07, 0.215); this.pieza(npc, 4, head, 0, 0.215, 0.14, 0.17, 0.02, 0.1); }
+    else if (l.sombrero === 'casco') { this.pieza(npc, 3, head, 0, 0.2, 0, 0.27, 0.22, 0.28); this.pieza(npc, 4, head, 0, 0.17, 0.14, 0.2, 0.07, 0.03); } // casco integral con visera
     else if (l.sombrero === 'sombrero') { this.pieza(npc, 3, head, 0, 0.255, 0, 0.2, 0.09, 0.2); this.pieza(npc, 4, head, 0, 0.215, 0, 0.42, 0.018, 0.42); }
     else { this.pieza(npc, 3, head, 0, 0.255, 0, 0.245, 0.1, 0.245); this.pieza(npc, 4, head, 0, 0.222, 0.13, 0.19, 0.018, 0.09); } // marinero / kepi: gorra de plato con visera corta
     if (l.mochila) this.pieza(npc, 5, RU, 0, HIP_Y + TORSO_H * 0.5, -td / 2 - 0.07, tw * 0.8, TORSO_H * 0.7, 0.13); else this.ocultar(npc, 5);

@@ -122,7 +122,7 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - `TrafficManager.ts`: los vehículos aparecen al inicio del carril, avanzan manteniendo la distancia con el de adelante (IDM simplificado, aceleración y frenado progresivos) y desaparecen al final. Siempre 10–20 autos y 4–6 motos en total; reparto aleatorio entre calles, carriles y modelos.
 - Todos los valores (calles, cantidades, velocidades, modelos y colores) están en `src/config/trafico.ts`.
 - **F1**: carriles con flechas de sentido (naranja Libertad, celeste 24 de Septiembre), conteo de autos/motos, estados y datos del vehículo apuntado.
-- Por ahora los vehículos son cajas provisionales (`VehiculosRenderer.ts`); los modelos definitivos llegan en un paso posterior. Prueba: `npm run test:trafico`.
+- Prueba: `npm run test:trafico`.
 
 ### Calles peatonales, cruces y comportamiento ante peatones (paso 2)
 - **Peatonales** (`src/traffic/calles.ts`): el frente de la Catedral (Calle Ayacucho) y el lado opuesto se dibujan como calles de 6 m con piso de losetas como el de la plaza, sin líneas de carril. Los NPCs las usan como parte de la plaza. En OSM son veredas de 2 m; el ancho de 6 m se define en `src/config/trafico.ts`.
@@ -130,3 +130,10 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - **Vehículos**: frenan de forma progresiva ante cualquier NPC, el jugador a pie o montado en patineta que esté delante en su carril, y ceden el paso en un cruce ocupado (peatón que ya cruza o alguien sobre la calzada), deteniéndose antes del cruce.
 - **NPCs**: algunos cruzan la calle (o entran y salen de la plaza por un cruce): van al borde de la calzada, miran a ambos lados y esperan a que no venga ningún vehículo (distancia de seguridad = base + velocidad × factor, ver `TRAFICO.cruce`) antes de cruzar. Quien se queda parado sobre la calzada vuelve a la acera.
 - **F1**: calles peatonales en magenta, cruces en verde (libre) o rojo (ocupado) con sus puntos de espera, estado de cada cruce y de cada vehículo (avanzando, frenando, esperando y por qué).
+
+### Modelos de los vehículos (paso 3)
+- **Autos** (`src/traffic/modelos.ts`, solo cajas y cilindros de colores planos): sedán, hatchback, vagoneta, pickup (con caja de carga abierta) y taxi (amarillo, con cartel y franja). Cada uno con parabrisas inclinado, vidrios translúcidos, paragolpes, faros, placas, espejos y luces de freno. Varios colores de pintura por modelo (`TRAFICO.coloresAuto`).
+- **Conductores** visibles dentro de los autos (cabeza y torso, en el lado izquierdo, con ropa y piel variadas).
+- **Motos**: scooter, urbana y de trabajo (con parrilla y caja de reparto). El motociclista es un NPC del sistema de personas (`NpcRenderer`) sentado en la moto, con las manos en el manillar, casco de color y, en la de trabajo, chaleco reflectante.
+- **Ruedas** que giran según la distancia recorrida (llanta con una barra para que se note el giro) y **luces de freno** que se encienden al frenar.
+- Rendimiento: una malla instanciada por parte y modelo (pintura, detalles, vidrio, luces), una para todas las ruedas y otra para los conductores. Con la plaza, los NPCs y ~24 vehículos: 60 FPS y ~300 llamadas de dibujo.
