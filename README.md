@@ -109,7 +109,7 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - **Lustrabotas** sentado en su banquito; cuando alguien se sienta en el sillón, se inclina y lustra.
 - **Vendedores de café** (carrito de dos ruedas con termos y vasitos): recorren la plaza despacio y paran a vender; un cliente se acerca, el vendedor sirve y el cliente se va con el vasito en la mano a beberlo caminando o sentado.
 - **Gente** (26): sentados conversando o bebiendo, jugando ajedrez (con espectadores de pie), paseando solos o en pareja, comprando café, y entrando y saliendo por los bordes de la plaza para renovarse.
-- **Gendarmes**: dos parejas de uniforme gris plomo, cada una con su ruta (vuelta al pavimento central y perímetro), con paradas en las que miran alrededor. Se esperan entre sí.
+- **Gendarmes**: dos parejas de uniforme caqui/arena con botas negras (como en las fotos), cada una con su ruta (vuelta al pavimento central y perímetro), con paradas en las que miran alrededor. Se esperan entre sí.
 
 ### Rendimiento y depuración de los NPCs (Fase 5)
 - Un solo `InstancedMesh` para todas las personas y otro para los carritos; la pose se calcula sin asignar memoria por frame. Medido: ~0.1 ms/frame de lógica y pose con 36 NPCs y ~0.2 ms con 60.

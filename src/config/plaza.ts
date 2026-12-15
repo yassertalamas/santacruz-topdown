@@ -14,6 +14,8 @@ export const PLAZA = {
     /** Atrio frente a la Catedral (rectángulo x0, z0, x1, z1) también sin árboles. */
     atrio: [896, 1168, 954, 1200] as [number, number, number, number],
   },
+  /** Canteros de pasto: islas redondas sobre el piso pavimentado, lejos de los caminos (el resto de la plaza es piso de losetas). */
+  cesped: { color: '#7fb85a', margenCamino: 2.3, margenBorde: 2.5, radioMin: 3.2, radioMax: 9 },
   mobiliario: {
     /** Bancos de hierro y madera junto a los caminos, de cara al camino (cada uno con 3 puntos de asiento). */
     bancos: { max: 30, separacion: 15, lateral: 2.5 },

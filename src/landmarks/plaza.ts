@@ -152,7 +152,35 @@ export function createPlaza(map: MapData): THREE.Group {
       else canopies.setColorAt(ci++, col.setHSL(0.8 + rnd() * 0.05, 0.45, 0.62 + rnd() * 0.08)); // jacarandá en flor
     }
   });
-  for (const m of [trunks, canopies, crowns]) { m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; root.add(m); }
+  for (const m of [trunks, canopies, crowns]) { m.userData.arbol = true; m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; root.add(m); }
+
+  // ── canteros de pasto: islas redondas lejos de los caminos; el resto del piso de la plaza es pavimento ──
+  {
+    const C = PLAZA.cesped, v = PLAZA.vista;
+    const dSeg = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => distSeg(x, z, ax, az, bx, bz);
+    const dBorde = (x: number, z: number) => { let b = 1e9; for (let i = 0; i < plaza.pts.length; i += 2) { const j = (i + 2) % plaza.pts.length; b = Math.min(b, dSeg(x, z, plaza.pts[i], plaza.pts[i + 1], plaza.pts[j], plaza.pts[j + 1])); } return b; };
+    const cand: { x: number; z: number; r: number }[] = [];
+    for (let x = plaza.minX; x < plaza.maxX; x += 2) for (let z = plaza.minY; z < plaza.maxY; z += 2) {
+      if (!inPoly(x, z, plaza.pts)) continue;
+      let dc = 1e9; for (const s of segs) dc = Math.min(dc, distSeg(x, z, s[0], s[1], s[2], s[3]));
+      const dv = dSeg(x, z, v.from[0], v.from[1], v.to[0], v.to[1]);
+      const atrio = x > v.atrio[0] - 4 && x < v.atrio[2] + 4 && z > v.atrio[1] - 4 && z < v.atrio[3] + 4;
+      const r = Math.min(dc - C.margenCamino, dBorde(x, z) - C.margenBorde, Math.hypot(x - mx, z - mz) - 21, dv - (v.halfWidth - 1), C.radioMax);
+      if (!atrio && r >= C.radioMin) cand.push({ x, z, r });
+    }
+    cand.sort((a, b) => b.r - a.r);
+    const islas: { x: number; z: number; r: number }[] = [];
+    for (const c of cand) if (islas.every((o) => Math.hypot(o.x - c.x, o.z - c.z) > o.r + c.r * 0.9)) islas.push(c);
+    const pos: number[] = [];
+    islas.forEach((c, k) => {
+      const N = 22, ring: [number, number][] = [];
+      for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, rr = c.r * (0.9 + 0.1 * Math.sin(a * 3 + k)); ring.push([c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr]); }
+      for (let i = 0; i < N; i++) { const a = ring[i], b = ring[(i + 1) % N]; pos.push(c.x, 0.04, c.z, b[0], 0.04, b[1], a[0], 0.04, a[1]); }
+    });
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.computeVertexNormals();
+    const cesped = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: C.color, side: THREE.DoubleSide })); cesped.receiveShadow = true;
+    root.add(cesped);
+  }
 
   // ── arbustos alrededor del pavimento ──
   const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.9, 0), lambert('#ffffff', { flatShading: true }), 18);

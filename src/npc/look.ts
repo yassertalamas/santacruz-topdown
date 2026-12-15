@@ -92,11 +92,11 @@ export function lookVendedor(rng: Rng): NpcLook {
   };
 }
 
-/** Gendarme municipal: uniforme gris plomo, botas negras y kepi gris. */
+/** Gendarme municipal (fotos): uniforme caqui/arena, botas negras altas y gorra de visera a juego. */
 export function lookGendarme(rng: Rng): NpcLook {
   return {
     altura: 1.72 + rng() * 0.08, complexion: 1.05 + rng() * 0.1, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'corto', colorPelo: '#1b1511',
-    ropa: 'uniforme', mangas: 'larga', falda: false, corto: false, colorTop: '#6c737b', colorBajo: '#585e66', colorZapato: '#101012',
-    colorChaleco: null, sombrero: 'kepi', colorSombrero: '#6c737b', mochila: null, maletin: null,
+    ropa: 'uniforme', mangas: 'larga', falda: false, corto: false, colorTop: '#bda37e', colorBajo: '#a68d69', colorZapato: '#101012',
+    colorChaleco: null, sombrero: 'kepi', colorSombrero: '#bda37e', mochila: null, maletin: null,
   };
 }

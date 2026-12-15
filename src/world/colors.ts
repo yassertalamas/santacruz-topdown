@@ -11,10 +11,10 @@ export function hash01(n: number): number {
 export const FACADES = ['#f4e6c9', '#f0d9b5', '#ecc9bf', '#dbe7d1', '#cfe3ee', '#f5efe0', '#e8d4ea', '#f3d9a8', '#f7e1d0'];
 
 export const PALETTE = {
-  ground: '#6b7f47',
+  ground: '#c8c1ae', // suelo de la ciudad: pavimento/acera claro (el verde queda solo para parques y canteros de pasto)
   park: '#7ba657',
-  plaza: '#8cc064',
-  footway: '#bfae86',
+  plaza: '#d8d1bd', // piso de la plaza: losetas claras (el pasto va en canteros, ver plaza.ts)
+  footway: '#c2b9a3',
   roadMinor: '#7b7b80',
   roadMedium: '#6a6b70',
   roadMajor: '#5b5c61',
