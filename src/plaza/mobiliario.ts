@@ -98,7 +98,7 @@ function polySolid(pts: [number, number][], height: number): Solid {
   return { rings: [flat], minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs), height, stamp: 0 };
 }
 /** Rectángulo con centro local (lx, lz) respecto a (x, z), de w×d, girado `yaw`. */
-function rectSolid(x: number, z: number, yaw: number, lx: number, lz: number, w: number, d: number, height: number): Solid {
+export function rectSolid(x: number, z: number, yaw: number, lx: number, lz: number, w: number, d: number, height: number): Solid {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const pts: [number, number][] = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([ax, az]) => {
     const px = ax + lx, pz = az + lz; // local → mundo con rotation.y = yaw: dx = px·cos + pz·sin, dz = −px·sin + pz·cos
@@ -106,7 +106,7 @@ function rectSolid(x: number, z: number, yaw: number, lx: number, lz: number, w:
   });
   return polySolid(pts, height);
 }
-function discSolid(x: number, z: number, r: number, height: number): Solid {
+export function discSolid(x: number, z: number, r: number, height: number): Solid {
   const pts: [number, number][] = [];
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; pts.push([x + Math.cos(a) * r / Math.cos(Math.PI / 8), z + Math.sin(a) * r / Math.cos(Math.PI / 8)]);}
   return polySolid(pts, height);

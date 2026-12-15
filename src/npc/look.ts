@@ -3,7 +3,7 @@
  * Los personajes son genéricos y low-poly; la ropa se inspira en los tipos de las fotos, no en personas concretas.
  */
 export type Ropa = 'camiseta' | 'camisa' | 'vestido' | 'chaleco' | 'uniforme';
-export type Sombrero = 'ninguno' | 'gorra' | 'sombrero' | 'marinero' | 'kepi';
+export type Sombrero = 'ninguno' | 'gorra' | 'sombrero' | 'marinero' | 'kepi' | 'casco';
 export type Pelo = 'corto' | 'largo' | 'calvo';
 
 export interface NpcLook {
@@ -98,5 +98,16 @@ export function lookGendarme(rng: Rng): NpcLook {
     altura: 1.72 + rng() * 0.08, complexion: 1.05 + rng() * 0.1, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'corto', colorPelo: '#1b1511',
     ropa: 'uniforme', mangas: 'larga', falda: false, corto: false, colorTop: '#bda37e', colorBajo: '#a68d69', colorZapato: '#101012',
     colorChaleco: null, sombrero: 'kepi', colorSombrero: '#bda37e', mochila: null, maletin: null,
+  };
+}
+
+/** Motociclista: casco de color, ropa variada y, en la moto de trabajo, chaleco reflectante. */
+export function lookMotociclista(rng: Rng, trabajo: boolean): NpcLook {
+  const base = lookAleatorio(rng, { anciano: false });
+  return {
+    ...base, falda: false, corto: false, mochila: trabajo && rng() < 0.5 ? pick(rng, PALETA.mochila) : null, sombrero: 'casco', mangas: 'larga',
+    colorSombrero: pick(rng, ['#1c1c1f', '#b3201b', '#e8e8e8', '#1f5fa8', '#e38b1d']),
+    colorBajo: pick(rng, ['#2a3a5c', '#1d1d20', '#41506b']), colorZapato: '#1d1d20',
+    colorChaleco: trabajo ? pick(rng, ['#e38b1d', '#d9d92a']) : null, ropa: trabajo ? 'chaleco' : base.ropa,
   };
 }

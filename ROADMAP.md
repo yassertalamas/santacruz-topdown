@@ -63,3 +63,12 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [ ] Pendientes de la plaza: más gente cerca de la Catedral y de las veredas (las fotos tienen mucha más), más palmeras alineadas, caras de los NPCs, sonido y diálogos (fuera de alcance por ahora).
 
 - [x] Piso de la plaza pavimentado (losetas claras) con pasto solo en canteros; suelo de la ciudad sin verde; gendarmes en caqui como en las fotos.
+
+## Tráfico (feat/trafico)
+- [x] Paso 0: calles identificadas y sentido confirmado (Libertad ↓ sur, 24 de Septiembre ↑ norte).
+- [x] Paso 1: carriles desde OSM, aparición/desaparición, conteo 10–20 autos y 4–6 motos, seguimiento del de adelante, F1 con carriles.
+- [x] Paso 2: calles peatonales con piso de losetas, bolardos y macetones en las esquinas, cruces peatonales, vehículos que frenan ante NPCs/jugador/patineta y ceden en el cruce, NPCs que cruzan mirando y esperando.
+- [x] Paso 3: modelos low-poly (5 autos con conductor visible, 3 motos con motociclista con casco), ruedas que giran y luces de freno.
+- [x] Interacción con el jugador: los vehículos son sólidos (jugador, NPCs y patineta no los atraviesan); choque en patineta a velocidad = caída; a pie frenan, esperan 5 s y rodean despacio por el otro carril si hay hueco.
+- [x] Paso 5: rendimiento (tráfico ≈0,35 ms/frame, ~59 fps con plaza + NPCs + 25 vehículos, ~270–330 draw calls) y F1 completo (carriles con flechas, calles peatonales, cruces libres/ocupados, conteo autos/motos y estado de cada vehículo).
+- [ ] Siguiente: que el jugador pueda subirse a un auto.

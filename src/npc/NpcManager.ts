@@ -10,6 +10,8 @@ import { Navigation, RADIO_NAV } from './Navigation';
 import { NpcRenderer } from './NpcRenderer';
 import { Carritos } from './Carritos';
 import { DebugNpc } from './DebugNpc';
+import { Cruce } from '../traffic/Cruces';
+import { TRAFICO } from '../config/trafico';
 
 type Punto = [number, number];
 
@@ -37,6 +39,10 @@ export class NpcManager implements Mundo {
   /** Milisegundos que tarda la lógica y la pose de los NPCs por frame (media móvil), para F1. */
   msFrame = 0;
   readonly debug: DebugNpc;
+  /** Cruces peatonales de las calles con tráfico y el tráfico que los controla (los pone el juego). */
+  cruces: Cruce[] = [];
+  trafico: { cruceLibre(c: Cruce): boolean; calzada(x: number, z: number): { x: number; z: number; nx: number; nz: number } | null } | null = null;
+  private despejeT = 0;
   /** NPCs actualizados este frame (el resto espera por el LOD). */
   actualizados = 0;
 
@@ -49,6 +55,10 @@ export class NpcManager implements Mundo {
     this.calcularSalidas();
     this.debug = new DebugNpc(this);
   }
+
+  cruceLibre(c: Cruce): boolean { return this.trafico ? this.trafico.cruceLibre(c) : true; }
+  cruceReservar(c: Cruce): void { c.reservas++; }
+  cruceLiberar(c: Cruce): void { c.reservas = Math.max(0, c.reservas - 1); }
 
   navPara(n: Npc): Navigation { return n.ancho ? this.navAncha : this.nav; }
 
@@ -196,6 +206,7 @@ export class NpcManager implements Mundo {
       [P.espectar, () => this.espectar(n)],
       [P.lustrar, () => this.lustrarse(n)],
       [P.gesticular, () => { n.gesticular(3 + this.rng() * 4); return true; }],
+      [P.cruzar, () => this.cruzarCalle(n, false)],
     ];
     // se elige una actividad según los pesos; si no se puede, se prueban las demás (de más a menos probable)
     let r = this.rng() * acciones.reduce((t, a) => t + a[0], 0);
@@ -266,6 +277,11 @@ export class NpcManager implements Mundo {
       const otro = this.seats.find((s) => s.kind === L.seat!.kind && s.furniture === L.seat!.furniture && s.ocupadoPor === null);
       if (otro && n.sentarse(otro, this, Math.max(10, L.timer) + this.rng() * 5)) { n.socio = L; L.socio = n; return; }
     }
+    if (L.cruce) { // su compañero espera o cruza una calle: lo espera en la plaza, lejos de la calzada
+      const c = L.cruce, o = ((n.id % 3) - 1) * 1.2, px = c.espera[0][0] - c.ex * 3.5 + c.tx * o, pz = c.espera[0][1] - c.ez * 3.5 + c.tz * o;
+      if (Math.hypot(px - n.x, pz - n.z) > 1.5 && n.irA(px, pz, this)) { n.nota = 'esperando a su compañero'; return; }
+      n.parado(2 + this.rng() * 2); return;
+    }
     if (L.estado === 'caminar' && L.ruta.length) {
       const f = L.ruta[L.ruta.length - 1], k = this.rng() < 0.5 ? -0.9 : 0.9;
       if (n.irA(f[0] + k, f[1] + k * 0.5, this)) { n.nota = 'acompañando'; return; }
@@ -279,7 +295,26 @@ export class NpcManager implements Mundo {
     return [...this.salidas].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[Math.floor(this.rng() * Math.min(3, this.salidas.length))] ?? null;
   }
 
+  /** Cruce más cercano (con algo de azar) al punto dado, por el lado de la plaza. */
+  private cruceCercano(x: number, z: number): Cruce | null {
+    const c = [...this.cruces].sort((a, b) => Math.hypot(a.espera[0][0] - x, a.espera[0][1] - z) - Math.hypot(b.espera[0][0] - x, b.espera[0][1] - z));
+    return c[Math.floor(this.rng() * Math.min(2, c.length))] ?? null;
+  }
+
+  /** Cruza la calle por un cruce peatonal: o sale de la plaza por el otro lado, o va y vuelve. */
+  private cruzarCalle(n: Npc, salir: boolean): boolean {
+    const c = this.cruceCercano(n.x, n.z);
+    if (!c || this.npcs.filter((o) => o.activo && o.cruce === c && o.estado === 'esperarCruce').length >= 3) return false; // no más de 3 esperando por cruce
+    const extra = PLAZA.npc.cruces.extra;
+    if (salir) {
+      if (!n.cruzarCalle(c, 0, this, extra, () => this.retirar(n))) return false;
+      n.irse = true; return true;
+    }
+    return n.cruzarCalle(c, 0, this, 0.8, () => n.despues(2 + this.rng() * 4, () => { if (!n.cruzarCalle(c, 1, this, 0, null, true)) this.pensar(n); }));
+  }
+
   private irseDeLaPlaza(n: Npc): boolean {
+    if (this.cruces.length && this.rng() < PLAZA.npc.cruces.salir && this.cruzarCalle(n, true)) return true;
     const s = this.salidaCercana(n.x, n.z);
     if (!s) return false;
     if (n.salirPor(s[0], s[1], this)) { n.nota = 'saliendo de la plaza'; return true; }
@@ -303,6 +338,19 @@ export class NpcManager implements Mundo {
     if (!lejos.length) return;
     const nuevos: Npc[] = [];
     const cuantos = this.pendientes >= 2 && this.rng() < 0.4 ? 2 : 1;
+    if (this.cruces.length && this.rng() < PLAZA.npc.cruces.entrar) {
+      // entra cruzando la calle por un cruce peatonal, desde el lado opuesto a la plaza
+      const c = this.cruces[Math.floor(this.rng() * this.cruces.length)], b = c.espera[1];
+      if (Math.hypot(b[0] - this.jugador.x, b[1] - this.jugador.z) > 25 && !this.world.collides(b[0], b[1], 0.4)) {
+        const n = libres[0];
+        n.reiniciar(lookAleatorio(this.rng), b[0], b[1], 0);
+        this.render.asignar(n, n.slot); this.render.commitColores();
+        n.vida = this.vidaAleatoria(); this.pendientes--;
+        n.cruzarCalle(c, 1, this, 0.8, null, true);
+        this.reposT = V.min + this.rng() * (V.max - V.min);
+        return;
+      }
+    }
     for (let i = 0; i < cuantos && i < libres.length; i++) {
       const e = lejos[Math.floor(this.rng() * lejos.length)], n = libres[i];
       n.reiniciar(lookAleatorio(this.rng), e[0], e[1], this.rng() * 6.28);
@@ -313,6 +361,20 @@ export class NpcManager implements Mundo {
     }
     if (nuevos.length === 2) this.emparejar(nuevos[0], nuevos[1]);
     this.reposT = V.min + this.rng() * (V.max - V.min);
+  }
+
+  /** Quien se queda parado sobre la calzada de una calle con tráfico (empujado, esperando) vuelve a la acera/plaza. */
+  private despejarCalzada(dt: number): void {
+    this.despejeT -= dt;
+    if (this.despejeT > 0 || !this.trafico) return;
+    this.despejeT = 0.6;
+    for (const n of this.npcs) {
+      if (!n.activo || (n.estado !== 'idle' && n.estado !== 'conversar')) continue;
+      const r = this.trafico.calzada(n.x, n.z);
+      if (!r) continue;
+      const q = this.nav.puntoTransitable(r.x + r.nx * (TRAFICO.cruce.semiCalzada + 1.6), r.z + r.nz * (TRAFICO.cruce.semiCalzada + 1.6));
+      if (q && n.irA(q[0], q[1], this)) n.nota = 'saliendo de la calzada';
+    }
   }
 
   /** Vendedores atendiendo y lustrabotas trabajando: coordina a las dos partes cada frame. */
@@ -339,6 +401,7 @@ export class NpcManager implements Mundo {
     J.x = jug.x; J.z = jug.z; J.montado = jug.montado; J.velocidad = Math.hypot(J.vx, J.vz);
     this.px = jug.x; this.pz = jug.z;
     this.coordinar(dt);
+    this.despejarCalzada(dt);
     if (this.pendientes > 0) { this.reposT -= dt; if (this.reposT <= 0) this.reponer(); }
     // LOD de lógica: cerca del jugador cada frame; más lejos cada 2 o 4 frames con el dt acumulado
     const t0 = performance.now(), L = PLAZA.npc.lod;
@@ -366,6 +429,7 @@ export class NpcManager implements Mundo {
     const ap = this.debug.apuntado(camera);
     return `NPCs ${this.npcs.filter((n) => n.activo).length}: ` + Object.entries(porTipo).map(([k, v]) => `${k} ${v}`).join(' · ') +
       `\n  ` + Object.entries(porEstado).map(([k, v]) => `${k} ${v}`).join(' · ') +
+      `\n  cruces: esperando ${this.npcs.filter((n) => n.activo && n.estado === 'esperarCruce').length} · cruzando ${this.npcs.filter((n) => n.activo && n.estado === 'cruzar').length}` +
       `\n  lógica ${this.msFrame.toFixed(2)} ms/frame (${this.actualizados} de ${this.npcs.filter((n) => n.activo).length} actualizados) · reponer ${this.pendientes}` +
       `\nasientos libres/total: ${asientos}` +
       (ap ? `\napuntando: ${ap}` : '');

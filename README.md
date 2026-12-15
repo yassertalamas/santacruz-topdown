@@ -115,3 +115,32 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - Un solo `InstancedMesh` para todas las personas y otro para los carritos; la pose se calcula sin asignar memoria por frame. Medido: ~0.1 ms/frame de lógica y pose con 36 NPCs y ~0.2 ms con 60.
 - LOD de lógica: los NPCs a más de 35 m del jugador se actualizan cada 2 frames y a más de 75 m cada 4 (con el dt acumulado). Parámetros en `PLAZA.npc.lod`.
 - **F1** muestra: NPCs por tipo y estado, tiempo de lógica por frame, asientos libres/total por tipo, y, al apuntar con el centro de la pantalla a un NPC, su estado, nota, asiento, compañero y ruta. En el mundo dibuja las rutas de patrulla de los gendarmes (cian y amarillo) y los asientos libres (verde) y ocupados (rojo).
+
+## Tráfico (`src/traffic/`)
+- Dos calles con circulación junto a la Plaza 24 de Septiembre, de un solo sentido (confirmado): **Calle Libertad** (oeste, hacia el sur) y **Calle 24 de Septiembre** (este, hacia el norte). Frente a la Catedral (Calle Ayacucho) y el lado opuesto son peatonales: nunca entran vehículos.
+- `Carril.ts`: a partir de las vías OSM (ids en `src/config/trafico.ts`, encadenadas en el sentido dibujado) recorta el tramo cercano a la plaza, lo suaviza con una spline Catmull-Rom y genera 2 carriles por calle.
+- `TrafficManager.ts`: los vehículos aparecen al inicio del carril, avanzan manteniendo la distancia con el de adelante (IDM simplificado, aceleración y frenado progresivos) y desaparecen al final. Siempre 10–20 autos y 4–6 motos en total; reparto aleatorio entre calles, carriles y modelos.
+- Todos los valores (calles, cantidades, velocidades, modelos y colores) están en `src/config/trafico.ts`.
+- **F1**: carriles con flechas de sentido (naranja Libertad, celeste 24 de Septiembre), conteo de autos/motos, estados y datos del vehículo apuntado.
+- Prueba: `npm run test:trafico`.
+
+### Calles peatonales, cruces y comportamiento ante peatones (paso 2)
+- **Peatonales** (`src/traffic/calles.ts`): el frente de la Catedral (Calle Ayacucho) y el lado opuesto se dibujan como calles de 6 m con piso de losetas como el de la plaza, sin líneas de carril. Los NPCs las usan como parte de la plaza. En OSM son veredas de 2 m; el ancho de 6 m se define en `src/config/trafico.ts`.
+- **Esquinas**: en cada encuentro de una peatonal con una calle con tráfico hay una fila de 4 bolardos (poste con banda amarilla) y dos macetones, que cierran el paso a los autos, y un cruce peatonal pintado en la calle. El cruce se coloca hacia la plaza y se desplaza si no hay acera libre a ambos lados.
+- **Vehículos**: frenan de forma progresiva ante cualquier NPC, el jugador a pie o montado en patineta que esté delante en su carril, y ceden el paso en un cruce ocupado (peatón que ya cruza o alguien sobre la calzada), deteniéndose antes del cruce.
+- **NPCs**: algunos cruzan la calle (o entran y salen de la plaza por un cruce): van al borde de la calzada, miran a ambos lados y esperan a que no venga ningún vehículo (distancia de seguridad = base + velocidad × factor, ver `TRAFICO.cruce`) antes de cruzar. Quien se queda parado sobre la calzada vuelve a la acera.
+- **F1**: calles peatonales en magenta, cruces en verde (libre) o rojo (ocupado) con sus puntos de espera, estado de cada cruce y de cada vehículo (avanzando, frenando, esperando y por qué).
+
+### Modelos de los vehículos (paso 3)
+- **Autos** (`src/traffic/modelos.ts`, solo cajas y cilindros de colores planos): sedán, hatchback, vagoneta, pickup (con caja de carga abierta) y taxi (amarillo, con cartel y franja). Cada uno con parabrisas inclinado, vidrios translúcidos, paragolpes, faros, placas, espejos y luces de freno. Varios colores de pintura por modelo (`TRAFICO.coloresAuto`).
+- **Conductores** visibles dentro de los autos (cabeza y torso, en el lado izquierdo, con ropa y piel variadas).
+- **Motos**: scooter, urbana y de trabajo (con parrilla y caja de reparto). El motociclista es un NPC del sistema de personas (`NpcRenderer`) sentado en la moto, con las manos en el manillar, casco de color y, en la de trabajo, chaleco reflectante.
+- **Ruedas** que giran según la distancia recorrida (llanta con una barra para que se note el giro) y **luces de freno** que se encienden al frenar.
+- Rendimiento: una malla instanciada por parte y modelo (pintura, detalles, vidrio, luces), una para todas las ruedas y otra para los conductores. Con la plaza, los NPCs y ~24 vehículos: 60 FPS y ~300 llamadas de dibujo.
+
+### Interacción con el jugador
+- Los vehículos son sólidos móviles de `CollisionWorld` (`setDinamicos`): el jugador, los NPCs y la patineta chocan con ellos como con un edificio. Si vas en patineta a velocidad contra uno, te caes igual que contra un muro.
+- Un vehículo nunca se acerca a menos de 0,3 m de una persona (red de seguridad aparte del frenado progresivo); también anticipa hacia dónde camina quien viene a cruzar.
+- Si te quedas delante, frena y espera; pasados 5 s (`TRAFICO.rodeo.espera`) te rodea despacio por el otro carril si está libre (sin vehículos cerca ni gente), y si no, sigue esperando.
+- La patineta aparcada se deja junto al bordillo, no en mitad de la calzada.
+

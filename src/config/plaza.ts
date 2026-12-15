@@ -47,7 +47,9 @@ export const PLAZA = {
     /** Mesas de ajedrez que empiezan con sus 2 jugadores sentados. */
     ajedrezIniciales: 3,
     /** Comportamiento de la gente: pesos relativos de cada actividad y tiempos sentados (s). */
-    paseante: { pasear: 0.3, sentarse: 0.24, cafe: 0.14, ajedrez: 0.07, espectar: 0.06, lustrar: 0.04, gesticular: 0.08, sentadoMin: 18, sentadoMax: 45 },
+    /** Cruces peatonales: probabilidad de que quien sale/entra lo haga cruzando la calle con tráfico. */
+    cruces: { salir: 0.4, entrar: 0.35, extra: 3.5 },
+    paseante: { pasear: 0.3, sentarse: 0.24, cafe: 0.14, ajedrez: 0.07, espectar: 0.06, lustrar: 0.04, gesticular: 0.08, cruzar: 0.05, sentadoMin: 18, sentadoMax: 45 },
     /** Segundos que pasa una persona en la plaza antes de irse por un borde (y entra otra). */
     vida: { min: 150, max: 420 },
     /** Tras salir alguien, segundos hasta que entra otro. */

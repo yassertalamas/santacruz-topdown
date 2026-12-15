@@ -2,7 +2,7 @@ import { DEFAULT_ROAD_WIDTH_M, METERS_PER_PIXEL, ROAD_WIDTH_M } from './config';
 import { Bbox, Projection } from './projection';
 
 /** Puntos aplanados [x0, y0, x1, y1, ...] en píxeles del mundo. */
-export interface Road { highway: string; name?: string; width: number; pts: number[] }
+export interface Road { id?: number; highway: string; name?: string; width: number; pts: number[]; /** OSM oneway=yes: el sentido es el del dibujo de la vía. */ oneway?: boolean }
 export interface Polygon { pts: number[]; holes?: number[][]; minX: number; minY: number; maxX: number; maxY: number }
 export interface Park extends Polygon { name?: string }
 /** Edificio con id OSM y altura (m) solo si OSM la trae vía `height` o `building:levels`. */
@@ -10,7 +10,7 @@ export interface Building extends Polygon { id: number; height?: number }
 
 interface GeoFeature {
   id?: number;
-  properties: { kind: 'road' | 'building' | 'park' | 'plaza'; highway?: string; name?: string; height?: number; levels?: number };
+  properties: { kind: 'road' | 'building' | 'park' | 'plaza'; highway?: string; name?: string; height?: number; levels?: number; oneway?: boolean };
   geometry: { type: 'LineString' | 'Polygon'; coordinates: number[][] | number[][][] };
 }
 interface GeoJson { metadata: { bbox: Bbox }; features: GeoFeature[] }
@@ -41,10 +41,10 @@ export class MapData {
     };
 
     for (const f of geo.features) {
-      const { kind, highway, name, height, levels } = f.properties;
+      const { kind, highway, name, height, levels, oneway } = f.properties;
       if (kind === 'road') {
         const wm = ROAD_WIDTH_M[highway ?? ''] ?? DEFAULT_ROAD_WIDTH_M;
-        this.roads.push({ highway: highway ?? '', name, width: wm / mpp, pts: flat(f.geometry.coordinates as number[][]) });
+        this.roads.push({ id: f.id, highway: highway ?? '', name, oneway, width: wm / mpp, pts: flat(f.geometry.coordinates as number[][]) });
       } else {
         const rings = f.geometry.coordinates as number[][][];
         const p = poly(flat(rings[0]));

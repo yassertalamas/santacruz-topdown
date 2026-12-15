@@ -10,6 +10,9 @@ export interface Solid {
 
 const CELL = 16; // m
 
+/** Rectángulo orientado que se mueve (vehículos): centro, rumbo (dirección = (sin yaw, cos yaw)) y medias dimensiones. */
+export interface Dinamico { x: number; z: number; yaw: number; hw: number; hl: number }
+
 export function solidsFromBuildings(buildings: Building[], heightOf: (b: Building) => number): Solid[] {
   return buildings.map((b) => ({
     rings: [b.pts, ...(b.holes ?? [])],
@@ -33,6 +36,9 @@ export class CollisionWorld {
   private readonly cols: number;
   private readonly rows: number;
   private query = 0;
+  /** Sólidos móviles (vehículos), rehechos cada frame con `setDinamicos`: el jugador, la patineta y los NPCs no los atraviesan. */
+  private readonly dyn: Solid[] = [];
+  private nDyn = 0;
   private readonly width: number;
   private readonly height: number;
 
@@ -57,8 +63,25 @@ export class CollisionWorld {
   private cx(x: number): number { return Math.min(this.cols - 1, Math.max(0, Math.floor(x / CELL))); }
   private cz(z: number): number { return Math.min(this.rows - 1, Math.max(0, Math.floor(z / CELL))); }
 
-  /** Sólidos cuyas celdas intersectan el cuadrado [x±r, z±r] (sin duplicados). */
-  private nearby(x: number, z: number, r: number): Solid[] {
+  /** Sustituye los sólidos móviles por los `n` primeros rectángulos de `rects`. */
+  setDinamicos(rects: readonly Dinamico[], n: number): void {
+    for (let i = 0; i < n; i++) {
+      const d = rects[i], c = Math.cos(d.yaw), sn = Math.sin(d.yaw);
+      const s = this.dyn[i] ?? (this.dyn[i] = { rings: [new Array(8).fill(0)], minX: 0, maxX: 0, minZ: 0, maxZ: 0, height: 2, stamp: 0 });
+      const ring = s.rings[0];
+      let k = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [lx, lz] of [[-d.hw, -d.hl], [d.hw, -d.hl], [d.hw, d.hl], [-d.hw, d.hl]]) {
+        const px = d.x + lx * c + lz * sn, pz = d.z - lx * sn + lz * c;
+        ring[k++] = px; ring[k++] = pz;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz);
+      }
+      s.minX = x0; s.maxX = x1; s.minZ = z0; s.maxZ = z1;
+    }
+    this.nDyn = n;
+  }
+
+  /** Sólidos cuyas celdas intersectan el cuadrado [x±r, z±r] (sin duplicados); con `moviles` incluye los vehículos. */
+  private nearby(x: number, z: number, r: number, moviles = true): Solid[] {
     const out: Solid[] = [];
     const stamp = ++this.query;
     const x0 = this.cx(x - r), x1 = this.cx(x + r), z0 = this.cz(z - r), z1 = this.cz(z + r);
@@ -73,6 +96,11 @@ export class CollisionWorld {
           out.push(s);
         }
       }
+    }
+    if (moviles) for (let i = 0; i < this.nDyn; i++) {
+      const s = this.dyn[i];
+      if (x + r < s.minX || x - r > s.maxX || z + r < s.minZ || z - r > s.maxZ) continue;
+      out.push(s);
     }
     return out;
   }
@@ -146,7 +174,7 @@ export class CollisionWorld {
 
   /** ¿El punto (x, z) está dentro de un edificio más alto que y? (para la cámara) */
   insideBuildingAbove(x: number, z: number, y: number): boolean {
-    for (const s of this.nearby(x, z, 0)) {
+    for (const s of this.nearby(x, z, 0, false)) {
       if (s.height > y && this.nearest(s, x, z).inside) return true;
     }
     return false;

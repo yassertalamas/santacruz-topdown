@@ -3,6 +3,11 @@ import { MapData } from '../map/MapData';
 import { StreetFinder } from '../map/StreetFinder';
 import { Seat } from '../plaza/layout';
 import { NpcManager } from '../npc/NpcManager';
+import { crearRed } from '../traffic/Carril';
+import { crearPeatonales } from '../traffic/calles';
+import { registrarPeatonales } from '../plaza/layout';
+import { TrafficManager } from '../traffic/TrafficManager';
+import { PLAZA } from '../config/plaza';
 import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
 import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
@@ -36,6 +41,7 @@ export class Game {
   vehicles!: VehicleManager;
   surface!: Surface;
   npcs!: NpcManager;
+  traffic!: TrafficManager;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -74,7 +80,15 @@ export class Game {
     const lm = createLandmarks(map);
     this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings, lm.replaced), lm.group, createPlazaLabel(map));
 
-    this.world = new CollisionWorld([...solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), ...lm.solids], map.width, map.height);
+    // calles con tráfico (carriles) y calles peatonales con sus cruces y bolardos
+    const red = crearRed(map, PLAZA.monumento);
+    const base = [...solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), ...lm.solids];
+    const previo = new CollisionWorld(base, map.width, map.height); // para elegir dónde caben los cruces (acera libre a ambos lados)
+    const calles = crearPeatonales(map, red, (x, z, r) => !previo.collides(x, z, r));
+    registrarPeatonales(calles.peatonales);
+    this.scene.add(calles.group);
+
+    this.world = new CollisionWorld([...base, ...calles.solids], map.width, map.height);
     this.seats = lm.seats;
     this.street = new StreetFinder(map);
 
@@ -92,6 +106,22 @@ export class Game {
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
     for (const v of this.npcs.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
+    this.traffic = new TrafficManager(red, this.scene, calles.cruces, calles.peatonales);
+    this.traffic.mundo = this.world;
+    this.traffic.fuente = (out) => {
+      let n = 0;
+      for (const p of this.npcs.npcs) if (p.activo && n < out.length - 3) { const o = out[n++]; o.x = p.x; o.z = p.z; o.r = 0.35; o.vx = 0; o.vz = 0; o.margen = 0.7; }
+      // jugador a pie o montado en la patineta (con hacia dónde va, para frenar antes si cruza), y patinetas aparcadas
+      const j = out[n++], J = this.npcs.jugador;
+      j.x = this.player.x; j.z = this.player.z; j.r = 0.45; j.vx = J.vx * 0.9; j.vz = J.vz * 0.9; j.margen = 0.7;
+      for (const b of this.vehicles.vehicles) if (b !== this.vehicles.active && n < out.length) { const o = out[n++]; o.x = b.x; o.z = b.z; o.r = 0.3; o.vx = 0; o.vz = 0; o.margen = 0.25; }
+      return n;
+    };
+    this.npcs.cruces = calles.cruces;
+    this.npcs.trafico = this.traffic;
+    this.traffic.poblar();
+    this.debug.addExtra(() => this.traffic.debugText(this.camera));
+    for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     this.minimap = new Minimap(map);
     new Credits();
 
@@ -125,7 +155,17 @@ export class Game {
     const free = (x: number, z: number) => !this.world.collides(x, z, 1.2) && this.surface.isRoad(x, z);
     const near = this.surface.nearestRoadPoint(this.player.x, this.player.z, 200, free)
       ?? this.surface.nearestRoadPoint(cx, cz, 400, free);
-    return near ?? { x: this.player.x + 3, z: this.player.z, heading: 0 };
+    if (!near) return { x: this.player.x + 3, z: this.player.z, heading: 0 };
+    // se aparca junto al bordillo, en la acera del lado de la plaza, y no en mitad de la calzada (donde cortaría el tráfico)
+    const dx = cx - near.x, dz = cz - near.z, l = Math.hypot(dx, dz) || 1;
+    for (let d = 0.5; d < 12; d += 0.25) {
+      const x = near.x + (dx / l) * d, z = near.z + (dz / l) * d;
+      if (!this.surface.isRoad(x, z)) {
+        const px = x + (dx / l) * 0.9, pz = z + (dz / l) * 0.9;
+        return !this.world.collides(px, pz, 1.2) ? { x: px, z: pz, heading: near.heading } : near;
+      }
+    }
+    return near;
   }
 
   private resize(): void {
@@ -142,6 +182,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
+    this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
     // El sol (y su frustum de sombras) sigue al jugador.

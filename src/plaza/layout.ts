@@ -34,3 +34,9 @@ export interface Seat {
   /** Id del NPC que lo ocupa o lo tiene reservado; null = libre. Un asiento solo lo ocupa un NPC. */
   ocupadoPor: number | null;
 }
+
+/** Calles peatonales (eje y ancho) que rodean la plaza: los NPCs las usan como parte de la plaza. */
+export interface Peatonal { nombre: string; pts: [number, number][]; ancho: number }
+const peatonales: Peatonal[] = [];
+export function registrarPeatonales(l: Peatonal[]): void { peatonales.length = 0; peatonales.push(...l); }
+export function getPeatonales(): readonly Peatonal[] { return peatonales; }
