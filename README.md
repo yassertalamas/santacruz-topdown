@@ -137,3 +137,10 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - **Motos**: scooter, urbana y de trabajo (con parrilla y caja de reparto). El motociclista es un NPC del sistema de personas (`NpcRenderer`) sentado en la moto, con las manos en el manillar, casco de color y, en la de trabajo, chaleco reflectante.
 - **Ruedas** que giran según la distancia recorrida (llanta con una barra para que se note el giro) y **luces de freno** que se encienden al frenar.
 - Rendimiento: una malla instanciada por parte y modelo (pintura, detalles, vidrio, luces), una para todas las ruedas y otra para los conductores. Con la plaza, los NPCs y ~24 vehículos: 60 FPS y ~300 llamadas de dibujo.
+
+### Interacción con el jugador
+- Los vehículos son sólidos móviles de `CollisionWorld` (`setDinamicos`): el jugador, los NPCs y la patineta chocan con ellos como con un edificio. Si vas en patineta a velocidad contra uno, te caes igual que contra un muro.
+- Un vehículo nunca se acerca a menos de 0,3 m de una persona (red de seguridad aparte del frenado progresivo); también anticipa hacia dónde camina quien viene a cruzar.
+- Si te quedas delante, frena y espera; pasados 5 s (`TRAFICO.rodeo.espera`) te rodea despacio por el otro carril si está libre (sin vehículos cerca ni gente), y si no, sigue esperando.
+- La patineta aparcada se deja junto al bordillo, no en mitad de la calzada.
+

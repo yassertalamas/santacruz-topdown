@@ -3,6 +3,7 @@ import { PLAZA } from '../config/plaza';
 import { TRAFICO } from '../config/trafico';
 import { crearRng, Rng } from '../npc/look';
 import { Carril, Punto, RedTrafico } from './Carril';
+import { Dinamico } from '../physics/CollisionWorld';
 import { Peatonal } from '../plaza/layout';
 import { Cruce } from './Cruces';
 import { DebugTrafico } from './DebugTrafico';
@@ -10,7 +11,7 @@ import { TipoVehiculo, Vehiculo } from './Vehiculo';
 import { VehiculosRenderer } from './VehiculosRenderer';
 
 /** Algo que un vehículo no debe atropellar: peatón (NPC), jugador a pie o montado en patineta. */
-export interface Obstaculo { x: number; z: number; r: number }
+export interface Obstaculo { x: number; z: number; r: number; vx?: number; vz?: number; /** Holgura lateral extra (m): 0.7 si no se indica (personas); menor para objetos pequeños y quietos. */ margen?: number }
 
 const DT_MAX = 0.1;
 const P: Punto = { x: 0, z: 0, yaw: 0 };
@@ -41,7 +42,12 @@ export class TrafficManager {
   private msFrame = 0;
   /** Quién está sobre o cerca de la calzada: la rellena el juego cada frame (NPCs y jugador). Devuelve cuántos puso. */
   fuente: ((out: Obstaculo[]) => number) | null = null;
-  private readonly obs: Obstaculo[] = Array.from({ length: 128 }, () => ({ x: 0, z: 0, r: 0.4 }));
+  private readonly obs: Obstaculo[] = Array.from({ length: 128 }, () => ({ x: 0, z: 0, r: 0.4, vx: 0, vz: 0 }));
+  /** Mundo de colisión al que se pasan los vehículos como sólidos móviles (el jugador, la patineta y los NPCs no los atraviesan). */
+  mundo: { setDinamicos(rects: readonly Dinamico[], n: number): void } | null = null;
+  private readonly rects: Dinamico[] = Array.from({ length: 64 }, () => ({ x: 0, z: 0, yaw: 0, hw: 1, hl: 2 }));
+  /** Rodeos hechos (para depurar y probar). */
+  rodeos = 0;
   private nObs = 0;
   /** Eje de cada calle con tráfico (punto medio de los carriles, cada 2 m) para saber si alguien está sobre la calzada. */
   private readonly ejes: { x: number; z: number; nx: number; nz: number }[] = [];
@@ -180,9 +186,53 @@ export class TrafficManager {
   }
 
   private colocar(v: Vehiculo): void {
+    if (v.cambioDe && v.cambioA) {
+      // cambio de carril: se desliza de un carril al otro (suavizado) y se orienta según el movimiento lateral
+      v.cambioDe.en(v.s, P);
+      const ax = P.x, az = P.z, ay = P.yaw;
+      v.cambioA.en(v.s, P);
+      const k = v.cambioT * v.cambioT * (3 - 2 * v.cambioT), dk = 6 * v.cambioT * (1 - v.cambioT) / TRAFICO.rodeo.duracion;
+      const lx = Math.cos(ay), lz = -Math.sin(ay), lat = (P.x - ax) * lx + (P.z - az) * lz; // + = a la izquierda
+      const x = ax + (P.x - ax) * k, z = az + (P.z - az) * k;
+      const c = Math.cos(ay), s = Math.sin(ay);
+      v.x = x + c * v.lateral; v.z = z - s * v.lateral;
+      v.yaw = ay + Math.atan2(lat * dk, Math.max(v.v, 1));
+      return;
+    }
     v.carril.en(v.s, P);
     const c = Math.cos(P.yaw), s = Math.sin(P.yaw);
     v.x = P.x + c * v.lateral; v.z = P.z - s * v.lateral; v.yaw = P.yaw;
+  }
+
+  /** ¿Puede `v` pasar al carril vecino para rodear lo que tiene delante? Devuelve ese carril o null. */
+  private carrilRodeo(v: Vehiculo): Carril | null {
+    const R = TRAFICO.rodeo, cs = this.red.porCalle[v.carril.calle];
+    for (const idx of [v.carril.indice - 1, v.carril.indice + 1]) {
+      const dest = cs[idx];
+      if (!dest) continue;
+      // otros vehículos en el carril de destino (o que van hacia él)
+      let ok = true;
+      for (const o of this.vehiculos) {
+        if (o === v) continue;
+        const enDest = o.carril === dest || o.cambioA === dest;
+        if (enDest && o.s > v.s - R.huecoAtras && o.s < v.s + R.huecoAdelante) { ok = false; break; }
+      }
+      if (!ok) continue;
+      // personas u objetos en el camino por ese carril
+      for (let d = 0; d <= 28 && ok; d += 3) {
+        const p = dest.en(v.s + d, P);
+        for (let k = 0; k < this.nObs; k++) {
+          const o = this.obs[k];
+          if (Math.abs(o.x - p.x) > 6 || Math.abs(o.z - p.z) > 6) continue;
+          if (Math.hypot(o.x - p.x, o.z - p.z) < v.ancho / 2 + o.r + R.margen) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+      // no se cambia de carril sobre un cruce ocupado
+      for (const c of this.cruces) if (c.ocupado && c.calle === v.carril.calle && Math.abs(c.s[v.carril.indice] - v.s) < 30) ok = false;
+      if (ok) return dest;
+    }
+    return null;
   }
 
   update(dt: number): void {
@@ -195,25 +245,35 @@ export class TrafficManager {
     this.nObs = this.fuente ? Math.min(this.fuente(this.obs), this.obs.length) : 0;
     this.actualizarCruces();
 
+    const R = TRAFICO.rodeo, minimo = TRAFICO.distanciaMinima;
+    const cambiando: Vehiculo[] = [];
     for (const lista of this.porCarril.values()) {
       for (let i = 0; i < lista.length; i++) {
         const v = lista[i], lider = i > 0 ? lista[i - 1] : null;
         const a = v.aceleracionMax, b = C.frenadoComodo;
-        let acc = a * (1 - Math.pow(v.v / v.v0, 4));
-        let motivo = '';
+        let motivo = '', tipo: Vehiculo['bloqueo'] = '';
         let hueco = Infinity, vl = v.v;
-        if (lider) { hueco = lider.s - v.s - (lider.largo + v.largo) / 2; vl = lider.v; motivo = 'vehículo delante'; }
-        // peatones, jugador y patineta delante, dentro del pasillo del vehículo
+        let huecoLider = Infinity, huecoObs = Infinity, rozando = false;
+        if (lider) { huecoLider = lider.s - v.s - (lider.largo + v.largo) / 2; hueco = huecoLider; vl = lider.v; motivo = 'vehículo delante'; tipo = 'vehiculo'; }
+        // peatones, jugador y patineta delante (o a punto de entrar en su camino), dentro del pasillo del vehículo
         const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), mira = Math.min(40, 8 + v.v * 3);
         for (let k = 0; k < this.nObs; k++) {
           const o = this.obs[k], dx = o.x - v.x, dz = o.z - v.z;
           if (dx > 45 || dx < -45 || dz > 45 || dz < -45) continue;
-          const d = dx * sy + dz * cy;
-          if (d <= 0 || d > mira) continue;
-          if (Math.abs(dx * cy - dz * sy) > v.ancho / 2 + o.r + 0.7) continue;
-          const h = d - v.largo / 2 - o.r;
-          if (h < hueco) { hueco = h; vl = 0; motivo = 'peatón o jugador delante'; }
+          const lim = v.ancho / 2 + o.r + (o.margen ?? 0.7);
+          let d = dx * sy + dz * cy;
+          const lat = Math.abs(dx * cy - dz * sy);
+          if (d > -v.largo / 2 && d <= mira && lat <= lim) huecoObs = Math.min(huecoObs, d - v.largo / 2 - o.r);
+          else if (d > -v.largo / 2 - 1 && d <= mira && lat <= lim + 0.9) rozando = true; // pasa cerca sin chocar: despacio
+          if (o.vx || o.vz) { // lo que viene hacia el carril: dónde estará en ~1 s
+            const px = dx + (o.vx ?? 0), pz = dz + (o.vz ?? 0);
+            d = px * sy + pz * cy;
+            if (d > 0 && d <= mira && Math.abs(px * cy - pz * sy) <= lim) huecoObs = Math.min(huecoObs, d - v.largo / 2 - o.r);
+          }
         }
+        const v0 = v.cambioA || rozando ? Math.min(v.v0, R.velocidad) : v.v0; // al rodear o pasar junto a alguien va despacio
+        let acc = a * (1 - Math.pow(v.v / v0, 4));
+        if (huecoObs < hueco) { hueco = huecoObs; vl = 0; motivo = 'peatón, jugador o patineta delante'; tipo = 'obstaculo'; }
         // cruces peatonales ocupados: se detiene antes del cruce, salvo que ya esté encima y no pueda frenar
         for (const c of this.cruces) {
           if (!c.ocupado || c.calle !== v.carril.calle) continue;
@@ -221,25 +281,44 @@ export class TrafficManager {
           if (dBorde > 60 || dBorde < -c.semiLargo * 2 - v.largo) continue; // lejos o ya lo cruzó
           if (dBorde < -0.5 && v.v > 1) continue; // ya está sobre el cruce: no puede frenar a tiempo
           const h = dBorde - TRAFICO.cruce.lineaPare + C.huecoMinimo;
-          if (h < hueco) { hueco = h; vl = 0; motivo = 'cede el paso en cruce peatonal'; }
+          if (h < hueco) { hueco = h; vl = 0; motivo = 'cede el paso en cruce peatonal'; tipo = 'cruce'; }
         }
         if (hueco < Infinity) {
           const dv = v.v - vl;
           const sEst = C.huecoMinimo + Math.max(0, v.v * C.tiempoSeparacion + (v.v * dv) / (2 * Math.sqrt(a * b)));
           const inter = (sEst / Math.max(hueco, 0.1)) ** 2;
           acc -= a * inter;
-          if (hueco > sEst * 1.6) motivo = ''; // lejos: no es lo que condiciona su marcha
+          if (hueco > sEst * 1.6) { motivo = ''; tipo = ''; } // lejos: no es lo que condiciona su marcha
         }
         acc = Math.max(acc, -C.frenadoMaximo);
         v.acc = acc;
         v.v = Math.max(0, v.v + acc * dt);
-        v.s += v.v * dt;
-        v.rueda += (v.v * dt) / (v.tipo === 'auto' ? 0.32 : 0.28);
+        // red de seguridad: nunca se acerca a una persona ni a otro vehículo a menos de `minimo`, pase lo que pase
+        let avance = v.v * dt;
+        const limite = Math.min(huecoObs, huecoLider) - minimo;
+        if (avance > Math.max(0, limite)) { avance = Math.max(0, limite); v.v = Math.min(v.v, avance / dt); }
+        v.s += avance;
+        v.rueda += (avance) / (v.tipo === 'auto' ? 0.32 : 0.28);
         v.luzFreno = acc < -0.6 || (v.v < 0.2 && motivo !== '');
-        v.motivo = motivo;
+        v.motivo = motivo; v.bloqueo = tipo;
         v.estado = v.v < 0.3 && motivo ? 'esperando' : acc < -0.8 ? 'frenando' : 'avanzando';
+        // rodear: si lleva parado un rato por una persona/objeto delante y el otro carril está libre
+        if (v.v < 0.3 && tipo === 'obstaculo') v.bloqueadoT += dt; else v.bloqueadoT = Math.max(0, v.bloqueadoT - dt * 2);
+        if (!v.cambioA && v.bloqueadoT > R.espera) {
+          const dest = this.carrilRodeo(v);
+          if (dest) { v.cambioDe = v.carril; v.cambioA = dest; v.cambioT = 0; v.bloqueadoT = 0; this.rodeos++; }
+        }
+        if (v.cambioA) { v.cambioT = Math.min(1, v.cambioT + dt / R.duracion); cambiando.push(v); }
         this.colocar(v);
       }
+    }
+    // cambios de carril: a mitad de camino pasa a ser del carril nuevo (para quienes vienen detrás); al final termina
+    for (const v of cambiando) {
+      if (v.cambioT >= 0.5 && v.carril !== v.cambioA) {
+        const l = this.porCarril.get(v.carril)!; l.splice(l.indexOf(v), 1);
+        v.carril = v.cambioA!; this.porCarril.get(v.carril)!.push(v);
+      }
+      if (v.cambioT >= 1) { v.cambioDe = null; v.cambioA = null; v.cambioT = 0; }
     }
 
     // salida: al llegar al final del carril desaparece
@@ -258,6 +337,12 @@ export class TrafficManager {
       while (n < this.objetivo[tipo] && this.aparecer(tipo)) n++;
     }
 
+    let nr = 0;
+    for (const v of this.vehiculos) {
+      if (nr >= this.rects.length) break;
+      const r = this.rects[nr++]; r.x = v.x; r.z = v.z; r.yaw = v.yaw; r.hw = v.ancho / 2; r.hl = v.largo / 2;
+    }
+    this.mundo?.setDinamicos(this.rects, nr);
     this.render.actualizar(this.vehiculos);
     this.debug.actualizar();
     this.msFrame = this.msFrame * 0.95 + (performance.now() - t0) * 0.05;
@@ -272,7 +357,7 @@ export class TrafficManager {
     return [
       `tráfico: autos ${this.contar('auto')} (${TRAFICO.autos.min}–${TRAFICO.autos.max}) · motos ${this.contar('moto')} (${TRAFICO.motos.min}–${TRAFICO.motos.max}) · ${this.msFrame.toFixed(2)} ms/frame`,
       `  calles: ${calles}`,
-      `  estados: avanzando ${por.avanzando} · frenando ${por.frenando} · esperando ${por.esperando}`,
+      `  estados: avanzando ${por.avanzando} · frenando ${por.frenando} · esperando ${por.esperando} · rodeando ${this.vehiculos.filter((v) => v.cambioA).length} (rodeos hechos ${this.rodeos})`,
       `  cruces peatonales: ${this.cruces.map((c) => `#${c.id}${c.ocupado ? ' OCUPADO' : ' libre'}${c.reservas ? ` (${c.reservas} cruzando)` : ''}`).join(' · ') || '—'}`,
       ap ? `  apuntando: ${ap}` : '',
     ].filter(Boolean).join('\n');

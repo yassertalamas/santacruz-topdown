@@ -107,10 +107,14 @@ export class Game {
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
     for (const v of this.npcs.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     this.traffic = new TrafficManager(red, this.scene, calles.cruces, calles.peatonales);
+    this.traffic.mundo = this.world;
     this.traffic.fuente = (out) => {
       let n = 0;
-      for (const p of this.npcs.npcs) if (p.activo && n < out.length - 1) { out[n].x = p.x; out[n].z = p.z; out[n].r = 0.35; n++; }
-      out[n].x = this.player.x; out[n].z = this.player.z; out[n].r = 0.4; n++; // a pie o montado en la patineta
+      for (const p of this.npcs.npcs) if (p.activo && n < out.length - 3) { const o = out[n++]; o.x = p.x; o.z = p.z; o.r = 0.35; o.vx = 0; o.vz = 0; o.margen = 0.7; }
+      // jugador a pie o montado en la patineta (con hacia dónde va, para frenar antes si cruza), y patinetas aparcadas
+      const j = out[n++], J = this.npcs.jugador;
+      j.x = this.player.x; j.z = this.player.z; j.r = 0.45; j.vx = J.vx * 0.9; j.vz = J.vz * 0.9; j.margen = 0.7;
+      for (const b of this.vehicles.vehicles) if (b !== this.vehicles.active && n < out.length) { const o = out[n++]; o.x = b.x; o.z = b.z; o.r = 0.3; o.vx = 0; o.vz = 0; o.margen = 0.25; }
       return n;
     };
     this.npcs.cruces = calles.cruces;
@@ -151,7 +155,17 @@ export class Game {
     const free = (x: number, z: number) => !this.world.collides(x, z, 1.2) && this.surface.isRoad(x, z);
     const near = this.surface.nearestRoadPoint(this.player.x, this.player.z, 200, free)
       ?? this.surface.nearestRoadPoint(cx, cz, 400, free);
-    return near ?? { x: this.player.x + 3, z: this.player.z, heading: 0 };
+    if (!near) return { x: this.player.x + 3, z: this.player.z, heading: 0 };
+    // se aparca junto al bordillo, en la acera del lado de la plaza, y no en mitad de la calzada (donde cortaría el tráfico)
+    const dx = cx - near.x, dz = cz - near.z, l = Math.hypot(dx, dz) || 1;
+    for (let d = 0.5; d < 12; d += 0.25) {
+      const x = near.x + (dx / l) * d, z = near.z + (dz / l) * d;
+      if (!this.surface.isRoad(x, z)) {
+        const px = x + (dx / l) * 0.9, pz = z + (dz / l) * 0.9;
+        return !this.world.collides(px, pz, 1.2) ? { x: px, z: pz, heading: near.heading } : near;
+      }
+    }
+    return near;
   }
 
   private resize(): void {

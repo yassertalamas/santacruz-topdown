@@ -20,8 +20,15 @@ export class Vehiculo {
   rueda = 0;
   /** Pose en el mundo (se actualiza cada frame). */
   x = 0; z = 0; yaw = 0;
-  /** Motivo por el que frena (para depuración). */
+  /** Motivo por el que frena (para depuración) y de qué tipo es: 'obstaculo' (persona, jugador, patineta), 'cruce', 'vehiculo'. */
   motivo = '';
+  bloqueo: '' | 'obstaculo' | 'cruce' | 'vehiculo' = '';
+  /** Segundos que lleva parado por un obstáculo (si pasa de `rodeo.espera`, intenta rodearlo). */
+  bloqueadoT = 0;
+  /** Cambio de carril en curso: de `cambioDe` a `cambioA`, progreso 0..1. */
+  cambioDe: Carril | null = null;
+  cambioA: Carril | null = null;
+  cambioT = 0;
 
   constructor(
     readonly id: number,

@@ -11,6 +11,7 @@ import { PLAZA } from '../src/config/plaza';
 import { TRAFICO } from '../src/config/trafico';
 import { MapData } from '../src/map/MapData';
 import { CollisionWorld, solidsFromBuildings } from '../src/physics/CollisionWorld';
+import { Skateboard } from '../src/vehicles/Skateboard';
 import { Surface } from '../src/vehicles/Surface';
 import { crearRed } from '../src/traffic/Carril';
 import { TrafficManager } from '../src/traffic/TrafficManager';
@@ -123,27 +124,98 @@ cc.reservas = 0;
 for (let i = 0; i < 40 * 30; i++) tm2.update(0.05);
 if (tm2.vehiculos.some((v) => v.carril.calle === cc.calle && v.v < 0.1 && v.motivo)) mueve++;
 if (mueve) fail('hay vehículos que no reanudan la marcha cuando el cruce queda libre');
-// 5b. un peatón en el carril: se detienen detrás, sin tocarlo
-const lane = red.porCalle[0][0];
-// el peatón aparece en un punto del carril al que ningún vehículo llega en menos de 45 m (si no, frenar a tiempo sería imposible)
-let sPed = lane.largo * 0.5;
-for (let s0 = 150; s0 < lane.largo - 20; s0 += 5) if (tm2.vehiculos.every((v) => v.carril !== lane || v.s < s0 - 45 || v.s > s0 + 8)) { sPed = s0; break; }
-const pp = lane.en(sPed, { x: 0, z: 0, yaw: 0 });
-const ped = { x: pp.x, z: pp.z, r: 0.4 };
-tm2.fuente = (out) => { out[0].x = ped.x; out[0].z = ped.z; out[0].r = ped.r; return 1; };
-let toca = 0;
-for (let i = 0; i < 40 * 90; i++) {
-  tm2.update(0.05);
-  for (const v of tm2.vehiculos) {
-    if (v.carril !== lane) continue;
-    const dx = ped.x - v.x, dz = ped.z - v.z, d = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw), l = Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw));
-    if (l < v.ancho / 2 + ped.r && d > -v.largo / 2 && d < v.largo / 2 + ped.r) toca++;
+// solape geométrico entre dos vehículos (rectángulos orientados, aproximados en el marco del primero)
+const solapan = (p: { x: number; z: number; yaw: number; largo: number; ancho: number }, q: typeof p): boolean => {
+  const dx = q.x - p.x, dz = q.z - p.z, s = Math.sin(p.yaw), c = Math.cos(p.yaw);
+  const along = dx * s + dz * c, lat = dx * c - dz * s;
+  const dyaw = Math.abs(Math.atan2(Math.sin(q.yaw - p.yaw), Math.cos(q.yaw - p.yaw)));
+  const extL = (q.largo / 2) * Math.cos(dyaw) + (q.ancho / 2) * Math.sin(dyaw), extA = (q.largo / 2) * Math.sin(dyaw) + (q.ancho / 2) * Math.cos(dyaw);
+  return Math.abs(along) < p.largo / 2 + extL - 0.05 && Math.abs(lat) < p.ancho / 2 + extA - 0.05;
+};
+
+/** Pone obstáculos fijos en la calle y deja correr `seg` segundos. Devuelve choques con ellos, solapes entre vehículos y cuántos pasaron. */
+function prueba(carriles: number[], seg: number) {
+  const t = new TrafficManager(red, new THREE.Scene(), peat.cruces, peat.peatonales);
+  t.poblar();
+  for (let i = 0; i < 600; i++) t.update(0.05);
+  const lane0 = red.porCalle[0][0];
+  let sObs = lane0.largo * 0.5;
+  for (let s0 = 150; s0 < lane0.largo - 20; s0 += 5) if (t.vehiculos.every((v) => v.carril.calle !== 0 || v.s < s0 - 60 || v.s > s0 + 12)) { sObs = s0; break; }
+  const obs = carriles.map((k) => { const p = red.porCalle[0][k].en(sObs, { x: 0, z: 0, yaw: 0 }); return { x: p.x, z: p.z, r: 0.45 }; });
+  t.fuente = (out) => { obs.forEach((o, i) => { out[i].x = o.x; out[i].z = o.z; out[i].r = o.r; out[i].vx = 0; out[i].vz = 0; }); return obs.length; };
+  const detras = new Set<number>(), pasaron = new Set<number>();
+  let toca = 0, solape = 0, minDist = Infinity;
+  for (let i = 0; i < seg * 20; i++) {
+    t.update(0.05);
+    for (const v of t.vehiculos) {
+      if (v.carril.calle !== 0) continue;
+      const along = (obs[0].x - v.x) * Math.sin(v.yaw) + (obs[0].z - v.z) * Math.cos(v.yaw);
+      if (along > 0) detras.add(v.id); else if (detras.has(v.id) && along < -3) pasaron.add(v.id);
+      for (const o of obs) {
+        const dx = o.x - v.x, dz = o.z - v.z, d = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw), l = Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw));
+        if (l < v.ancho / 2 + o.r && Math.abs(d) < v.largo / 2 + o.r) toca++;
+        minDist = Math.min(minDist, Math.hypot(Math.max(0, Math.abs(d) - v.largo / 2), Math.max(0, l - v.ancho / 2)) - o.r); // holgura entre la persona y el rectángulo del vehículo
+      }
+    }
+    for (let a = 0; a < t.vehiculos.length; a++) for (let b = a + 1; b < t.vehiculos.length; b++) if (solapan(t.vehiculos[a], t.vehiculos[b])) solape++;
   }
+  return { t, toca, solape, pasaron: pasaron.size, minDist, esperando: t.vehiculos.filter((v) => v.estado === 'esperando').length };
 }
-const frenando = tm2.vehiculos.filter((v) => v.carril === lane && v.estado === 'esperando').length;
-if (toca) fail(`un vehículo atropelló al peatón (${toca} frames)`);
-if (frenando < 1) fail('ningún vehículo espera detrás del peatón');
-console.log(`cruces ${peat.cruces.length}, sólidos ${peat.solids.length}; esperando tras el peatón: ${frenando}`);
+
+// 5b. una persona se queda en un carril: los vehículos frenan, esperan y la rodean por el otro carril sin tocarla ni chocar entre sí
+{
+  const r = prueba([0], 200);
+  console.log(`persona parada en un carril: rodeos ${r.t.rodeos}, vehículos que la pasaron ${r.pasaron}, holgura mínima ${r.minDist.toFixed(2)} m`);
+  if (r.toca) fail(`un vehículo atropelló a la persona (${r.toca} frames)`);
+  if (r.solape) fail(`${r.solape} solapes entre vehículos al rodear`);
+  if (r.t.rodeos < 1 || r.pasaron < 1) fail('ningún vehículo rodeó a la persona parada (rodeos ' + r.t.rodeos + ', pasaron ' + r.pasaron + ')');
+  if (r.minDist < 0.4) fail(`un vehículo pasó a ${r.minDist.toFixed(2)} m de la persona`);
+}
+// 5c. una persona en cada carril (no hay por dónde rodear): esperan indefinidamente, sin tocarla ni rodear
+{
+  const r = prueba([0, 1], 120);
+  console.log(`personas en los dos carriles: rodeos ${r.t.rodeos}, esperando ${r.esperando}`);
+  if (r.toca) fail(`un vehículo atropelló a una persona con los dos carriles ocupados (${r.toca} frames)`);
+  if (r.solape) fail(`${r.solape} solapes entre vehículos con los dos carriles ocupados`);
+  if (r.pasaron) fail('un vehículo pasó por donde no cabía');
+  if (r.esperando < 1) fail('nadie espera con los dos carriles bloqueados');
+}
+
+// 6. los vehículos son sólidos para el jugador, los NPCs y la patineta
+{
+  const w = new CollisionWorld([], 2000, 2000);
+  w.setDinamicos([{ x: 100, z: 100, yaw: 0, hw: 0.9, hl: 2.2 }], 1);
+  if (!w.collides(100, 100, 0.4)) fail('un círculo dentro de un vehículo no colisiona');
+  if (w.collides(105, 100, 0.4)) fail('un círculo lejos del vehículo colisiona');
+  const p = w.move(100, 90, 0, 20, 0.4); // camina hacia el vehículo desde el sur-norte
+  if (p.z > 100 - 2.2 + 0.1 && Math.abs(p.x - 100) < 1) fail(`el jugador atravesó el vehículo (z ${p.z.toFixed(2)})`);
+  w.setDinamicos([], 0);
+  if (w.collides(100, 100, 0.4)) fail('al quitar el vehículo el sólido sigue ahí');
+  // patineta contra un vehículo parado a velocidad: se cae (como contra un edificio)
+  let cae = 0;
+  for (let k = 0; k < 5; k++) {
+    const st = roadPoint(k);
+    const tab = new Skateboard(w, surface, st.x, st.z, st.heading);
+    const fx = Math.sin(st.heading), fz = Math.cos(st.heading);
+    w.setDinamicos([{ x: st.x + fx * 14, z: st.z + fz * 14, yaw: st.heading + Math.PI / 2, hw: 0.9, hl: 2.2 }], 1);
+    tab.mount();
+    let crash = false;
+    for (let i = 0; i < 300 && !crash; i++) { tab.update(1 / 60, { throttle: 1, brake: 0, steer: 0, turbo: true }); crash = tab.consumeCrash() !== null; }
+    if (crash) cae++;
+  }
+  w.setDinamicos([], 0);
+  console.log(`patineta contra vehículo parado a toda velocidad: caídas ${cae}/5`);
+  if (cae < 4) fail(`la patineta solo se cayó ${cae}/5 veces al chocar de frente con un vehículo`);
+}
+function roadPoint(k: number): { x: number; z: number; heading: number } {
+  for (let i = 0; i < 2000; i++) {
+    const p = surface.nearestRoadPoint(300 + ((k * 7919 + i * 37) % 1400), 300 + ((k * 104729 + i * 53) % 1400), 80, (x, z) => !previo.collides(x, z, 1.5) && !previo.collides(x + 16, z, 1.5));
+    if (p) return p;
+  }
+  throw new Error('no hay calzada libre para la prueba');
+}
+
+console.log(`cruces ${peat.cruces.length}, sólidos ${peat.solids.length}`);
 
 console.log(failed ? 'RESULTADO: FALLO' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);

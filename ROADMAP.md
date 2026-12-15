@@ -69,5 +69,5 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Paso 1: carriles desde OSM, aparición/desaparición, conteo 10–20 autos y 4–6 motos, seguimiento del de adelante, F1 con carriles.
 - [x] Paso 2: calles peatonales con piso de losetas, bolardos y macetones en las esquinas, cruces peatonales, vehículos que frenan ante NPCs/jugador/patineta y ceden en el cruce, NPCs que cruzan mirando y esperando.
 - [x] Paso 3: modelos low-poly (5 autos con conductor visible, 3 motos con motociclista con casco), ruedas que giran y luces de freno.
-- [ ] Interacción con el jugador (colisión, caída en patineta, rodeo).
+- [x] Interacción con el jugador: los vehículos son sólidos (jugador, NPCs y patineta no los atraviesan); choque en patineta a velocidad = caída; a pie frenan, esperan 5 s y rodean despacio por el otro carril si hay hueco.
 - [ ] Siguiente: que el jugador pueda subirse a un auto.

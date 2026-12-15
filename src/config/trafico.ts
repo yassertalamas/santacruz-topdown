@@ -42,6 +42,10 @@ export const TRAFICO = {
     /** Un vehículo se detiene esta distancia (m) antes del cruce ocupado. */
     lineaPare: 1.0,
   },
+  /** Rodear a quien se queda delante: espera `espera` s y, si el otro carril está libre, lo rodea despacio. */
+  rodeo: { espera: 5, velocidad: 3.5, duracion: 2.4, huecoAtras: 28, huecoAdelante: 16, margen: 0.55 },
+  /** Distancia mínima (m) que un vehículo deja entre su parachoques y una persona, pase lo que pase. */
+  distanciaMinima: 0.3,
   bolardos: { cantidad: 4, separacion: 1.5 },
 
   carril: {
