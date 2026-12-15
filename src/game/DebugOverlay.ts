@@ -11,6 +11,9 @@ export class DebugOverlay {
   private readonly extras: (() => string)[] = [];
   get enabled(): boolean { return this.on; }
   addExtra(fn: () => string): void { this.extras.push(fn); }
+  private readonly visuals: THREE.Object3D[] = [];
+  /** Objeto 3D de depuración: solo se ve con F1. */
+  addVisual(o: THREE.Object3D): void { o.visible = this.on; this.visuals.push(o); }
   private frames = 0;
   private acc = 0;
   private fps = 0;
@@ -44,6 +47,7 @@ export class DebugOverlay {
       e.preventDefault();
       this.on = !this.on;
       this.lines.visible = this.circle.visible = this.on;
+      for (const v of this.visuals) v.visible = this.on;
       this.panel.classList.toggle('hidden', !this.on);
     });
   }

@@ -4,7 +4,7 @@ import { Game } from './Game';
 /**
  * Solo en desarrollo: `window.__shot(nombre, [x,y,z], [mx,my,mz], fov, ancho, alto)` coloca una cámara libre,
  * renderiza y guarda un PNG. Si `VITE_SHOT_URL` está definido, lo envía por POST (para guardar capturas de comparación);
- * si no, lo descarga. `window.__trees(false)` oculta árboles instanciados para ver los edificios.
+ * si no, lo descarga. `window.__trees(false)` oculta o muestra los árboles para ver los edificios.
  */
 export function installDevShot(game: Game): void {
   const w = window as unknown as Record<string, unknown>;
@@ -25,5 +25,5 @@ export function installDevShot(game: Game): void {
     camera.aspect = old.x / old.y; camera.updateProjectionMatrix();
     return `guardado ${name}`;
   };
-  w.__trees = (on: boolean) => game.scene.traverse((o) => { if ((o as { isInstancedMesh?: boolean }).isInstancedMesh) o.visible = on; });
+  w.__trees = (on: boolean) => game.scene.traverse((o) => { if (o.userData.arbol) o.visible = on; });
 }

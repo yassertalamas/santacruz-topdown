@@ -15,14 +15,14 @@ export const ROAD_WIDTH_M: Record<string, number> = {
 export const DEFAULT_ROAD_WIDTH_M = 6;
 
 export const COLORS = {
-  ground: '#566b3e',
+  ground: '#a9a291',
   roadCasing: '#34353a',
   road: '#5d5e64',
   roadMinor: '#7a7a7c',
-  footway: '#b9a77f',
+  footway: '#b3aa94',
   building: '#9a8472',
   buildingEdge: '#5e4d40',
   park: '#6f9a4f',
-  plaza: '#86b560',
-  plazaEdge: '#3f6a2d',
+  plaza: '#cfc8b3',
+  plazaEdge: '#8a8472',
 };

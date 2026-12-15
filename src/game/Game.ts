@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { MapData } from '../map/MapData';
 import { StreetFinder } from '../map/StreetFinder';
+import { Seat } from '../plaza/layout';
+import { NpcManager } from '../npc/NpcManager';
 import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
 import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
@@ -26,11 +28,14 @@ export class Game {
   map!: MapData;
   player!: PlayerController;
   world!: CollisionWorld;
+  /** Puntos de asiento de la plaza (para los NPCs). */
+  seats: Seat[] = [];
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
   vehicles!: VehicleManager;
   surface!: Surface;
+  npcs!: NpcManager;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -69,7 +74,8 @@ export class Game {
     const lm = createLandmarks(map);
     this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings, lm.replaced), lm.group, createPlazaLabel(map));
 
-    this.world = new CollisionWorld(solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), map.width, map.height);
+    this.world = new CollisionWorld([...solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), ...lm.solids], map.width, map.height);
+    this.seats = lm.seats;
     this.street = new StreetFinder(map);
 
     const [sx, sz] = this.findFreeSpot(map.plazaCenter[0], map.plazaCenter[1]);
@@ -82,6 +88,10 @@ export class Game {
     const spawn = this.findBoardSpawn(map);
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
+    this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
+    this.npcs.poblar();
+    this.debug.addExtra(() => this.npcs.debugText(this.camera));
+    for (const v of this.npcs.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     this.minimap = new Minimap(map);
     new Credits();
 
@@ -132,6 +142,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
+    this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
     // El sol (y su frustum de sombras) sigue al jugador.
     const { x, z } = this.player;

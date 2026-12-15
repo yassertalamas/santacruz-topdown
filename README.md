@@ -92,3 +92,26 @@ Una patineta eléctrica aparece aparcada en la calle junto a la plaza (cuadrito 
 `src/landmarks/Catedral.ts` modela la Catedral en estilo videojuego: solo geometría low-poly y colores planos (sin fotos), con la huella real de OSM.
 Dos torres iguales de cuatro cuerpos con cúpula, linterna y cruz; cuerpo central con tres portadas, columnas, frontón y remate; nave con techo de teja.
 Las fotos de `images/` (carpeta local no versionada, ver `CLAUDE.md`) se usaron solo como referencia de forma. En desarrollo, `window.__shot(...)` guarda capturas desde una cámara libre.
+
+## Mobiliario de la plaza
+`src/plaza/mobiliario.ts`: bancos de hierro y madera, asientos de lustrabotas (sillón verde con acolchado rojo, reposapiés y banquito) y mesas de ajedrez de granito rojo con tablero y piezas.
+Se colocan según los caminos y los árboles reales (`src/plaza/layout.ts`), con parámetros en `src/config/plaza.ts`. Un `InstancedMesh` por tipo, color por vértice.
+Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble expone puntos de asiento (`Seat`: posición, orientación y ocupante) para los NPCs.
+
+## NPCs (`src/npc/`)
+- `look.ts`: aspecto parametrizable (altura, complexión, tono de piel, pelo, ropa, sombrero/gorra, mochila) sin modelos externos.
+- `NpcRenderer.ts`: todos los NPCs en un solo `InstancedMesh` de cajas (color por instancia); la pose se calcula a mano (marcha, sentarse, gesticular, beber).
+- `Navigation.ts`: rejilla de 0.8 m con A* y alisado de ruta; prefiere caminos y aceras, evita calzada y usa la misma colisión que el jugador (edificios, troncos, mobiliario).
+- `Npc.ts`: máquina de estados (`idle`, `caminar`, `sentarse`, `sentado`, `levantarse`, `comprar`, `conversar`, `patrullar`) con órdenes `irA`, `sentarse`, `comprar`, `conversar`, `patrullar`; se esquivan entre sí, se apartan del jugador y dan un paso atrás si pasa rápido en patineta.
+- `NpcManager.ts`: gestiona NPCs y reservas de asiento (un asiento, un NPC) y el comportamiento por defecto de paseante. Prueba headless: `npm run test:npc`.
+
+### Reparto de la plaza (Fase 4)
+- **Lustrabotas** sentado en su banquito; cuando alguien se sienta en el sillón, se inclina y lustra.
+- **Vendedores de café** (carrito de dos ruedas con termos y vasitos): recorren la plaza despacio y paran a vender; un cliente se acerca, el vendedor sirve y el cliente se va con el vasito en la mano a beberlo caminando o sentado.
+- **Gente** (26): sentados conversando o bebiendo, jugando ajedrez (con espectadores de pie), paseando solos o en pareja, comprando café, y entrando y saliendo por los bordes de la plaza para renovarse.
+- **Gendarmes**: dos parejas de uniforme caqui/arena con botas negras (como en las fotos), cada una con su ruta (vuelta al pavimento central y perímetro), con paradas en las que miran alrededor. Se esperan entre sí.
+
+### Rendimiento y depuración de los NPCs (Fase 5)
+- Un solo `InstancedMesh` para todas las personas y otro para los carritos; la pose se calcula sin asignar memoria por frame. Medido: ~0.1 ms/frame de lógica y pose con 36 NPCs y ~0.2 ms con 60.
+- LOD de lógica: los NPCs a más de 35 m del jugador se actualizan cada 2 frames y a más de 75 m cada 4 (con el dt acumulado). Parámetros en `PLAZA.npc.lod`.
+- **F1** muestra: NPCs por tipo y estado, tiempo de lógica por frame, asientos libres/total por tipo, y, al apuntar con el centro de la pantalla a un NPC, su estado, nota, asiento, compañero y ruta. En el mundo dibuja las rutas de patrulla de los gendarmes (cian y amarillo) y los asientos libres (verde) y ocupados (rojo).

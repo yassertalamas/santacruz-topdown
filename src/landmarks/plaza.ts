@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MapData } from '../map/MapData';
 import { lambert, mergeByMaterial } from './kit';
+import { PLAZA, enZonaVistaCatedral } from '../config/plaza';
+import { setPlazaLayout } from '../plaza/layout';
 
 /**
  * Plaza 24 de Septiembre: pavimento central con diseño geométrico, monumento al Coronel Ignacio Warnes
@@ -110,13 +112,19 @@ export function createPlaza(map: MapData): THREE.Group {
   for (let x = plaza.minX + 3; x < plaza.maxX; x += 7.5) for (let z = plaza.minY + 3; z < plaza.maxY; z += 7.5) {
     const px = x + (rnd() - 0.5) * 4, pz = z + (rnd() - 0.5) * 4;
     if (!inPoly(px, pz, plaza.pts) || nearPath(px, pz) || Math.hypot(px - mx, pz - mz) < 19) continue;
-    const k = rnd();
-    trees.push({ x: px, z: pz, kind: k < 0.5 ? 'shade' : k < 0.7 ? 'jacaranda' : 'palm', s: 0.8 + rnd() * 0.5 });
+    const k = rnd(), sz = 0.8 + rnd() * 0.5; // se sortea igual aunque se descarte: el resto de la arboleda no cambia
+    if (enZonaVistaCatedral(px, pz)) continue; // corredor despejado hacia la Catedral (config/plaza.ts)
+    trees.push({ x: px, z: pz, kind: k < 0.5 ? 'shade' : k < 0.7 ? 'jacaranda' : 'palm', s: sz });
   }
   // palmeras alineadas junto a la calle (como en las fotos)
   for (let t = 0; t < 1; t += 0.1) for (const [x, z] of [[plaza.minX + 4, plaza.minY + 4 + t * (plaza.maxY - plaza.minY - 8)], [plaza.maxX - 4, plaza.minY + 4 + t * (plaza.maxY - plaza.minY - 8)]]) {
-    if (inPoly(x, z, plaza.pts) && !nearPath(x, z)) trees.push({ x, z, kind: 'palm', s: 1 + rnd() * 0.3 });
+    if (inPoly(x, z, plaza.pts) && !nearPath(x, z) && !enZonaVistaCatedral(x, z)) trees.push({ x, z, kind: 'palm', s: 1 + rnd() * 0.3 });
   }
+  setPlazaLayout({
+    trees: trees.map((t) => ({ x: t.x, z: t.z, kind: t.kind, r: (t.kind === 'palm' ? 0.28 : 0.5) * t.s })),
+    segs,
+    inPlaza: (x, z) => inPoly(x, z, plaza.pts),
+  });
   const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 6); trunkGeo.translate(0, 0.5, 0);
   const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
   const frondParts: THREE.BufferGeometry[] = [];
@@ -144,7 +152,35 @@ export function createPlaza(map: MapData): THREE.Group {
       else canopies.setColorAt(ci++, col.setHSL(0.8 + rnd() * 0.05, 0.45, 0.62 + rnd() * 0.08)); // jacarandá en flor
     }
   });
-  for (const m of [trunks, canopies, crowns]) { m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; root.add(m); }
+  for (const m of [trunks, canopies, crowns]) { m.userData.arbol = true; m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; root.add(m); }
+
+  // ── canteros de pasto: islas redondas lejos de los caminos; el resto del piso de la plaza es pavimento ──
+  {
+    const C = PLAZA.cesped, v = PLAZA.vista;
+    const dSeg = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => distSeg(x, z, ax, az, bx, bz);
+    const dBorde = (x: number, z: number) => { let b = 1e9; for (let i = 0; i < plaza.pts.length; i += 2) { const j = (i + 2) % plaza.pts.length; b = Math.min(b, dSeg(x, z, plaza.pts[i], plaza.pts[i + 1], plaza.pts[j], plaza.pts[j + 1])); } return b; };
+    const cand: { x: number; z: number; r: number }[] = [];
+    for (let x = plaza.minX; x < plaza.maxX; x += 2) for (let z = plaza.minY; z < plaza.maxY; z += 2) {
+      if (!inPoly(x, z, plaza.pts)) continue;
+      let dc = 1e9; for (const s of segs) dc = Math.min(dc, distSeg(x, z, s[0], s[1], s[2], s[3]));
+      const dv = dSeg(x, z, v.from[0], v.from[1], v.to[0], v.to[1]);
+      const atrio = x > v.atrio[0] - 4 && x < v.atrio[2] + 4 && z > v.atrio[1] - 4 && z < v.atrio[3] + 4;
+      const r = Math.min(dc - C.margenCamino, dBorde(x, z) - C.margenBorde, Math.hypot(x - mx, z - mz) - 21, dv - (v.halfWidth - 1), C.radioMax);
+      if (!atrio && r >= C.radioMin) cand.push({ x, z, r });
+    }
+    cand.sort((a, b) => b.r - a.r);
+    const islas: { x: number; z: number; r: number }[] = [];
+    for (const c of cand) if (islas.every((o) => Math.hypot(o.x - c.x, o.z - c.z) > o.r + c.r * 0.9)) islas.push(c);
+    const pos: number[] = [];
+    islas.forEach((c, k) => {
+      const N = 22, ring: [number, number][] = [];
+      for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, rr = c.r * (0.9 + 0.1 * Math.sin(a * 3 + k)); ring.push([c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr]); }
+      for (let i = 0; i < N; i++) { const a = ring[i], b = ring[(i + 1) % N]; pos.push(c.x, 0.04, c.z, b[0], 0.04, b[1], a[0], 0.04, a[1]); }
+    });
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.computeVertexNormals();
+    const cesped = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: C.color, side: THREE.DoubleSide })); cesped.receiveShadow = true;
+    root.add(cesped);
+  }
 
   // ── arbustos alrededor del pavimento ──
   const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.9, 0), lambert('#ffffff', { flatShading: true }), 18);
@@ -155,20 +191,31 @@ export function createPlaza(map: MapData): THREE.Group {
   }
   shrubs.castShadow = true; root.add(shrubs);
 
+  // ── setos bajos con flores a los lados del corredor hacia la Catedral (como en las fotos: el frente queda abierto) ──
+  {
+    const v = PLAZA.vista, dx = v.to[0] - v.from[0], dz = v.to[1] - v.from[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    const hedge: [number, number, number][] = [];
+    for (let d = 22; d < len - 2; d += 4.5) for (const side of [-1, 1]) {
+      hedge.push([v.from[0] + ux * d - uz * side * (v.halfWidth + 0.6), v.from[1] + uz * d + ux * side * (v.halfWidth + 0.6), (d / 4.5 + side) % 3]);
+    }
+    const hs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.8, 0), lambert('#ffffff', { flatShading: true }), hedge.length);
+    hedge.forEach(([x, z, k], i) => {
+      hs.setMatrixAt(i, m4.compose(pos.set(x, 0.45, z), q.identity(), sc.set(1.5, 0.6, 1.5)));
+      hs.setColorAt(i, col.setHSL(k < 1 ? 0.97 : 0.3, 0.55, k < 1 ? 0.5 : 0.3)); // alterna flores rojas y seto verde
+    });
+    hs.castShadow = true; root.add(hs);
+  }
+
   // ── farolas y bancas junto a los senderos ──
-  const lamps = new THREE.Group(), benches = new THREE.Group();
-  const iron = lambert('#2c2f33'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b8' }), wood = lambert('#3a5a3e');
-  pathPts.filter((_, i) => i % 6 === 0).forEach(([x, z], i) => {
+  const lamps = new THREE.Group();
+  const iron = lambert('#2c2f33'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b8' });
+  pathPts.filter((_, i) => i % 6 === 0).forEach(([x, z]) => {
     if (Math.hypot(x - mx, z - mz) < 18) return;
     const lx = x + 1.5, lz = z + 1.5;
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.2, 6), iron); pole.position.set(lx, 2.1, lz); lamps.add(pole);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), glow); globe.position.set(lx, 4.4, lz); lamps.add(globe);
-    if (i % 2 === 0) {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 0.5), wood); seat.position.set(x - 1.6, 0.5, z); benches.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 0.08), wood); back.position.set(x - 1.6, 0.85, z - 0.25); benches.add(back);
-    }
   });
-  root.add(lamps, benches);
+  root.add(lamps);
 
   return mergeByMaterialKeepInstanced(root);
 }
