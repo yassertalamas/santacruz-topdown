@@ -1,7 +1,7 @@
 import { CollisionWorld } from '../physics/CollisionWorld';
 import { Surface } from '../vehicles/Surface';
 import { MapData } from '../map/MapData';
-import { getPlazaLayout } from '../plaza/layout';
+import { getPeatonales, getPlazaLayout } from '../plaza/layout';
 
 /**
  * Navegación peatonal: rejilla de 0.8 m sobre la plaza y su entorno, con A* y alisado de ruta.
@@ -35,12 +35,23 @@ export class Navigation {
       }
       return best;
     };
+    // las calles peatonales cuentan como parte de la plaza (piso libre, coste 1)
+    const peat = getPeatonales();
+    const enPeatonal = (x: number, z: number) => peat.some((p) => {
+      for (let q = 1; q < p.pts.length; q++) {
+        const [ax, az] = p.pts[q - 1], [bx, bz] = p.pts[q], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        if (Math.hypot(ax + t * dx - x, az + t * dz - z) < p.ancho / 2 - 0.5) return true;
+      }
+      return false;
+    });
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
       const [x, z] = this.centro(i, j);
       let c: number;
       if (world.collides(x, z, radio)) c = 0;
       else if (surface.isRoad(x, z)) c = 7;
       else if (L.inPlaza(x, z)) { c = distCamino(x, z) < 1.8 ? 1 : 2.2; if (c === 1) this.celdasCamino.push(j * this.w + i); }
+      else if (enPeatonal(x, z)) { c = 1; this.celdasCamino.push(j * this.w + i); }
       else c = 1.3;
       this.cost[j * this.w + i] = c;
     }

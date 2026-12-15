@@ -9,11 +9,13 @@
 import { Mundo, Npc } from '../src/npc/Npc';
 import { crearRng, lookAleatorio } from '../src/npc/look';
 import { Seat } from '../src/plaza/layout';
+import { Cruce } from '../src/traffic/Cruces';
 
 let failed = false;
 const fail = (m: string) => { failed = true; console.error('FALLO:', m); };
 const rng = crearRng(1);
 const seats: Seat[] = [{ id: 0, kind: 'banco', x: 10, z: 10, yaw: 0, y: 0.52, acceso: [10, 11], furniture: 0, ocupadoPor: null }];
+let cruceLibre = false;
 const mundo: Mundo = {
   world: { move: (x: number, z: number, dx: number, dz: number) => ({ x: x + dx, z: z + dz }), resolve: (x: number, z: number) => ({ x, z }) } as never,
   navPara: () => ({ ruta: (_ax: number, _az: number, bx: number, bz: number) => [[bx, bz]] }) as never,
@@ -24,6 +26,9 @@ const mundo: Mundo = {
   liberar: (s, id) => { if (s.ocupadoPor === id) s.ocupadoPor = null; },
   pensar: (n) => n.parado(1),
   retirar: (n) => { n.activo = false; },
+  cruceLibre: () => cruceLibre,
+  cruceReservar: (c) => { c.reservas++; },
+  cruceLiberar: (c) => { c.reservas--; },
 };
 const mk = (id: number, x: number, z: number) => { const n = new Npc(id, 'paseante', lookAleatorio(rng), x, z); (mundo.npcs as Npc[]).push(n); return n; };
 const paso = (n: number, dt = 0.05) => { for (let i = 0; i < n; i++) for (const p of mundo.npcs) p.update(dt, mundo); };
@@ -79,6 +84,21 @@ if (ga.patN < 4 || gb.patN < 4) fail('la pareja de gendarmes no avanzó en su ru
 // salir de la plaza: llega al borde y se retira
 const h = mk(11, 500, 500); h.parado(100); h.salirPor(510, 500, mundo); paso(300);
 if (h.activo) fail('h no salió de la plaza');
+
+// cruce peatonal: espera en el borde mientras viene un vehículo, cruza cuando está libre y libera la reserva
+const cr: Cruce = { id: 0, calle: 0, nombre: 'prueba', x: 600, z: 600, tx: 0, tz: 1, ex: 1, ez: 0, semiLargo: 1.6, semiCalzada: 4, espera: [[595.1, 600], [604.9, 600]], s: [0], reservas: 0, ocupado: false };
+const k = mk(12, 590, 600); k.parado(100);
+let fin = false;
+cruceLibre = false;
+if (!k.cruzarCalle(cr, 0, mundo, 2, () => { fin = true; })) fail('k no pudo ir a cruzar');
+paso(400);
+if (k.estado !== 'esperarCruce') fail(`k debería esperar en el borde (estado: ${k.estado})`);
+if (Math.abs(k.x - 595.1) > 1) fail(`k no espera en el borde de la calzada (x ${k.x.toFixed(2)})`);
+cruceLibre = true; paso(40);
+if (k.estado !== 'cruzar' || cr.reservas !== 1) fail(`k debería estar cruzando con el cruce reservado (estado ${k.estado}, reservas ${cr.reservas})`);
+paso(400);
+if (!fin || cr.reservas !== 0) fail(`k no terminó de cruzar o no liberó el cruce (fin ${fin}, reservas ${cr.reservas})`);
+if (k.x < 604.9) fail(`k no llegó al otro lado (x ${k.x.toFixed(2)})`);
 
 console.log(failed ? 'RESULTADO: FALLO' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);

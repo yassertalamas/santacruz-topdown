@@ -1,10 +1,16 @@
 import * as THREE from 'three';
+import { PLAZA } from '../config/plaza';
 import { TRAFICO } from '../config/trafico';
 import { crearRng, Rng } from '../npc/look';
 import { Carril, Punto, RedTrafico } from './Carril';
+import { Peatonal } from '../plaza/layout';
+import { Cruce } from './Cruces';
 import { DebugTrafico } from './DebugTrafico';
 import { TipoVehiculo, Vehiculo } from './Vehiculo';
 import { VehiculosRenderer } from './VehiculosRenderer';
+
+/** Algo que un vehículo no debe atropellar: peatón (NPC), jugador a pie o montado en patineta. */
+export interface Obstaculo { x: number; z: number; r: number }
 
 const DT_MAX = 0.1;
 const P: Punto = { x: 0, z: 0, yaw: 0 };
@@ -33,12 +39,35 @@ export class TrafficManager {
   private proxSorteo = 0;
   private siguienteId = 1;
   private msFrame = 0;
+  /** Quién está sobre o cerca de la calzada: la rellena el juego cada frame (NPCs y jugador). Devuelve cuántos puso. */
+  fuente: ((out: Obstaculo[]) => number) | null = null;
+  private readonly obs: Obstaculo[] = Array.from({ length: 128 }, () => ({ x: 0, z: 0, r: 0.4 }));
+  private nObs = 0;
+  /** Eje de cada calle con tráfico (punto medio de los carriles, cada 2 m) para saber si alguien está sobre la calzada. */
+  private readonly ejes: { x: number; z: number; nx: number; nz: number }[] = [];
 
-  constructor(readonly red: RedTrafico, scene: THREE.Scene, private readonly rng: Rng = crearRng(777)) {
+  constructor(readonly red: RedTrafico, scene: THREE.Scene, readonly cruces: Cruce[] = [], readonly peatonales: Peatonal[] = [], private readonly rng: Rng = crearRng(777)) {
     for (const c of red.carriles) this.porCarril.set(c, []);
     this.render = new VehiculosRenderer(scene);
     this.debug = new DebugTrafico(this);
     this.sortearObjetivos();
+    const [mx, mz] = PLAZA.monumento;
+    for (const cs of red.porCalle) {
+      const n = cs[0].n, paso = Math.max(1, Math.round(2 / cs[0].paso));
+      for (let i = 0; i < n; i += paso) {
+        const ps = cs.map((c) => c.muestra(i)), x = ps.reduce((a, p) => a + p.x, 0) / ps.length, z = ps.reduce((a, p) => a + p.z, 0) / ps.length;
+        let nx = Math.cos(ps[0].yaw), nz = -Math.sin(ps[0].yaw);
+        if ((mx - x) * nx + (mz - z) * nz < 0) { nx = -nx; nz = -nz; }
+        this.ejes.push({ x, z, nx, nz }); // la normal apunta hacia la plaza
+      }
+    }
+  }
+
+  /** Si (x, z) está sobre la calzada de una calle con tráfico: punto del eje y normal hacia la plaza; si no, null. */
+  calzada(x: number, z: number): { x: number; z: number; nx: number; nz: number } | null {
+    let mejor: { x: number; z: number; nx: number; nz: number } | null = null, md = (TRAFICO.cruce.semiCalzada + 0.1) ** 2;
+    for (const e of this.ejes) { const d = (e.x - x) ** 2 + (e.z - z) ** 2; if (d < md) { md = d; mejor = e; } }
+    return mejor;
   }
 
   private sortearObjetivos(): void {
@@ -49,6 +78,34 @@ export class TrafficManager {
     this.objetivo.moto = rango(TRAFICO.motos.min + 1, TRAFICO.motos.max);
     const R = TRAFICO.recalcularObjetivo;
     this.proxSorteo = this.t + R.min + r() * (R.max - R.min);
+  }
+
+  /**
+   * ¿Puede un peatón empezar a cruzar ahora? No si un vehículo en marcha llegará al cruce antes de que termine de cruzar
+   * (o está sobre él); sí si está detenido antes del cruce.
+   */
+  cruceLibre(c: Cruce): boolean {
+    const X = TRAFICO.cruce;
+    for (const v of this.vehiculos) {
+      if (v.carril.calle !== c.calle) continue;
+      const sC = c.s[v.carril.indice], dFront = sC - (v.s + v.largo / 2), dBack = v.s - v.largo / 2 - sC;
+      if (dBack > c.semiLargo) continue; // ya pasó
+      if (v.v < 0.5 && dFront > c.semiLargo + 1) continue; // detenido antes del cruce
+      if (dFront < X.seguridadBase + v.v * X.seguridadFactor) return false;
+    }
+    return true;
+  }
+
+  /** ¿Hay alguien sobre la calzada del cruce? Reservas de peatones que cruzan, o cualquier obstáculo dentro del rectángulo. */
+  private actualizarCruces(): void {
+    for (const c of this.cruces) {
+      let ocupado = c.reservas > 0;
+      for (let i = 0; i < this.nObs && !ocupado; i++) {
+        const o = this.obs[i], dx = o.x - c.x, dz = o.z - c.z;
+        if (Math.abs(dx * c.tx + dz * c.tz) < c.semiLargo + 0.5 && Math.abs(dx * c.ex + dz * c.ez) < c.semiCalzada + 0.2) ocupado = true;
+      }
+      c.ocupado = ocupado;
+    }
   }
 
   contar(tipo: TipoVehiculo): number { let n = 0; for (const v of this.vehiculos) if (v.tipo === tipo) n++; return n; }
@@ -135,6 +192,8 @@ export class TrafficManager {
     if (this.t >= this.proxSorteo) this.sortearObjetivos();
     const C = TRAFICO.conduccion;
     this.ordenar();
+    this.nObs = this.fuente ? Math.min(this.fuente(this.obs), this.obs.length) : 0;
+    this.actualizarCruces();
 
     for (const lista of this.porCarril.values()) {
       for (let i = 0; i < lista.length; i++) {
@@ -144,7 +203,26 @@ export class TrafficManager {
         let motivo = '';
         let hueco = Infinity, vl = v.v;
         if (lider) { hueco = lider.s - v.s - (lider.largo + v.largo) / 2; vl = lider.v; motivo = 'vehículo delante'; }
-        if (v.libreDelante < hueco) { hueco = v.libreDelante; vl = 0; motivo = 'obstáculo'; }
+        // peatones, jugador y patineta delante, dentro del pasillo del vehículo
+        const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), mira = Math.min(40, 8 + v.v * 3);
+        for (let k = 0; k < this.nObs; k++) {
+          const o = this.obs[k], dx = o.x - v.x, dz = o.z - v.z;
+          if (dx > 45 || dx < -45 || dz > 45 || dz < -45) continue;
+          const d = dx * sy + dz * cy;
+          if (d <= 0 || d > mira) continue;
+          if (Math.abs(dx * cy - dz * sy) > v.ancho / 2 + o.r + 0.7) continue;
+          const h = d - v.largo / 2 - o.r;
+          if (h < hueco) { hueco = h; vl = 0; motivo = 'peatón o jugador delante'; }
+        }
+        // cruces peatonales ocupados: se detiene antes del cruce, salvo que ya esté encima y no pueda frenar
+        for (const c of this.cruces) {
+          if (!c.ocupado || c.calle !== v.carril.calle) continue;
+          const dBorde = c.s[v.carril.indice] - c.semiLargo - (v.s + v.largo / 2);
+          if (dBorde > 60 || dBorde < -c.semiLargo * 2 - v.largo) continue; // lejos o ya lo cruzó
+          if (dBorde < -0.5 && v.v > 1) continue; // ya está sobre el cruce: no puede frenar a tiempo
+          const h = dBorde - TRAFICO.cruce.lineaPare + C.huecoMinimo;
+          if (h < hueco) { hueco = h; vl = 0; motivo = 'cede el paso en cruce peatonal'; }
+        }
         if (hueco < Infinity) {
           const dv = v.v - vl;
           const sEst = C.huecoMinimo + Math.max(0, v.v * C.tiempoSeparacion + (v.v * dv) / (2 * Math.sqrt(a * b)));
@@ -195,6 +273,7 @@ export class TrafficManager {
       `tráfico: autos ${this.contar('auto')} (${TRAFICO.autos.min}–${TRAFICO.autos.max}) · motos ${this.contar('moto')} (${TRAFICO.motos.min}–${TRAFICO.motos.max}) · ${this.msFrame.toFixed(2)} ms/frame`,
       `  calles: ${calles}`,
       `  estados: avanzando ${por.avanzando} · frenando ${por.frenando} · esperando ${por.esperando}`,
+      `  cruces peatonales: ${this.cruces.map((c) => `#${c.id}${c.ocupado ? ' OCUPADO' : ' libre'}${c.reservas ? ` (${c.reservas} cruzando)` : ''}`).join(' · ') || '—'}`,
       ap ? `  apuntando: ${ap}` : '',
     ].filter(Boolean).join('\n');
   }

@@ -22,8 +22,6 @@ export class Vehiculo {
   x = 0; z = 0; yaw = 0;
   /** Motivo por el que frena (para depuración). */
   motivo = '';
-  /** Ordenes externas de los pasos siguientes (peatones, jugador…): distancia libre por delante (m) o Infinity. */
-  libreDelante = Infinity;
 
   constructor(
     readonly id: number,

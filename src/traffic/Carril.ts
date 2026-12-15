@@ -12,7 +12,7 @@ export class Carril {
   private readonly xs: Float32Array;
   private readonly zs: Float32Array;
   private readonly ys: Float32Array;
-  private readonly paso: number;
+  readonly paso: number;
 
   constructor(readonly calle: number, readonly indice: number, readonly nombre: string, pts: THREE.Vector2[], paso: number) {
     this.paso = paso;

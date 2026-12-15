@@ -12,6 +12,7 @@ export class DebugTrafico {
   readonly objetos: THREE.Object3D[] = [];
   private readonly anillo: THREE.LineLoop;
   private actual: Vehiculo | null = null;
+  private readonly cruces: { mat: THREE.LineBasicMaterial; c: import('./Cruces').Cruce }[] = [];
 
   constructor(private readonly m: TrafficManager) {
     const cono = new THREE.ConeGeometry(0.7, 2.2, 6); cono.rotateX(Math.PI / 2); // apunta a +z
@@ -27,6 +28,24 @@ export class DebugTrafico {
     const d = new THREE.Object3D(), col = new THREE.Color();
     flechas.forEach((f, i) => { d.position.set(f.x, 0.4, f.z); d.rotation.set(0, f.yaw, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, col.set(f.c)); });
     im.renderOrder = 12; im.frustumCulled = false; this.objetos.push(im);
+    // calles peatonales: contorno magenta de la franja (sin vehículos)
+    for (const p of this.m.peatonales) {
+      const lados: THREE.Vector3[][] = [[], []];
+      p.pts.forEach(([x, z], i) => {
+        const a = p.pts[Math.max(0, i - 1)], b = p.pts[Math.min(p.pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+        lados[0].push(new THREE.Vector3(x - (dz / l) * p.ancho / 2, 0.3, z + (dx / l) * p.ancho / 2));
+        lados[1].push(new THREE.Vector3(x + (dz / l) * p.ancho / 2, 0.3, z - (dx / l) * p.ancho / 2));
+      });
+      for (const ps of lados) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ps), new THREE.LineBasicMaterial({ color: 0xff44ff, depthTest: false })); l.renderOrder = 12; l.frustumCulled = false; this.objetos.push(l); }
+    }
+    // cruces peatonales: rectángulo verde (libre) o rojo (ocupado) y los puntos de espera
+    for (const cr of this.m.cruces) {
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(cr.x + cr.tx * a * cr.semiLargo + cr.ex * b * cr.semiCalzada, 0.3, cr.z + cr.tz * a * cr.semiLargo + cr.ez * b * cr.semiCalzada));
+      const mat = new THREE.LineBasicMaterial({ color: 0x30ff60, depthTest: false });
+      const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), mat); l.renderOrder = 13; l.frustumCulled = false; this.objetos.push(l);
+      this.cruces.push({ mat, c: cr });
+      for (const e of cr.espera) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })); s.position.set(e[0], 0.5, e[1]); s.renderOrder = 13; this.objetos.push(s); }
+    }
     const c: THREE.Vector3[] = [];
     for (let i = 0; i < 24; i++) c.push(new THREE.Vector3(Math.cos((i / 24) * Math.PI * 2) * 2.6, 0, Math.sin((i / 24) * Math.PI * 2) * 2.6));
     this.anillo = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c), new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false }));
@@ -57,6 +76,7 @@ export class DebugTrafico {
   }
 
   actualizar(): void {
+    for (const k of this.cruces) k.mat.color.setHex(k.c.ocupado ? 0xff3030 : 0x30ff60);
     const v = this.actual;
     const visible = !!v && !!this.objetos[0]?.visible;
     this.anillo.visible = visible;

@@ -17,6 +17,33 @@ export const TRAFICO = {
     { nombre: 'Calle 24 de Septiembre', vias: [440377416, 23262895], sentido: 'norte' },
   ] as CalleTrafico[],
 
+  /**
+   * Calles peatonales (nunca entran vehículos): el frente de la Catedral (Calle Ayacucho, sur) y su opuesta (norte).
+   * En OSM son veredas de 2 m; se dibujan como calles peatonales de `ancho` m con piso como el de la plaza.
+   */
+  peatonales: [
+    { nombre: 'Calle Ayacucho (frente a la Catedral)', via: 302000937 },
+    { nombre: 'Calle peatonal norte', via: 302000936 },
+  ],
+  peatonalAncho: 6,
+
+  /** Cruces peatonales y bolardos en las esquinas donde una peatonal se encuentra con una calle con tráfico. */
+  cruce: {
+    /** Distancia (m) desde la esquina, a lo largo de la calle con tráfico y hacia la plaza, a la que se pinta el cruce. */
+    distancia: 6.5,
+    /** Mitad del largo del cruce a lo largo de la calle (m) y mitad del ancho de calzada a cruzar (m). */
+    semiLargo: 1.6,
+    semiCalzada: 4.0,
+    /** Margen entre el borde de la calzada y el punto donde espera quien va a cruzar (m). */
+    espera: 0.8,
+    /** Distancia de seguridad: un peatón no cruza si hay un vehículo a menos de `base + velocidad * factor` m. */
+    seguridadBase: 7,
+    seguridadFactor: 3,
+    /** Un vehículo se detiene esta distancia (m) antes del cruce ocupado. */
+    lineaPare: 1.0,
+  },
+  bolardos: { cantidad: 4, separacion: 1.5 },
+
   carril: {
     /** Carriles por calle (todos en el mismo sentido) y su separación (m). La calzada mide 8 m. */
     cantidad: 2,

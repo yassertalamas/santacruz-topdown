@@ -3,13 +3,14 @@ import { Seat } from '../plaza/layout';
 import { PLAZA } from '../config/plaza';
 import { NpcLook, Rng } from './look';
 import { Navigation, RADIO_NAV } from './Navigation';
+import { Cruce } from '../traffic/Cruces';
 
 /**
  * NPC genérico con máquina de estados. Los comportamientos de alto nivel (paseante, vendedor, gendarme…) se
  * construyen encima con estas órdenes: `irA`, `sentarse`, `levantarse`, `comprar`, `conversar`, `patrullar`,
  * `parado`, y los gestos `gesticular` / `darTaza`. Un asiento solo lo ocupa un NPC (reserva en `Mundo`).
  */
-export type EstadoNpc = 'idle' | 'caminar' | 'sentarse' | 'sentado' | 'levantarse' | 'comprar' | 'conversar' | 'patrullar';
+export type EstadoNpc = 'idle' | 'caminar' | 'sentarse' | 'sentado' | 'levantarse' | 'comprar' | 'conversar' | 'patrullar' | 'esperarCruce' | 'cruzar';
 export type TipoNpc = 'paseante' | 'lustrabotas' | 'vendedor' | 'gendarme';
 
 export interface JugadorInfo { x: number; z: number; vx: number; vz: number; montado: boolean; velocidad: number }
@@ -28,6 +29,10 @@ export interface Mundo {
   pensar(npc: Npc): void;
   /** El NPC llegó a un borde de la plaza y sale: se retira del juego. */
   retirar(npc: Npc): void;
+  /** Cruces peatonales: ¿se puede empezar a cruzar?, y reserva/liberación del cruce mientras se cruza. */
+  cruceLibre(c: Cruce): boolean;
+  cruceReservar(c: Cruce): void;
+  cruceLiberar(c: Cruce): void;
 }
 
 const C = PLAZA.npc;
@@ -78,12 +83,19 @@ export class Npc {
   ancho = false;
   /** Etiqueta libre para depurar (qué está haciendo, en palabras). */
   nota = '';
+  // ── cruce peatonal ──
+  cruce: Cruce | null = null;
+  private cruceLado: 0 | 1 = 0;
+  private cruceDest: [number, number] = [0, 0];
+  private cruceFin: (() => void) | null = null;
+  private cruceT = 0; private cruceChequeo = 0; private cruceReservado = false;
 
   constructor(readonly id: number, readonly tipo: TipoNpc, public look: NpcLook, x: number, z: number, yaw = 0) {
     this.x = x; this.z = z; this.yaw = yaw; this.ultimoX = x; this.ultimoZ = z;
   }
 
   get velocidad(): number { return (this.velFija ?? C.velocidadCaminar * (0.85 + (this.id % 7) * 0.05)) * (this.empujaCarrito ? 0.7 : 1); }
+  get ladoCruce(): 0 | 1 { return this.cruceLado; }
   get libre(): boolean { return this.estado === 'idle'; }
   /** Valor 0..1 que lee el renderer (sorbo suavizado). */
   get sorboAlzado(): number { return this.sorboVista; }
@@ -97,6 +109,7 @@ export class Npc {
     this.seat = null; this.ruta = []; this.alLlegar = null; this.patrulla = null; this.paradas = null; this.socio = null; this.companero = null; this.lider = true;
     this.irse = false; this.vida = Infinity; this.nota = ''; this.activo = true; this.atascado = 0; this.ultimoX = x; this.ultimoZ = z;
     this.reaccion = 0; this.alTerminarParada = null; this.cabezaBarrido = 0; this.mirarA = null;
+    this.cruce = null; this.cruceFin = null; this.cruceReservado = false;
   }
 
   // ── órdenes ──
@@ -108,6 +121,27 @@ export class Npc {
     this.estado = this.patrulla ? 'patrullar' : 'caminar';
     return true;
   }
+
+  /**
+   * Cruza la calle por el cruce `c` desde el lado `lado` (0 = plaza, 1 = opuesto): va al borde de la calzada, mira el tráfico,
+   * espera a que no venga nadie y cruza; sigue `extra` metros por la acera del otro lado (a lo largo de la calle) y llama a `fin`.
+   * Con `yaEnBorde` empieza directamente a esperar (para quien aparece ya en el borde).
+   */
+  cruzarCalle(c: Cruce, lado: 0 | 1, m: Mundo, extra: number, fin: (() => void) | null, yaEnBorde = false): boolean {
+    const otro = c.espera[lado === 0 ? 1 : 0], sg = this.id % 2 === 0 ? 1 : -1;
+    this.cruce = c; this.cruceLado = lado; this.cruceFin = fin;
+    this.cruceDest = [otro[0] + c.tx * sg * extra, otro[1] + c.tz * sg * extra];
+    const empezar = () => { this.estado = 'esperarCruce'; this.cruceT = 0; this.cruceChequeo = 0; this.nota = 'esperando para cruzar'; };
+    if (yaEnBorde) { empezar(); return true; }
+    const e = c.espera[lado];
+    const ok = this.irA(e[0], e[1], m, empezar);
+    if (!ok) { this.cruce = null; this.cruceFin = null; }
+    else this.nota = 'yendo a cruzar la calle';
+    return ok;
+  }
+
+  /** Espera `segundos` quieto y luego hace `f` (en vez de volver a pensar). */
+  despues(segundos: number, f: () => void): void { this.parado(segundos); this.alTerminarParada = f; }
 
   parado(segundos: number): void { this.estado = 'idle'; this.timer = segundos; this.gesticula = false; }
 
@@ -213,7 +247,7 @@ export class Npc {
   }
 
   private estadoLoop(dt: number, m: Mundo): void {
-    const quieto = this.estado === 'idle' || this.estado === 'comprar' || this.estado === 'conversar';
+    const quieto = this.estado === 'idle' || this.estado === 'comprar' || this.estado === 'conversar' || this.estado === 'esperarCruce';
     switch (this.estado) {
       case 'idle':
         if (this.mirarA) this.girar(Math.atan2(this.mirarA[0] - this.x, this.mirarA[1] - this.z), dt, 5);
@@ -228,6 +262,8 @@ export class Npc {
         }
         break;
       case 'caminar': case 'patrullar': this.seguirRuta(dt, m); break;
+      case 'esperarCruce': this.esperarCruce(dt, m); break;
+      case 'cruzar': this.cruzando(dt, m); break;
       case 'sentarse': {
         this.sit = Math.min(1, this.sit + dt / 0.9);
         const k = this.sit * this.sit * (3 - 2 * this.sit), s = this.seat!;
@@ -279,6 +315,53 @@ export class Npc {
         break;
     }
     if (quieto) { this.amp *= 1 - Math.min(1, dt * 6); this.apartarse(dt, m); }
+  }
+
+  /** En el borde de la calzada: de cara a la calle, mira a un lado y a otro, y cruza cuando está libre. */
+  private esperarCruce(dt: number, m: Mundo): void {
+    const c = this.cruce!, dir = this.cruceLado === 0 ? 1 : -1;
+    // si algo lo empujó hacia la calzada, vuelve a su sitio de espera (repartidos a lo largo del borde para no amontonarse)
+    const e = c.espera[this.cruceLado], off = ((this.id % 3) - 1) * 0.8, wx = e[0] + c.tx * off, wz = e[1] + c.tz * off;
+    const dx = wx - this.x, dz = wz - this.z, d = Math.hypot(dx, dz);
+    if (d > 0.5) {
+      const p = m.world.move(this.x, this.z, (dx / d) * 1.2 * dt, (dz / d) * 1.2 * dt, this.radio);
+      this.x = p.x; this.z = p.z;
+    }
+    this.girar(Math.atan2(c.ex * dir, c.ez * dir), dt, 6);
+    this.cabeza = Math.sin(this.gestoT * 1.7) * 0.9;
+    this.cruceT += dt; this.cruceChequeo -= dt;
+    if (this.cruceT > 1.2 && this.cruceChequeo <= 0) {
+      this.cruceChequeo = 0.25;
+      if (m.cruceLibre(c)) { m.cruceReservar(c); this.cruceReservado = true; this.estado = 'cruzar'; this.cruceT = 0; this.nota = 'cruzando la calle'; }
+    }
+  }
+
+  /** Cruza en línea recta hasta el destino; libera el cruce al pisar el otro lado. */
+  private cruzando(dt: number, m: Mundo): void {
+    const c = this.cruce!, dir = this.cruceLado === 0 ? 1 : -1;
+    const dx = this.cruceDest[0] - this.x, dz = this.cruceDest[1] - this.z, d = Math.hypot(dx, dz);
+    this.cruceT += dt;
+    const lateral = ((this.x - c.x) * c.ex + (this.z - c.z) * c.ez) * dir;
+    if (this.cruceReservado && lateral > c.semiCalzada + 0.3) { m.cruceLiberar(c); this.cruceReservado = false; }
+    if (d < 0.5 || this.cruceT > 25) { this.terminarCruce(m); return; }
+    const v = this.velocidad * 1.15, hx = dx / d, hz = dz / d;
+    const p = m.world.move(this.x, this.z, hx * v * dt, hz * v * dt, this.radio);
+    this.x = p.x; this.z = p.z;
+    this.girar(Math.atan2(hx, hz), dt, 9);
+    this.cabeza *= 1 - Math.min(1, dt * 4);
+    const real = Math.hypot(this.x - this.ultimoX, this.z - this.ultimoZ) / Math.max(dt, 1e-3);
+    this.amp += (Math.min(1, real / 1.2) - this.amp) * Math.min(1, dt * 8);
+    this.fase += real * dt * 5.2;
+    this.ultimoX = this.x; this.ultimoZ = this.z;
+    this.atascado = real < 0.12 ? this.atascado + dt : 0;
+    if (this.atascado > 2 && lateral > c.semiCalzada + 0.3) this.terminarCruce(m); // el resto del camino está bloqueado: se queda donde está
+  }
+
+  private terminarCruce(m: Mundo): void {
+    if (this.cruceReservado && this.cruce) { m.cruceLiberar(this.cruce); this.cruceReservado = false; }
+    const f = this.cruceFin; this.cruceFin = null; this.cruce = null; this.atascado = 0;
+    this.estado = 'idle'; this.timer = 0.3; this.nota = '';
+    if (f) f();
   }
 
   private girar(objetivo: number, dt: number, vel: number): void {

@@ -123,3 +123,10 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - Todos los valores (calles, cantidades, velocidades, modelos y colores) están en `src/config/trafico.ts`.
 - **F1**: carriles con flechas de sentido (naranja Libertad, celeste 24 de Septiembre), conteo de autos/motos, estados y datos del vehículo apuntado.
 - Por ahora los vehículos son cajas provisionales (`VehiculosRenderer.ts`); los modelos definitivos llegan en un paso posterior. Prueba: `npm run test:trafico`.
+
+### Calles peatonales, cruces y comportamiento ante peatones (paso 2)
+- **Peatonales** (`src/traffic/calles.ts`): el frente de la Catedral (Calle Ayacucho) y el lado opuesto se dibujan como calles de 6 m con piso de losetas como el de la plaza, sin líneas de carril. Los NPCs las usan como parte de la plaza. En OSM son veredas de 2 m; el ancho de 6 m se define en `src/config/trafico.ts`.
+- **Esquinas**: en cada encuentro de una peatonal con una calle con tráfico hay una fila de 4 bolardos (poste con banda amarilla) y dos macetones, que cierran el paso a los autos, y un cruce peatonal pintado en la calle. El cruce se coloca hacia la plaza y se desplaza si no hay acera libre a ambos lados.
+- **Vehículos**: frenan de forma progresiva ante cualquier NPC, el jugador a pie o montado en patineta que esté delante en su carril, y ceden el paso en un cruce ocupado (peatón que ya cruza o alguien sobre la calzada), deteniéndose antes del cruce.
+- **NPCs**: algunos cruzan la calle (o entran y salen de la plaza por un cruce): van al borde de la calzada, miran a ambos lados y esperan a que no venga ningún vehículo (distancia de seguridad = base + velocidad × factor, ver `TRAFICO.cruce`) antes de cruzar. Quien se queda parado sobre la calzada vuelve a la acera.
+- **F1**: calles peatonales en magenta, cruces en verde (libre) o rojo (ocupado) con sus puntos de espera, estado de cada cruce y de cada vehículo (avanzando, frenando, esperando y por qué).
