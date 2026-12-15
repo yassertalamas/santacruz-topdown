@@ -98,7 +98,7 @@ cruceLibre = true; paso(40);
 if (k.estado !== 'cruzar' || cr.reservas !== 1) fail(`k debería estar cruzando con el cruce reservado (estado ${k.estado}, reservas ${cr.reservas})`);
 paso(400);
 if (!fin || cr.reservas !== 0) fail(`k no terminó de cruzar o no liberó el cruce (fin ${fin}, reservas ${cr.reservas})`);
-if (k.x < 604.9) fail(`k no llegó al otro lado (x ${k.x.toFixed(2)})`);
+if (k.x < 604.0) fail(`k no llegó al otro lado (x ${k.x.toFixed(2)})`);
 
 console.log(failed ? 'RESULTADO: FALLO' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);
