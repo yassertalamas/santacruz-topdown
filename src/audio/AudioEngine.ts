@@ -35,6 +35,7 @@ export class AudioEngine {
   private master!: GainNode;
   private listo = false;
   private hayMurmullo = false;
+  private hayRueda = false;
   private hayConversacion = false;
   private pidioIniciar = false;
   silenciado = false;
@@ -67,6 +68,9 @@ export class AudioEngine {
   }
 
   setTorres(t: { x: number; z: number; reloj: boolean }[]): void { this.torres = t; }
+
+  /** ¿Hay que reproducir este sonido? Con archivo propio sí; el sintético solo si `AUDIO.procedural`. */
+  private hay(nombre: string): boolean { return A.procedural || this.propios.has(nombre); }
 
   get disponible(): boolean { return this.listo; }
 
@@ -117,7 +121,7 @@ export class AudioEngine {
     };
     // base: murmullo en loop
     this.gGente = this.nodoGanancia(0, this.master);
-    this.hayMurmullo = A.murmulloProcedural || this.propios.has('murmullo');
+    this.hayMurmullo = this.hay('murmullo');
     if (this.hayMurmullo) {
       const murmullo = ctx.createBufferSource();
       murmullo.buffer = this.buffer('murmullo', () => S.murmullo(A.muestreo)); murmullo.loop = true;
@@ -130,13 +134,14 @@ export class AudioEngine {
       const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(bus); s.start(0, Math.random() * b.duration);
     }
     // ruedas de la patineta
+    this.hayRueda = this.hay('patineta');
     this.gRueda = this.nodoGanancia(0, this.master);
     this.fRueda = ctx.createBiquadFilter(); this.fRueda.type = 'bandpass'; this.fRueda.Q.value = 0.8; this.fRueda.frequency.value = 600;
     this.srcRueda = ctx.createBufferSource();
     this.srcRueda.buffer = this.buffer('patineta', () => S.rodadura(A.muestreo)); this.srcRueda.loop = true;
-    this.srcRueda.connect(this.fRueda); this.fRueda.connect(this.gRueda); this.srcRueda.start(0);
+    this.srcRueda.connect(this.fRueda); this.fRueda.connect(this.gRueda); if (this.hayRueda) this.srcRueda.start(0);
     // motores: pocas voces fijas que se reasignan a los vehículos más cercanos
-    for (let i = 0; i < A.motor.voces; i++) {
+    for (let i = 0; A.procedural && i < A.motor.voces; i++) {
       const p = this.panner(A.motor.refDistancia, A.motor.rolloff, this.master), g = this.nodoGanancia(0, p);
       const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.Q.value = 1.2; filtro.connect(g);
       const a = ctx.createOscillator(), b = ctx.createOscillator();
@@ -148,7 +153,7 @@ export class AudioEngine {
       this.motores.push({ g, p, a, b, filtro, id: null });
     }
     // grupos conversando
-    this.hayConversacion = A.murmulloProcedural || this.propios.has('conversacion');
+    this.hayConversacion = this.hay('conversacion');
     const conv = this.hayConversacion ? this.buffer('conversacion', () => S.conversacion(A.muestreo)) : null;
     for (let i = 0; conv && i < A.conversacion.voces; i++) {
       const p = this.panner(A.conversacion.refDistancia, A.conversacion.rolloff, this.master), g = this.nodoGanancia(0, p);
@@ -181,7 +186,7 @@ export class AudioEngine {
 
   /** Campanadas desde las torres de la Catedral: una por cada hora de 12 h, alternando torres. */
   campanadasDeLaHora(hora: number): void {
-    if (!this.listo || !this.torres.length) return;
+    if (!this.listo || !this.torres.length || !this.hay('campana')) return;
     const n = campanadas(hora), C = A.campanas;
     const graves = [this.buffer('campana', () => S.campana(A.muestreo, 196)), this.buffer('campana_aguda', () => S.campana(A.muestreo, 262))];
     for (let i = 0; i < n; i++) {
@@ -195,7 +200,8 @@ export class AudioEngine {
 
   private paso(esCalle: boolean, correr: boolean): void {
     const tipo = esCalle ? 'calle' : 'baldosa', v = this.pasoN++ % 3;
-    const b = this.buffer(`paso_${tipo}_${v}`, () => S.paso(A.muestreo, tipo, v));
+    if (!this.hay(`paso_${tipo}`)) return;
+    const b = this.propios.has(`paso_${tipo}`) ? this.buf.get(`paso_${tipo}`)! : this.buffer(`paso_${tipo}_${v}`, () => S.paso(A.muestreo, tipo, v));
     this.uno(b, this.bus.pasos, (correr ? 1.12 : 1) * (0.94 + Math.random() * 0.12));
   }
 
@@ -220,12 +226,12 @@ export class AudioEngine {
     // base: murmullo
     this.gGente.gain.setTargetAtTime(A.volumen.gente * this.niveles.gente, t, 0.5);
     // pájaros y grillos: frases al azar (salvo que haya un loop propio)
-    if (!this.propios.has('pajaros') && this.niveles.pajaros > 0.03) {
+    if (A.procedural && !this.propios.has('pajaros') && this.niveles.pajaros > 0.03) {
       this.tPajaro -= dt;
       if (this.tPajaro <= 0) { this.frase('pajaro', this.bus.pajaros); this.tPajaro = aleatorio(A.pajaros.cada) / this.niveles.pajaros; }
     }
     this.bus.pajaros.gain.setTargetAtTime(A.volumen.pajaros * Math.min(1, this.niveles.pajaros * 1.5), t, 0.5);
-    if (!this.propios.has('grillos') && this.niveles.grillos > 0.03) {
+    if (A.procedural && !this.propios.has('grillos') && this.niveles.grillos > 0.03) {
       this.tGrillo -= dt;
       if (this.tGrillo <= 0) { this.frase('grillo', this.bus.grillos); this.tGrillo = aleatorio(A.grillos.cada) / this.niveles.grillos; }
     }
@@ -249,6 +255,7 @@ export class AudioEngine {
   }
 
   private actualizarMotores(o: EstadoOyente, t: number): void {
+    if (!this.motores.length) return;
     const M = A.motor, vs = this.fuentes!.vehiculos;
     const cand = vs.map((v) => ({ id: v.id, d: Math.hypot(v.x - o.x, v.z - o.z) }));
     this.asigMotor = repartirVoces(cand, this.asigMotor, M.voces, M.alcance);
@@ -300,7 +307,7 @@ export class AudioEngine {
 
   debugText(): string {
     if (!this.pidioIniciar) return 'audio: sin iniciar (haz clic)';
-    const propios = this.propios.size ? ` · archivos propios: ${[...this.propios].join(', ')}` : ' · procedural';
+    const propios = this.propios.size ? ` · archivos propios: ${[...this.propios].join(', ')}` : ' · sin archivos en sounds/ (silencio)';
     return `audio: ${this.ctx!.state}${this.silenciado ? ' · SILENCIADO' : ''} · fuentes activas ${this.fuentesActivas} (motores ${this.motores.filter((m) => m.id !== null).length}/${A.motor.voces}, conversaciones ${this.conv.filter((c) => c.id !== null).length}/${A.conversacion.voces})${propios}`;
   }
 }

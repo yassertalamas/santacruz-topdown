@@ -33,10 +33,10 @@ export const AUDIO = {
   grillos: { cada: [3, 7] as [number, number] },
   pasos: { zancadaCaminar: 0.75, zancadaCorrer: 1.05, velocidadCorrer: 4 },
   /**
-   * Murmullo de gente y conversaciones: solo suenan si hay grabaciones propias en `sounds/` (murmullo, conversacion).
-   * El ruido filtrado suena a estática de tele, así que no hay versión procedural salvo que se active aquí.
+   * Sonidos sintéticos (generados por código). Apagados: sonaban mal. Sin grabaciones propias en `sounds/` el juego
+   * queda en silencio; cada archivo propio activa solo su sonido.
    */
-  murmulloProcedural: false,
+  procedural: false,
   /** Frecuencia de muestreo de los sonidos procedurales. */
   muestreo: 24000,
 };

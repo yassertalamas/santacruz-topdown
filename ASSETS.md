@@ -26,6 +26,6 @@ monumento y farolas son geometría y texturas generadas por código; no usan im�
 No se usa (no se necesitó ni se descargó nada).
 
 ## Sonido
-Casi todo el sonido se **genera de forma procedural** con código propio (`src/audio/sintesis.ts`, Web Audio): pájaros, grillos, pasos, ruedas de la patineta, motores y campanas. No se incluye ningún audio externo ni de terceros, así que no hay licencias que atribuir.
+El juego no incluye audio. Hay sonidos sintéticos (`src/audio/sintesis.ts`) pero están apagados. Sintéticos: pájaros, grillos, pasos, ruedas de la patineta, motores y campanas. No se incluye ningún audio externo ni de terceros, así que no hay licencias que atribuir.
 Si Yasser deja grabaciones propias en `sounds/` (carpeta fuera del repo, en `.gitignore`), el juego las usa en lugar de las procedurales; nombres: `murmullo`, `pajaros`, `conversacion`, `campana`, `paso_baldosa`, `paso_calle`, `patineta`, `grillos` (`.ogg`, `.mp3` o `.wav`). Los motores siempre son procedurales.
 Si más adelante se añade algún audio CC0 (p. ej. de Freesound), se registrará aquí con su origen y licencia.
