@@ -122,8 +122,10 @@ export function createMobiliario(monumento: [number, number]): Mobiliario {
   const group = new THREE.Group();
   const solids: Solid[] = [];
   const seats: Seat[] = [];
-  const addSeat = (kind: SeatKind, x: number, z: number, yaw: number, furniture: number) =>
-    seats.push({ id: seats.length, kind, x, z, yaw, furniture, ocupadoPor: null });
+  const ALTURA: Record<SeatKind, number> = { banco: 0.52, lustrar: 0.9, lustrador: 0.36, ajedrez: 0.47 };
+  /** `acceso` se da en el marco del mueble (desde el punto del asiento, medido en su propio giro `yaw` de mirada). */
+  const addSeat = (kind: SeatKind, x: number, z: number, yaw: number, furniture: number, acc: [number, number]) =>
+    seats.push({ id: seats.length, kind, x, z, yaw, y: ALTURA[kind], acceso: [x + acc[0], z + acc[1]], furniture, ocupadoPor: null });
   /** Posición local (lx, lz) de un mueble en (x, z) con giro yaw, en el mundo. */
   const toWorld = (x: number, z: number, yaw: number, lx: number, lz: number): [number, number] => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 
@@ -203,18 +205,18 @@ export function createMobiliario(monumento: [number, number]): Mobiliario {
   };
   inst(bancoGeo(), bancos);
   bancos.forEach((b, i) => {
-    for (const lx of [-0.55, 0, 0.55]) { const [sx, sz] = toWorld(b.x, b.z, b.yaw, lx, 0.05); addSeat('banco', sx, sz, b.yaw, i); }
+    for (const lx of [-0.55, 0, 0.55]) { const [sx, sz] = toWorld(b.x, b.z, b.yaw, lx, 0.05); addSeat('banco', sx, sz, b.yaw, i, [Math.sin(b.yaw) * 1.15, Math.cos(b.yaw) * 1.15]); }
     solids.push(rectSolid(b.x, b.z, b.yaw, 0, 0, 1.9, 0.6, 0.9));
   });
   inst(lustrarGeo(), lustrar);
   lustrar.forEach((c, i) => {
-    const [cx, cz] = toWorld(c.x, c.z, c.yaw, 0, 0.0); addSeat('lustrar', cx, cz, c.yaw, i);
-    const [sx, sz] = toWorld(c.x, c.z, c.yaw, 0, 1.3); addSeat('lustrador', sx, sz, c.yaw + Math.PI, i);
+    const [cx, cz] = toWorld(c.x, c.z, c.yaw, 0, 0.0); addSeat('lustrar', cx, cz, c.yaw, i, [Math.cos(c.yaw) * 1.1 + Math.sin(c.yaw) * 0.2, -Math.sin(c.yaw) * 1.1 + Math.cos(c.yaw) * 0.2]);
+    const [sx, sz] = toWorld(c.x, c.z, c.yaw, 0, 1.3); addSeat('lustrador', sx, sz, c.yaw + Math.PI, i, [Math.cos(c.yaw) * 0.95, -Math.sin(c.yaw) * 0.95]);
     solids.push(rectSolid(c.x, c.z, c.yaw, 0, 0.2, 0.95, 1.3, 1.3));
   });
   inst(ajedrezGeo(), mesas);
   mesas.forEach((t, i) => {
-    for (const lz of [-0.82, 0.82]) { const [sx, sz] = toWorld(t.x, t.z, t.yaw, 0, lz); addSeat('ajedrez', sx, sz, t.yaw + (lz > 0 ? Math.PI : 0), i); solids.push(rectSolid(t.x, t.z, t.yaw, 0, lz, 0.42, 0.42, 0.45)); }
+    for (const lz of [-0.82, 0.82]) { const [sx, sz] = toWorld(t.x, t.z, t.yaw, 0, lz); { const yy = t.yaw + (lz > 0 ? Math.PI : 0); addSeat('ajedrez', sx, sz, yy, i, [-Math.sin(yy) * 1.0, -Math.cos(yy) * 1.0]); } solids.push(rectSolid(t.x, t.z, t.yaw, 0, lz, 0.42, 0.42, 0.45)); }
     solids.push(rectSolid(t.x, t.z, t.yaw, 0, 0, 1.75, 1.0, 0.85));
   });
   return { group, solids, seats };

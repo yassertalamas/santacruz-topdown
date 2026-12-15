@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { MapData } from '../map/MapData';
 import { StreetFinder } from '../map/StreetFinder';
 import { Seat } from '../plaza/layout';
+import { NpcManager } from '../npc/NpcManager';
+import { PLAZA } from '../config/plaza';
 import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
 import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
@@ -34,6 +36,7 @@ export class Game {
   private minimap!: Minimap;
   vehicles!: VehicleManager;
   surface!: Surface;
+  npcs!: NpcManager;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -86,6 +89,9 @@ export class Game {
     const spawn = this.findBoardSpawn(map);
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
+    this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
+    this.npcs.crearPrueba(PLAZA.npc.prueba);
+    this.debug.addExtra(() => this.npcs.debugText());
     this.minimap = new Minimap(map);
     new Credits();
 
@@ -136,6 +142,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
+    this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
     // El sol (y su frustum de sombras) sigue al jugador.
     const { x, z } = this.player;

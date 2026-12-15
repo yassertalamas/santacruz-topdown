@@ -97,3 +97,10 @@ Las fotos de `images/` (carpeta local no versionada, ver `CLAUDE.md`) se usaron 
 `src/plaza/mobiliario.ts`: bancos de hierro y madera, asientos de lustrabotas (sillón verde con acolchado rojo, reposapiés y banquito) y mesas de ajedrez de granito rojo con tablero y piezas.
 Se colocan según los caminos y los árboles reales (`src/plaza/layout.ts`), con parámetros en `src/config/plaza.ts`. Un `InstancedMesh` por tipo, color por vértice.
 Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble expone puntos de asiento (`Seat`: posición, orientación y ocupante) para los NPCs.
+
+## NPCs (`src/npc/`)
+- `look.ts`: aspecto parametrizable (altura, complexión, tono de piel, pelo, ropa, sombrero/gorra, mochila) sin modelos externos.
+- `NpcRenderer.ts`: todos los NPCs en un solo `InstancedMesh` de cajas (color por instancia); la pose se calcula a mano (marcha, sentarse, gesticular, beber).
+- `Navigation.ts`: rejilla de 0.8 m con A* y alisado de ruta; prefiere caminos y aceras, evita calzada y usa la misma colisión que el jugador (edificios, troncos, mobiliario).
+- `Npc.ts`: máquina de estados (`idle`, `caminar`, `sentarse`, `sentado`, `levantarse`, `comprar`, `conversar`, `patrullar`) con órdenes `irA`, `sentarse`, `comprar`, `conversar`, `patrullar`; se esquivan entre sí, se apartan del jugador y dan un paso atrás si pasa rápido en patineta.
+- `NpcManager.ts`: gestiona NPCs y reservas de asiento (un asiento, un NPC) y el comportamiento por defecto de paseante. Prueba headless: `npm run test:npc`.

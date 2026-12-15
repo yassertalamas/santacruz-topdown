@@ -25,6 +25,10 @@ export interface Seat {
   x: number;
   z: number;
   yaw: number;
+  /** Altura (m) de la superficie del asiento sobre el suelo. */
+  y: number;
+  /** Punto libre desde el que se accede al asiento (hay que llegar caminando hasta aquí). */
+  acceso: [number, number];
   /** Mueble al que pertenece (índice dentro de su tipo): banco, silla de lustrar o mesa. */
   furniture: number;
   /** Id del NPC que lo ocupa o lo tiene reservado; null = libre. Un asiento solo lo ocupa un NPC. */

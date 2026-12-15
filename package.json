@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "fetch-osm": "tsx scripts/fetch-osm.ts",
     "test:collision": "tsx scripts/test-collision.ts",
-    "test:patineta": "tsx scripts/test-patineta.ts"
+    "test:patineta": "tsx scripts/test-patineta.ts",
+    "test:npc": "tsx scripts/test-npc.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",

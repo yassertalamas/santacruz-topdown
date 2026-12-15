@@ -24,6 +24,22 @@ export const PLAZA = {
     /** Radio mínimo (m) alrededor del monumento sin mobiliario: es el pavimento central. */
     radioMonumento: 20,
   },
+  npc: {
+    /** Velocidad al caminar (m/s). */
+    velocidadCaminar: 1.2,
+    /** Separación (m) a la que se apartan entre sí. */
+    separacion: 0.9,
+    /** Segundos casi sin avanzar antes de reintentar la ruta. */
+    atascoSegundos: 2.5,
+    /** Si el jugador se acerca caminando: radio (m) y fuerza con la que se apartan. */
+    jugador: { radio: 2.4, empuje: 2.6 },
+    /** Si el jugador pasa rápido en patineta: velocidad mínima (m/s), radio de reacción, duración (s) y fuerza del paso atrás. */
+    patineta: { velocidadMin: 3, radio: 5, duracion: 0.55, empuje: 3.2 },
+    patrulla: { paradaMin: 2, paradaMax: 5 },
+    /** Probabilidades del comportamiento de paseante por defecto (Fase 3) y NPCs de prueba. */
+    paseante: { pasear: 0.5, sentarse: 0.3, gesticular: 0.2, sentadoMin: 18, sentadoMax: 45 },
+    prueba: 8,
+  },
 };
 
 function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
