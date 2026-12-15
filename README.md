@@ -92,3 +92,8 @@ Una patineta eléctrica aparece aparcada en la calle junto a la plaza (cuadrito 
 `src/landmarks/Catedral.ts` modela la Catedral en estilo videojuego: solo geometría low-poly y colores planos (sin fotos), con la huella real de OSM.
 Dos torres iguales de cuatro cuerpos con cúpula, linterna y cruz; cuerpo central con tres portadas, columnas, frontón y remate; nave con techo de teja.
 Las fotos de `images/` (carpeta local no versionada, ver `CLAUDE.md`) se usaron solo como referencia de forma. En desarrollo, `window.__shot(...)` guarda capturas desde una cámara libre.
+
+## Mobiliario de la plaza
+`src/plaza/mobiliario.ts`: bancos de hierro y madera, asientos de lustrabotas (sillón verde con acolchado rojo, reposapiés y banquito) y mesas de ajedrez de granito rojo con tablero y piezas.
+Se colocan según los caminos y los árboles reales (`src/plaza/layout.ts`), con parámetros en `src/config/plaza.ts`. Un `InstancedMesh` por tipo, color por vértice.
+Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble expone puntos de asiento (`Seat`: posición, orientación y ocupante) para los NPCs.

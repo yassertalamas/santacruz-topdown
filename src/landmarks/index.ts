@@ -9,6 +9,10 @@ import { Ctx, Landmark } from './kit';
 import { minorLandmarks } from './minor';
 import { createPlaza } from './plaza';
 import { shoppingBolivar } from './shoppingBolivar';
+import { PLAZA } from '../config/plaza';
+import { createMobiliario } from '../plaza/mobiliario';
+import { Seat } from '../plaza/layout';
+import { Solid } from '../physics/CollisionWorld';
 
 /** Edificios modelados a mano (el resto del mapa se extruye genéricamente). */
 const LANDMARKS: Landmark[] = [catedral, casaCultura, casaGobierno, clubSocial, shoppingBolivar, edificioArgentina, ...minorLandmarks];
@@ -19,6 +23,10 @@ export interface LandmarkSet {
   replaced: Set<number>;
   /** altura de cada landmark (m), para la cámara */
   heights: Map<number, number>;
+  /** Colisión extra de la plaza: troncos y mobiliario. */
+  solids: Solid[];
+  /** Puntos de asiento de la plaza (bancos, lustrar, ajedrez) para los NPCs. */
+  seats: Seat[];
 }
 
 export function createLandmarks(map: MapData): LandmarkSet {
@@ -37,6 +45,11 @@ export function createLandmarks(map: MapData): LandmarkSet {
       console.warn(`[landmarks] fallo al construir ${lm.name}`, e);
     }
   }
-  try { group.add(createPlaza(map)); } catch (e) { console.warn('[landmarks] fallo al construir la plaza', e); }
-  return { group, replaced, heights };
+  let solids: Solid[] = [], seats: Seat[] = [];
+  try {
+    group.add(createPlaza(map));
+    const mob = createMobiliario(PLAZA.monumento);
+    group.add(mob.group); solids = mob.solids; seats = mob.seats;
+  } catch (e) { console.warn('[landmarks] fallo al construir la plaza', e); }
+  return { group, replaced, heights, solids, seats };
 }

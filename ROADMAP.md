@@ -56,7 +56,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Plaza viva (rama `feat/plaza-vida`)
 - [x] Fase 1: corredor sin árboles entre el monumento y la fachada de la Catedral + setos bajos (`src/config/plaza.ts`).
-- [ ] Fase 2: mobiliario (bancos con puntos de asiento, asientos de lustrar, mesas de ajedrez), con colisión.
+- [x] Fase 2: mobiliario en `src/plaza/` (30 bancos con 3 asientos, 4 asientos de lustrar con banquito, 4 mesas de ajedrez con 2 taburetes), instanciado y con colisión; troncos de árboles con colisión. Puntos de asiento en `Seat` (`game.seats`).
 - [ ] Fase 3: sistema base de NPCs (`src/npc/`).
 - [ ] Fase 4: lustrabotas, vendedores de café, gente y gendarmes.
 - [ ] Fase 5: rendimiento, F1 de NPCs y parámetros en `src/config/plaza.ts`.

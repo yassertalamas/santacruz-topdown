@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MapData } from '../map/MapData';
 import { StreetFinder } from '../map/StreetFinder';
+import { Seat } from '../plaza/layout';
 import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
 import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
@@ -26,6 +27,8 @@ export class Game {
   map!: MapData;
   player!: PlayerController;
   world!: CollisionWorld;
+  /** Puntos de asiento de la plaza (para los NPCs). */
+  seats: Seat[] = [];
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
@@ -69,7 +72,8 @@ export class Game {
     const lm = createLandmarks(map);
     this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings, lm.replaced), lm.group, createPlazaLabel(map));
 
-    this.world = new CollisionWorld(solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), map.width, map.height);
+    this.world = new CollisionWorld([...solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), ...lm.solids], map.width, map.height);
+    this.seats = lm.seats;
     this.street = new StreetFinder(map);
 
     const [sx, sz] = this.findFreeSpot(map.plazaCenter[0], map.plazaCenter[1]);

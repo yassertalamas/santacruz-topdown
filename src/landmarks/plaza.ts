@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MapData } from '../map/MapData';
 import { lambert, mergeByMaterial } from './kit';
 import { PLAZA, enZonaVistaCatedral } from '../config/plaza';
+import { setPlazaLayout } from '../plaza/layout';
 
 /**
  * Plaza 24 de Septiembre: pavimento central con diseño geométrico, monumento al Coronel Ignacio Warnes
@@ -119,6 +120,11 @@ export function createPlaza(map: MapData): THREE.Group {
   for (let t = 0; t < 1; t += 0.1) for (const [x, z] of [[plaza.minX + 4, plaza.minY + 4 + t * (plaza.maxY - plaza.minY - 8)], [plaza.maxX - 4, plaza.minY + 4 + t * (plaza.maxY - plaza.minY - 8)]]) {
     if (inPoly(x, z, plaza.pts) && !nearPath(x, z) && !enZonaVistaCatedral(x, z)) trees.push({ x, z, kind: 'palm', s: 1 + rnd() * 0.3 });
   }
+  setPlazaLayout({
+    trees: trees.map((t) => ({ x: t.x, z: t.z, kind: t.kind, r: (t.kind === 'palm' ? 0.28 : 0.5) * t.s })),
+    segs,
+    inPlaza: (x, z) => inPoly(x, z, plaza.pts),
+  });
   const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 6); trunkGeo.translate(0, 0.5, 0);
   const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
   const frondParts: THREE.BufferGeometry[] = [];
@@ -173,19 +179,15 @@ export function createPlaza(map: MapData): THREE.Group {
   }
 
   // ── farolas y bancas junto a los senderos ──
-  const lamps = new THREE.Group(), benches = new THREE.Group();
-  const iron = lambert('#2c2f33'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b8' }), wood = lambert('#3a5a3e');
-  pathPts.filter((_, i) => i % 6 === 0).forEach(([x, z], i) => {
+  const lamps = new THREE.Group();
+  const iron = lambert('#2c2f33'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b8' });
+  pathPts.filter((_, i) => i % 6 === 0).forEach(([x, z]) => {
     if (Math.hypot(x - mx, z - mz) < 18) return;
     const lx = x + 1.5, lz = z + 1.5;
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.2, 6), iron); pole.position.set(lx, 2.1, lz); lamps.add(pole);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), glow); globe.position.set(lx, 4.4, lz); lamps.add(globe);
-    if (i % 2 === 0) {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 0.5), wood); seat.position.set(x - 1.6, 0.5, z); benches.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 0.08), wood); back.position.set(x - 1.6, 0.85, z - 0.25); benches.add(back);
-    }
   });
-  root.add(lamps, benches);
+  root.add(lamps);
 
   return mergeByMaterialKeepInstanced(root);
 }

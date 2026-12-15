@@ -3,6 +3,8 @@
  * Coordenadas en metros del mundo (x este, z sur), como el resto del juego.
  */
 export const PLAZA = {
+  /** Monumento a Warnes (nodo OSM 1773713892), en metros. */
+  monumento: [890.6, 1135.2] as [number, number],
   /** Corredor despejado entre el monumento y la fachada de la Catedral: sin árboles para ver la fachada al acercarse. */
   vista: {
     from: [890.6, 1135.2] as [number, number], // monumento a Warnes
@@ -11,6 +13,16 @@ export const PLAZA = {
     halfWidth: 15,
     /** Atrio frente a la Catedral (rectángulo x0, z0, x1, z1) también sin árboles. */
     atrio: [896, 1168, 954, 1200] as [number, number, number, number],
+  },
+  mobiliario: {
+    /** Bancos de hierro y madera junto a los caminos, de cara al camino (cada uno con 3 puntos de asiento). */
+    bancos: { max: 30, separacion: 15, lateral: 2.5 },
+    /** Asientos de lustrabotas, bajo los árboles grandes al borde de un camino. */
+    lustrar: { cantidad: 4, separacionMin: 28 },
+    /** Mesas de ajedrez de piedra, con dos taburetes cada una. */
+    ajedrez: { cantidad: 4, separacionMin: 24, lateral: 4.6 },
+    /** Radio mínimo (m) alrededor del monumento sin mobiliario: es el pavimento central. */
+    radioMonumento: 20,
   },
 };
 
