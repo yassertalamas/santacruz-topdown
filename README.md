@@ -146,7 +146,7 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 
 ## Sonido ambiente (`src/audio/`)
 - Se activa con el primer clic ("Haz clic para empezar"); **M** silencia y **N** alterna el minimapa. Volúmenes y límites en `src/config/audio.ts`.
-- Base de la plaza (murmullo en loop y pájaros), motores posicionales (8 voces para los vehículos más cercanos; las motos suenan más agudas), campanadas de la Catedral desde sus torres a las horas en punto del reloj del juego (12 h), pasos según la superficie (baldosa/calle), ruedas de la patineta con tono según la velocidad y murmullo suave de los grupos que conversan.
+- Base de la plaza (pájaros; el murmullo de gente y las conversaciones solo suenan con grabaciones propias en `sounds/`: el ruido sintético sonaba a estática), motores posicionales (8 voces para los vehículos más cercanos; las motos suenan más agudas), campanadas de la Catedral desde sus torres a las horas en punto del reloj del juego (12 h), pasos según la superficie (baldosa/calle), ruedas de la patineta con tono según la velocidad y murmullo suave de los grupos que conversan.
 - Todo se genera de forma procedural; si hay archivos en `sounds/` se usan en su lugar (ver `ASSETS.md`). Prueba: `npm run test:audio`.
 - Reloj del juego en `src/ambiente/Reloj.ts` (`src/config/ambiente.ts`: 20 min reales = 1 día, empieza a las 16:30). F1 muestra las fuentes de audio activas.
 

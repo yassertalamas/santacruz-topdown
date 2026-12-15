@@ -32,6 +32,11 @@ export const AUDIO = {
   pajaros: { cada: [5, 12] as [number, number] },
   grillos: { cada: [3, 7] as [number, number] },
   pasos: { zancadaCaminar: 0.75, zancadaCorrer: 1.05, velocidadCorrer: 4 },
+  /**
+   * Murmullo de gente y conversaciones: solo suenan si hay grabaciones propias en `sounds/` (murmullo, conversacion).
+   * El ruido filtrado suena a estática de tele, así que no hay versión procedural salvo que se active aquí.
+   */
+  murmulloProcedural: false,
   /** Frecuencia de muestreo de los sonidos procedurales. */
   muestreo: 24000,
 };

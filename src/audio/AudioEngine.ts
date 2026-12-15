@@ -34,6 +34,8 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private listo = false;
+  private hayMurmullo = false;
+  private hayConversacion = false;
   private pidioIniciar = false;
   silenciado = false;
   niveles: NivelesAmbiente = { gente: 1, pajaros: 1, grillos: 0 };
@@ -115,9 +117,12 @@ export class AudioEngine {
     };
     // base: murmullo en loop
     this.gGente = this.nodoGanancia(0, this.master);
-    const murmullo = ctx.createBufferSource();
-    murmullo.buffer = this.buffer('murmullo', () => S.murmullo(A.muestreo)); murmullo.loop = true;
-    murmullo.connect(this.gGente); murmullo.start(0, Math.random() * 3);
+    this.hayMurmullo = A.murmulloProcedural || this.propios.has('murmullo');
+    if (this.hayMurmullo) {
+      const murmullo = ctx.createBufferSource();
+      murmullo.buffer = this.buffer('murmullo', () => S.murmullo(A.muestreo)); murmullo.loop = true;
+      murmullo.connect(this.gGente); murmullo.start(0, Math.random() * 3);
+    }
     // si hay un loop propio de pájaros o grillos, suena continuo en lugar de las frases procedurales
     for (const [nombre, bus] of [['pajaros', this.bus.pajaros], ['grillos', this.bus.grillos]] as const) {
       const b = this.buf.get(nombre);
@@ -143,8 +148,9 @@ export class AudioEngine {
       this.motores.push({ g, p, a, b, filtro, id: null });
     }
     // grupos conversando
-    const conv = this.buffer('conversacion', () => S.conversacion(A.muestreo));
-    for (let i = 0; i < A.conversacion.voces; i++) {
+    this.hayConversacion = A.murmulloProcedural || this.propios.has('conversacion');
+    const conv = this.hayConversacion ? this.buffer('conversacion', () => S.conversacion(A.muestreo)) : null;
+    for (let i = 0; conv && i < A.conversacion.voces; i++) {
       const p = this.panner(A.conversacion.refDistancia, A.conversacion.rolloff, this.master), g = this.nodoGanancia(0, p);
       const src = ctx.createBufferSource(); src.buffer = conv; src.loop = true; src.playbackRate.value = 0.9 + i * 0.07;
       src.connect(g); src.start(0, Math.random() * conv.duration);
@@ -264,6 +270,7 @@ export class AudioEngine {
   }
 
   private actualizarConversaciones(o: EstadoOyente, t: number): void {
+    if (!this.hayConversacion) return;
     const C = A.conversacion, ps: { id: number; x: number; z: number; d: number }[] = [];
     for (const n of this.fuentes!.npcs) {
       if (!n.activo || !(n.estado === 'conversar' || (n.estado === 'sentado' && n.socio))) continue;
@@ -288,7 +295,7 @@ export class AudioEngine {
   /** Fuentes sonando ahora: loops base, motores y conversaciones asignados y sonidos puntuales vivos. */
   get fuentesActivas(): number {
     if (!this.listo) return 0;
-    return 1 + (this.gRueda.gain.value > 0.01 ? 1 : 0) + this.motores.filter((m) => m.id !== null).length + this.conv.filter((c) => c.id !== null).length + this.transitorias;
+    return (this.hayMurmullo ? 1 : 0) + (this.gRueda.gain.value > 0.01 ? 1 : 0) + this.motores.filter((m) => m.id !== null).length + this.conv.filter((c) => c.id !== null).length + this.transitorias;
   }
 
   debugText(): string {
