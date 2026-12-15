@@ -3,6 +3,19 @@ import * as THREE from 'three';
 const loader = new THREE.TextureLoader();
 const cache = new Map<string, THREE.Texture>();
 
+/** Textura de `public/assets/<path>` (sRGB, anisotropía). `meters`: si se da, se repite cada tantos metros (UV en metros). */
+export function loadAsset(path: string, meters?: number): THREE.Texture {
+  const key = `${path}|${meters ?? 0}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const t = loader.load(`assets/${path}`);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  if (meters) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / meters, 1 / meters); }
+  cache.set(key, t);
+  return t;
+}
+
 /** Textura de fachada real (webp) con color sRGB y anisotropía. */
 export function loadFacade(osmId: number, renderer?: THREE.WebGLRenderer): THREE.Texture {
   const key = String(osmId);

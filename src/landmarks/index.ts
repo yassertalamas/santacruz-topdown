@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Building, MapData } from '../map/MapData';
-import { catedral } from './catedral';
+import { catedral } from './Catedral';
 import { casaCultura } from './casaCultura';
 import { casaGobierno } from './casaGobierno';
 import { clubSocial } from './clubSocial';
