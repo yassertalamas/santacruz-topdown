@@ -72,3 +72,8 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Interacción con el jugador: los vehículos son sólidos (jugador, NPCs y patineta no los atraviesan); choque en patineta a velocidad = caída; a pie frenan, esperan 5 s y rodean despacio por el otro carril si hay hueco.
 - [x] Paso 5: rendimiento (tráfico ≈0,35 ms/frame, ~59 fps con plaza + NPCs + 25 vehículos, ~270–330 draw calls) y F1 completo (carriles con flechas, calles peatonales, cruces libres/ocupados, conteo autos/motos y estado de cada vehículo).
 - [ ] Siguiente: que el jugador pueda subirse a un auto.
+
+## Ambiente (feat/ambiente)
+- [x] Fase 1: sonido ambiente (murmullo, pájaros, motores posicionales, campanas a la hora, pasos, patineta, conversaciones; M silencia).
+- [ ] Fase 2: ciclo día/noche (sol y cielo, farolas, ventanas, Catedral iluminada, faros, menos gente de noche, T +1 h, hora en el HUD).
+

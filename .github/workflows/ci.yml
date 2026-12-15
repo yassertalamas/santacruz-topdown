@@ -15,4 +15,5 @@ jobs:
       - run: npm run test:patineta
       - run: npm run test:npc
       - run: npm run test:trafico
+      - run: npm run test:audio
       - run: npm run build

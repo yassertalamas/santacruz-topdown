@@ -13,7 +13,8 @@
     "test:collision": "tsx scripts/test-collision.ts",
     "test:patineta": "tsx scripts/test-patineta.ts",
     "test:npc": "tsx scripts/test-npc.ts",
-    "test:trafico": "tsx scripts/test-trafico.ts"
+    "test:trafico": "tsx scripts/test-trafico.ts",
+    "test:audio": "tsx scripts/test-audio.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",

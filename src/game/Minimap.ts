@@ -18,7 +18,7 @@ export class Minimap {
     this.base = this.renderBase();
     this.setMode('local');
     window.addEventListener('keydown', (e) => {
-      if (e.code !== 'KeyM' || e.repeat) return;
+      if (e.code !== 'KeyN' || e.repeat) return;
       this.setMode(this.mode === 'local' ? 'full' : this.mode === 'full' ? 'off' : 'local');
     });
   }

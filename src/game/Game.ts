@@ -21,6 +21,9 @@ import { Credits } from './Credits';
 import { installDevShot } from './devShot';
 import { Minimap } from './Minimap';
 import { Skateboard } from '../vehicles/Skateboard';
+import { AudioEngine } from '../audio/AudioEngine';
+import { Reloj } from '../ambiente/Reloj';
+import { torresCatedral } from '../landmarks/Catedral';
 import { Surface } from '../vehicles/Surface';
 import { VehicleManager } from '../vehicles/VehicleManager';
 
@@ -42,9 +45,12 @@ export class Game {
   surface!: Surface;
   npcs!: NpcManager;
   traffic!: TrafficManager;
+  readonly reloj = new Reloj();
+  readonly audio = new AudioEngine();
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
+  private readonly dir = new THREE.Vector3();
   private last = performance.now();
 
   constructor(private readonly host: HTMLElement) {
@@ -122,13 +128,19 @@ export class Game {
     this.traffic.poblar();
     this.debug.addExtra(() => this.traffic.debugText(this.camera));
     for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
+    this.audio.setTorres(torresCatedral());
+    this.audio.fuentes = { vehiculos: this.traffic.vehiculos, npcs: this.npcs.npcs, esCalle: (x, z) => this.surface.isRoad(x, z) };
+    this.reloj.alHoraEnPunto((h) => this.audio.campanadasDeLaHora(h));
+    this.debug.addExtra(() => this.audio.debugText());
     this.minimap = new Minimap(map);
     new Credits();
 
     const prompt = document.getElementById('prompt')!;
     const canvas = this.renderer.domElement;
-    prompt.addEventListener('click', () => canvas.requestPointerLock());
-    canvas.addEventListener('click', () => { if (document.pointerLockElement !== canvas) canvas.requestPointerLock(); });
+    // el navegador bloquea el audio hasta un gesto: el primer clic lo arranca
+    prompt.addEventListener('click', () => { this.audio.iniciar(); canvas.requestPointerLock(); });
+    canvas.addEventListener('click', () => { this.audio.iniciar(); if (document.pointerLockElement !== canvas) canvas.requestPointerLock(); });
+    window.addEventListener('keydown', () => this.audio.iniciar());
     document.addEventListener('pointerlockchange', () => prompt.classList.toggle('hidden', document.pointerLockElement === canvas));
 
     if (import.meta.env.DEV) { (window as unknown as { __game: Game }).__game = this; installDevShot(this); }
@@ -182,6 +194,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
+    this.reloj.update(dt);
     this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
@@ -189,6 +202,9 @@ export class Game {
     const { x, z } = this.player;
     this.sun.target.position.set(x, 0, z);
     this.sun.position.set(x + 60, 90, z + 40);
+
+    this.camera.getWorldDirection(this.dir);
+    this.audio.update(dt, { x, z, adelanteX: this.dir.x, adelanteZ: this.dir.z, enPie: this.vehicles.state === 'foot', enPatineta: this.vehicles.state === 'riding', velocidad: this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed });
 
     this.streetT += dt;
     if (this.streetT > 0.25) {
