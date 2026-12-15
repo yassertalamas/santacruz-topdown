@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MapData } from '../map/MapData';
 import { lambert, mergeByMaterial } from './kit';
+import { PLAZA, enZonaVistaCatedral } from '../config/plaza';
 
 /**
  * Plaza 24 de Septiembre: pavimento central con diseño geométrico, monumento al Coronel Ignacio Warnes
@@ -110,12 +111,13 @@ export function createPlaza(map: MapData): THREE.Group {
   for (let x = plaza.minX + 3; x < plaza.maxX; x += 7.5) for (let z = plaza.minY + 3; z < plaza.maxY; z += 7.5) {
     const px = x + (rnd() - 0.5) * 4, pz = z + (rnd() - 0.5) * 4;
     if (!inPoly(px, pz, plaza.pts) || nearPath(px, pz) || Math.hypot(px - mx, pz - mz) < 19) continue;
-    const k = rnd();
-    trees.push({ x: px, z: pz, kind: k < 0.5 ? 'shade' : k < 0.7 ? 'jacaranda' : 'palm', s: 0.8 + rnd() * 0.5 });
+    const k = rnd(), sz = 0.8 + rnd() * 0.5; // se sortea igual aunque se descarte: el resto de la arboleda no cambia
+    if (enZonaVistaCatedral(px, pz)) continue; // corredor despejado hacia la Catedral (config/plaza.ts)
+    trees.push({ x: px, z: pz, kind: k < 0.5 ? 'shade' : k < 0.7 ? 'jacaranda' : 'palm', s: sz });
   }
   // palmeras alineadas junto a la calle (como en las fotos)
   for (let t = 0; t < 1; t += 0.1) for (const [x, z] of [[plaza.minX + 4, plaza.minY + 4 + t * (plaza.maxY - plaza.minY - 8)], [plaza.maxX - 4, plaza.minY + 4 + t * (plaza.maxY - plaza.minY - 8)]]) {
-    if (inPoly(x, z, plaza.pts) && !nearPath(x, z)) trees.push({ x, z, kind: 'palm', s: 1 + rnd() * 0.3 });
+    if (inPoly(x, z, plaza.pts) && !nearPath(x, z) && !enZonaVistaCatedral(x, z)) trees.push({ x, z, kind: 'palm', s: 1 + rnd() * 0.3 });
   }
   const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 6); trunkGeo.translate(0, 0.5, 0);
   const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
@@ -154,6 +156,21 @@ export function createPlaza(map: MapData): THREE.Group {
     shrubs.setColorAt(i, col.setHSL(i % 3 === 0 ? 0.92 : 0.3, 0.5, i % 3 === 0 ? 0.55 : 0.3));
   }
   shrubs.castShadow = true; root.add(shrubs);
+
+  // ── setos bajos con flores a los lados del corredor hacia la Catedral (como en las fotos: el frente queda abierto) ──
+  {
+    const v = PLAZA.vista, dx = v.to[0] - v.from[0], dz = v.to[1] - v.from[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    const hedge: [number, number, number][] = [];
+    for (let d = 22; d < len - 2; d += 4.5) for (const side of [-1, 1]) {
+      hedge.push([v.from[0] + ux * d - uz * side * (v.halfWidth + 0.6), v.from[1] + uz * d + ux * side * (v.halfWidth + 0.6), (d / 4.5 + side) % 3]);
+    }
+    const hs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.8, 0), lambert('#ffffff', { flatShading: true }), hedge.length);
+    hedge.forEach(([x, z, k], i) => {
+      hs.setMatrixAt(i, m4.compose(pos.set(x, 0.45, z), q.identity(), sc.set(1.5, 0.6, 1.5)));
+      hs.setColorAt(i, col.setHSL(k < 1 ? 0.97 : 0.3, 0.55, k < 1 ? 0.5 : 0.3)); // alterna flores rojas y seto verde
+    });
+    hs.castShadow = true; root.add(hs);
+  }
 
   // ── farolas y bancas junto a los senderos ──
   const lamps = new THREE.Group(), benches = new THREE.Group();

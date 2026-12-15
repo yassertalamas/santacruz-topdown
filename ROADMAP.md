@@ -53,3 +53,10 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Catedral: pendientes
 - Nave y capillas simples (sin contrafuertes ni arcada ciega); se pueden refinar con más geometría.
+
+## Plaza viva (rama `feat/plaza-vida`)
+- [x] Fase 1: corredor sin árboles entre el monumento y la fachada de la Catedral + setos bajos (`src/config/plaza.ts`).
+- [ ] Fase 2: mobiliario (bancos con puntos de asiento, asientos de lustrar, mesas de ajedrez), con colisión.
+- [ ] Fase 3: sistema base de NPCs (`src/npc/`).
+- [ ] Fase 4: lustrabotas, vendedores de café, gente y gendarmes.
+- [ ] Fase 5: rendimiento, F1 de NPCs y parámetros en `src/config/plaza.ts`.
