@@ -63,3 +63,11 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [ ] Pendientes de la plaza: más gente cerca de la Catedral y de las veredas (las fotos tienen mucha más), más palmeras alineadas, caras de los NPCs, sonido y diálogos (fuera de alcance por ahora).
 
 - [x] Piso de la plaza pavimentado (losetas claras) con pasto solo en canteros; suelo de la ciudad sin verde; gendarmes en caqui como en las fotos.
+
+## Tráfico (feat/trafico)
+- [x] Paso 0: calles identificadas y sentido confirmado (Libertad ↓ sur, 24 de Septiembre ↑ norte).
+- [x] Paso 1: carriles desde OSM, aparición/desaparición, conteo 10–20 autos y 4–6 motos, seguimiento del de adelante, F1 con carriles.
+- [ ] Comportamiento: frenar ante peatones/jugador/patineta, cruces peatonales en las esquinas, bolardos, calles peatonales con piso de adoquín, luces de freno y ruedas.
+- [ ] Modelos low-poly (5 autos, 3 motos con conductor).
+- [ ] Interacción con el jugador (colisión, caída en patineta, rodeo).
+- [ ] Siguiente: que el jugador pueda subirse a un auto.

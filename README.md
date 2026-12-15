@@ -115,3 +115,11 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - Un solo `InstancedMesh` para todas las personas y otro para los carritos; la pose se calcula sin asignar memoria por frame. Medido: ~0.1 ms/frame de lógica y pose con 36 NPCs y ~0.2 ms con 60.
 - LOD de lógica: los NPCs a más de 35 m del jugador se actualizan cada 2 frames y a más de 75 m cada 4 (con el dt acumulado). Parámetros en `PLAZA.npc.lod`.
 - **F1** muestra: NPCs por tipo y estado, tiempo de lógica por frame, asientos libres/total por tipo, y, al apuntar con el centro de la pantalla a un NPC, su estado, nota, asiento, compañero y ruta. En el mundo dibuja las rutas de patrulla de los gendarmes (cian y amarillo) y los asientos libres (verde) y ocupados (rojo).
+
+## Tráfico (`src/traffic/`)
+- Dos calles con circulación junto a la Plaza 24 de Septiembre, de un solo sentido (confirmado): **Calle Libertad** (oeste, hacia el sur) y **Calle 24 de Septiembre** (este, hacia el norte). Frente a la Catedral (Calle Ayacucho) y el lado opuesto son peatonales: nunca entran vehículos.
+- `Carril.ts`: a partir de las vías OSM (ids en `src/config/trafico.ts`, encadenadas en el sentido dibujado) recorta el tramo cercano a la plaza, lo suaviza con una spline Catmull-Rom y genera 2 carriles por calle.
+- `TrafficManager.ts`: los vehículos aparecen al inicio del carril, avanzan manteniendo la distancia con el de adelante (IDM simplificado, aceleración y frenado progresivos) y desaparecen al final. Siempre 10–20 autos y 4–6 motos en total; reparto aleatorio entre calles, carriles y modelos.
+- Todos los valores (calles, cantidades, velocidades, modelos y colores) están en `src/config/trafico.ts`.
+- **F1**: carriles con flechas de sentido (naranja Libertad, celeste 24 de Septiembre), conteo de autos/motos, estados y datos del vehículo apuntado.
+- Por ahora los vehículos son cajas provisionales (`VehiculosRenderer.ts`); los modelos definitivos llegan en un paso posterior. Prueba: `npm run test:trafico`.

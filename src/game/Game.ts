@@ -3,6 +3,9 @@ import { MapData } from '../map/MapData';
 import { StreetFinder } from '../map/StreetFinder';
 import { Seat } from '../plaza/layout';
 import { NpcManager } from '../npc/NpcManager';
+import { crearRed } from '../traffic/Carril';
+import { TrafficManager } from '../traffic/TrafficManager';
+import { PLAZA } from '../config/plaza';
 import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
 import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
@@ -36,6 +39,7 @@ export class Game {
   vehicles!: VehicleManager;
   surface!: Surface;
   npcs!: NpcManager;
+  traffic!: TrafficManager;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -92,6 +96,10 @@ export class Game {
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
     for (const v of this.npcs.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
+    this.traffic = new TrafficManager(crearRed(map, PLAZA.monumento), this.scene);
+    this.traffic.poblar();
+    this.debug.addExtra(() => this.traffic.debugText(this.camera));
+    for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     this.minimap = new Minimap(map);
     new Credits();
 
@@ -142,6 +150,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
+    this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
     // El sol (y su frustum de sombras) sigue al jugador.
