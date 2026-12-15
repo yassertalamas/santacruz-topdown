@@ -17,6 +17,8 @@ export class PlayerController {
 
   /** Mientras es true, otro sistema (vehículo) mueve al camba; aquí solo se maneja la cámara. */
   externalControl = false;
+  /** Dev: la cámara la maneja un script (capturas), no el jugador. */
+  freeCamera = false;
   /** La tecla E es contextual (subir/bajar de un vehículo) y no gira la cámara. */
   eReserved = false;
   /** Objetivo de la cámara extra (vehículo): distancia/elevación extra, fov y rumbo a seguir. */
@@ -131,6 +133,7 @@ export class PlayerController {
         break;
       }
     }
+    if (this.freeCamera) return;
     this.camera.position.set(this.smoothTarget.x + ox * t, this.smoothTarget.y + oy * t, this.smoothTarget.z + oz * t);
     this.camera.lookAt(this.smoothTarget);
   }

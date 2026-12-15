@@ -11,6 +11,7 @@ import { createLandmarks } from '../landmarks';
 import { PLAYER_RADIUS } from '../player/PlayerController';
 import { DebugOverlay } from './DebugOverlay';
 import { Credits } from './Credits';
+import { installDevShot } from './devShot';
 import { Minimap } from './Minimap';
 import { Skateboard } from '../vehicles/Skateboard';
 import { Surface } from '../vehicles/Surface';
@@ -90,7 +91,7 @@ export class Game {
     canvas.addEventListener('click', () => { if (document.pointerLockElement !== canvas) canvas.requestPointerLock(); });
     document.addEventListener('pointerlockchange', () => prompt.classList.toggle('hidden', document.pointerLockElement === canvas));
 
-    if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = this;
+    if (import.meta.env.DEV) { (window as unknown as { __game: Game }).__game = this; installDevShot(this); }
     document.getElementById('loading')?.remove();
     this.player.update(0); // posiciona la cámara antes del primer frame
     requestAnimationFrame(() => this.frame());
