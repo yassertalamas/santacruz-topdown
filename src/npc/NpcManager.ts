@@ -9,6 +9,7 @@ import { JugadorInfo, Mundo, Npc, TipoNpc } from './Npc';
 import { Navigation, RADIO_NAV } from './Navigation';
 import { NpcRenderer } from './NpcRenderer';
 import { Carritos } from './Carritos';
+import { DebugNpc } from './DebugNpc';
 
 type Punto = [number, number];
 
@@ -32,6 +33,12 @@ export class NpcManager implements Mundo {
   readonly rutasGendarmes: Punto[][] = [];
   private px = 0; private pz = 0; private primero = true;
   private pendientes = 0; private reposT = 0;
+  private frame = 0;
+  /** Milisegundos que tarda la lógica y la pose de los NPCs por frame (media móvil), para F1. */
+  msFrame = 0;
+  readonly debug: DebugNpc;
+  /** NPCs actualizados este frame (el resto espera por el LOD). */
+  actualizados = 0;
 
   constructor(private readonly map: MapData, readonly world: CollisionWorld, surface: Surface, readonly seats: Seat[], scene: THREE.Scene, capacidad = 64) {
     this.nav = new Navigation(map, world, surface);
@@ -40,6 +47,7 @@ export class NpcManager implements Mundo {
     this.carritos = new Carritos(8);
     scene.add(this.render.mesh, this.carritos.mesh);
     this.calcularSalidas();
+    this.debug = new DebugNpc(this);
   }
 
   navPara(n: Npc): Navigation { return n.ancho ? this.navAncha : this.nav; }
@@ -96,6 +104,7 @@ export class NpcManager implements Mundo {
       // las primeras 2·parejas personas libres se emparejan de dos en dos
       if (i < P.parejasDeGente * 2 && i % 2 === 1) this.emparejar(this.npcs[this.npcs.length - 2], n);
     }
+    this.debug.crearRutas();
   }
 
   private vidaAleatoria(): number { const v = PLAZA.npc.vida; return v.min + this.rng() * (v.max - v.min); }
@@ -331,17 +340,34 @@ export class NpcManager implements Mundo {
     this.px = jug.x; this.pz = jug.z;
     this.coordinar(dt);
     if (this.pendientes > 0) { this.reposT -= dt; if (this.reposT <= 0) this.reponer(); }
-    for (const n of this.npcs) { if (!n.activo) continue; n.update(dt, this); this.render.escribir(n); }
+    // LOD de lógica: cerca del jugador cada frame; más lejos cada 2 o 4 frames con el dt acumulado
+    const t0 = performance.now(), L = PLAZA.npc.lod;
+    this.frame++; this.actualizados = 0;
+    for (const n of this.npcs) {
+      if (!n.activo) continue;
+      const d = Math.hypot(n.x - J.x, n.z - J.z), paso = d < L.cerca ? 1 : d < L.media ? L.pasoMedio : L.pasoLejos;
+      n.dtAcum += dt;
+      if (paso > 1 && (this.frame + n.id) % paso !== 0) continue;
+      n.update(Math.min(n.dtAcum, 0.25), this); n.dtAcum = 0;
+      this.render.escribir(n); this.actualizados++;
+    }
     this.render.terminar();
     this.carritos.actualizar(this.npcs.filter((n) => n.tipo === 'vendedor'));
+    this.msFrame += (performance.now() - t0 - this.msFrame) * 0.05;
+    this.debug.actualizar(dt);
   }
 
-  /** Resumen para F1: NPCs por tipo y estado, y asientos libres/ocupados. */
-  debugText(): string {
+  /** Resumen para F1: NPCs por tipo y estado, rendimiento, asientos libres/ocupados y el NPC al que se apunta. */
+  debugText(camera: THREE.Camera): string {
     const porTipo: Record<string, number> = {}, porEstado: Record<string, number> = {};
     for (const n of this.npcs) { if (!n.activo) continue; porTipo[n.tipo] = (porTipo[n.tipo] ?? 0) + 1; porEstado[n.estado] = (porEstado[n.estado] ?? 0) + 1; }
-    const ocu = this.seats.filter((s) => s.ocupadoPor !== null).length;
+    const kinds: SeatKind[] = ['banco', 'lustrar', 'lustrador', 'ajedrez'];
+    const asientos = kinds.map((k) => { const t = this.seats.filter((s) => s.kind === k); return `${k} ${t.filter((s) => s.ocupadoPor === null).length}/${t.length}`; }).join(' · ');
+    const ap = this.debug.apuntado(camera);
     return `NPCs ${this.npcs.filter((n) => n.activo).length}: ` + Object.entries(porTipo).map(([k, v]) => `${k} ${v}`).join(' · ') +
-      `\n  ` + Object.entries(porEstado).map(([k, v]) => `${k} ${v}`).join(' · ') + `\nasientos ${ocu}/${this.seats.length} ocupados · reponer ${this.pendientes}`;
+      `\n  ` + Object.entries(porEstado).map(([k, v]) => `${k} ${v}`).join(' · ') +
+      `\n  lógica ${this.msFrame.toFixed(2)} ms/frame (${this.actualizados} de ${this.npcs.filter((n) => n.activo).length} actualizados) · reponer ${this.pendientes}` +
+      `\nasientos libres/total: ${asientos}` +
+      (ap ? `\napuntando: ${ap}` : '');
   }
 }

@@ -110,3 +110,8 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - **Vendedores de café** (carrito de dos ruedas con termos y vasitos): recorren la plaza despacio y paran a vender; un cliente se acerca, el vendedor sirve y el cliente se va con el vasito en la mano a beberlo caminando o sentado.
 - **Gente** (26): sentados conversando o bebiendo, jugando ajedrez (con espectadores de pie), paseando solos o en pareja, comprando café, y entrando y saliendo por los bordes de la plaza para renovarse.
 - **Gendarmes**: dos parejas de uniforme gris plomo, cada una con su ruta (vuelta al pavimento central y perímetro), con paradas en las que miran alrededor. Se esperan entre sí.
+
+### Rendimiento y depuración de los NPCs (Fase 5)
+- Un solo `InstancedMesh` para todas las personas y otro para los carritos; la pose se calcula sin asignar memoria por frame. Medido: ~0.1 ms/frame de lógica y pose con 36 NPCs y ~0.2 ms con 60.
+- LOD de lógica: los NPCs a más de 35 m del jugador se actualizan cada 2 frames y a más de 75 m cada 4 (con el dt acumulado). Parámetros en `PLAZA.npc.lod`.
+- **F1** muestra: NPCs por tipo y estado, tiempo de lógica por frame, asientos libres/total por tipo, y, al apuntar con el centro de la pantalla a un NPC, su estado, nota, asiento, compañero y ruta. En el mundo dibuja las rutas de patrulla de los gendarmes (cian y amarillo) y los asientos libres (verde) y ocupados (rojo).

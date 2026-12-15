@@ -36,6 +36,8 @@ const sentado = (e: EstadoNpc) => e === 'sentado' || e === 'sentarse' || e === '
 
 export class Npc {
   slot = 0;
+  /** Tiempo acumulado sin actualizar (LOD de lógica). */
+  dtAcum = 0;
   /** false = fuera de la plaza (se reutiliza el objeto al entrar otra persona). */
   activo = true;
   x: number; z: number; y = 0; yaw: number;

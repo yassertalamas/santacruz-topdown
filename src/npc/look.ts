@@ -74,12 +74,12 @@ export function lookAleatorio(rng: Rng, opciones: { anciano?: boolean; mujer?: b
   };
 }
 
-/** Lustrabotas (fotos): camisa clara, chalequito verde, gorra oscura, pantalón oscuro, sandalias y maletín verde. */
+/** Lustrabotas (fotos): camisa verde, chalequito verde oscuro, gorra oscura, pantalón oscuro, sandalias y maletín verde. */
 export function lookLustrabotas(rng: Rng): NpcLook {
   return {
     altura: 1.66, complexion: 1.08, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'corto', colorPelo: '#2c1f18',
-    ropa: 'chaleco', mangas: 'larga', falda: false, corto: false, colorTop: '#dfe6dc', colorBajo: '#2d2f36', colorZapato: '#5a3a28',
-    colorChaleco: '#2f8a5a', sombrero: 'gorra', colorSombrero: '#4a4f57', mochila: null, maletin: '#2f7a4a',
+    ropa: 'chaleco', mangas: 'larga', falda: false, corto: false, colorTop: '#3a9a62', colorBajo: '#2d2f36', colorZapato: '#5a3a28',
+    colorChaleco: '#2a6e47', sombrero: 'gorra', colorSombrero: '#4a4f57', mochila: null, maletin: '#2f7a4a',
   };
 }
 

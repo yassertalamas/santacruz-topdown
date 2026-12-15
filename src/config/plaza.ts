@@ -52,6 +52,8 @@ export const PLAZA = {
     reposicion: { min: 3, max: 9 },
     /** Vendedor: segundos parado vendiendo en cada parada, y distancia mínima entre paradas. */
     venta: { paradaMin: 20, paradaMax: 45, saltoMin: 18, esperaCliente: 45 },
+    /** LOD de lógica: los NPCs lejos del jugador se actualizan cada N frames (con el dt acumulado). */
+    lod: { cerca: 35, media: 75, pasoMedio: 2, pasoLejos: 4 },
     /** Distancia (m) entre los dos gendarmes al patrullar. */
     gendarmeLateral: 1.0,
   },

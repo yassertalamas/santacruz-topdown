@@ -90,7 +90,8 @@ export class Game {
     this.debug.addExtra(() => this.vehicles.debugText());
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
-    this.debug.addExtra(() => this.npcs.debugText());
+    this.debug.addExtra(() => this.npcs.debugText(this.camera));
+    for (const v of this.npcs.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     this.minimap = new Minimap(map);
     new Credits();
 

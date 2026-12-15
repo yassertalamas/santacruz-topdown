@@ -19,7 +19,7 @@ export interface Mobiliario {
 
 const COL = {
   hierro: '#26282b', madera: '#5b3a26', verde: '#2f7a4a', verdeOsc: '#25613b', rojo: '#b8353c', metal: '#9aa0a6',
-  granito: '#8c3a36', granitoOsc: '#74302d', claro: '#eadfc3', oscuro: '#2b2d31', marfil: '#efe6cf', negra: '#1d1d20', taburete: '#8f8b83',
+  granito: '#8c3a36', granitoOsc: '#74302d', claro: '#eadfc3', oscuro: '#2b2d31', marfil: '#efe6cf', negra: '#1d1d20', taburete: '#8f8b83', tierra: '#a58a62', loseta: '#cfc6ad',
 };
 
 // ── geometría por piezas con color por vértice ──
@@ -52,6 +52,7 @@ function bancoGeo(): THREE.BufferGeometry {
 
 function lustrarGeo(): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
+  p.push(bx(2.2, 0.02, 3.0, COL.tierra, 0, 0.0, 0.55)); // parche de tierra apisonada bajo el sillón (como en las fotos)
   p.push(bx(0.85, 0.72, 0.75, COL.verde, 0, 0.36, 0)); // cajón/base del sillón
   p.push(bx(0.72, 0.12, 0.62, COL.rojo, 0, 0.78, 0.02)); // asiento acolchado
   p.push(bx(0.85, 1.0, 0.12, COL.verde, 0, 1.2, -0.32)); // respaldo
@@ -68,6 +69,7 @@ function lustrarGeo(): THREE.BufferGeometry {
 
 function ajedrezGeo(): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
+  p.push(bx(2.6, 0.02, 3.2, COL.loseta, 0, 0.0, 0)); // losas claras bajo la mesa
   p.push(bx(1.2, 0.68, 0.62, COL.granitoOsc, 0, 0.34, 0)); // pedestal macizo
   p.push(bx(1.7, 0.1, 0.95, COL.granito, 0, 0.73, 0)); // tapa de granito rojo
   p.push(bx(0.66, 0.012, 0.66, COL.claro, 0, 0.786, 0)); // tablero (casillas claras)

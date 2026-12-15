@@ -11,6 +11,9 @@ export const PIEZAS = 22;
 const HIP_Y = 0.88, THIGH = 0.42, SHIN = 0.42, UPPER = 0.29, FORE = 0.27, TORSO_H = 0.56;
 
 const M = new THREE.Matrix4(), R = new THREE.Matrix4(), T = new THREE.Matrix4(), S = new THREE.Matrix4(), TMP = new THREE.Matrix4();
+// matrices de trabajo reutilizadas (sin asignar memoria por frame): tronco, cabeza, hombro/codo/muñeca, cadera/rodilla/tobillo
+const RU = new THREE.Matrix4(), HEAD = new THREE.Matrix4(), J1 = new THREE.Matrix4(), J2 = new THREE.Matrix4(), J3 = new THREE.Matrix4();
+const SC = new THREE.Vector3();
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -60,10 +63,10 @@ export class NpcRenderer {
     const dy = sit * (seatY + 0.06 - HIP_Y * s), back = -0.1 * s * sit;
     V.set(npc.x + Math.sin(npc.yaw) * back, dy + npc.y, npc.z + Math.cos(npc.yaw) * back);
     E.set(0, npc.yaw, 0); Q.setFromEuler(E);
-    R.compose(V, Q, new THREE.Vector3(s, s, s));
+    R.compose(V, Q, SC.set(s, s, s));
 
     // tronco hacia delante (lustrando): giro alrededor de la cadera
-    const RU = R.clone().multiply(T.makeTranslation(0, HIP_Y, 0)).multiply(M.makeRotationX(npc.inclina)).multiply(T.makeTranslation(0, -HIP_Y, 0));
+    RU.copy(R).multiply(T.makeTranslation(0, HIP_Y, 0)).multiply(M.makeRotationX(npc.inclina)).multiply(T.makeTranslation(0, -HIP_Y, 0));
 
     // ── marcha / postura ──
     const p = npc.fase, a = npc.amp * (1 - sit);
@@ -79,7 +82,7 @@ export class NpcRenderer {
     if (l.ropa === 'chaleco' || l.colorChaleco) this.pieza(npc, 20, RU, 0, HIP_Y + TORSO_H * 0.55, 0.005, tw + 0.025, TORSO_H * 0.62, td + 0.025); else this.ocultar(npc, 20);
     const neck = HIP_Y + TORSO_H;
     TMP.copy(RU).multiply(T.makeTranslation(0, neck, 0)).multiply(M.makeRotationY(npc.cabeza)).multiply(M.makeRotationX(npc.cabezaX));
-    const head = TMP.clone();
+    const head = HEAD.copy(TMP);
     this.pieza(npc, 1, head, 0, 0.125, 0, 0.2, 0.23, 0.2);
     if (l.pelo === 'calvo') this.ocultar(npc, 2);
     else if (l.pelo === 'largo') this.pieza(npc, 2, head, 0, 0.145, -0.02, 0.225, 0.2, 0.235); else this.pieza(npc, 2, head, 0, 0.22, -0.005, 0.215, 0.07, 0.215);
@@ -105,11 +108,11 @@ export class NpcRenderer {
       if (npc.empujaCarrito && !npc.gesticula && !(lado === 1 && npc.taza)) { up = 1.1; el = 0.35; } // manos en el mango del carrito
       if (npc.lustrando) { up = 1.05 + 0.3 * Math.sin(npc.gestoT * 13 + lado * Math.PI); el = 0.95; } // frota el zapato con el trapo
       if (lado === 1 && npc.jugando > 0) { up = up * (1 - npc.jugando) + (0.9 + 0.1 * Math.sin(npc.gestoT * 3)) * npc.jugando; el = el * (1 - npc.jugando) + 0.8 * npc.jugando; } // mueve una pieza
-      const shoulder = TMP.clone().copy(RU).multiply(T.makeTranslation(sgn * (tw / 2 + 0.05), sh, 0)).multiply(M.makeRotationX(-up));
+      const shoulder = J1.copy(RU).multiply(T.makeTranslation(sgn * (tw / 2 + 0.05), sh, 0)).multiply(M.makeRotationX(-up));
       this.pieza(npc, 7 + lado, shoulder, 0, -UPPER / 2, 0, 0.1 * b, UPPER, 0.11 * b);
-      const elbow = shoulder.clone().multiply(T.makeTranslation(0, -UPPER, 0)).multiply(M.makeRotationX(-el));
+      const elbow = J2.copy(shoulder).multiply(T.makeTranslation(0, -UPPER, 0)).multiply(M.makeRotationX(-el));
       this.pieza(npc, 9 + lado, elbow, 0, -FORE / 2, 0, 0.085 * b, FORE, 0.095 * b);
-      const wrist = elbow.clone().multiply(T.makeTranslation(0, -FORE, 0));
+      const wrist = J3.copy(elbow).multiply(T.makeTranslation(0, -FORE, 0));
       this.pieza(npc, 11 + lado, wrist, 0, -0.04, 0, 0.075, 0.09, 0.075);
       if (lado === 1 && npc.taza) this.pieza(npc, 19, wrist, 0, -0.07, 0.04, 0.07, 0.09, 0.07); else if (lado === 1) this.ocultar(npc, 19);
     };
@@ -118,11 +121,11 @@ export class NpcRenderer {
     // ── piernas ──
     const pierna = (lado: 0 | 1) => {
       const sgn = lado === 0 ? -1 : 1;
-      const hip = TMP.clone().copy(R).multiply(T.makeTranslation(sgn * sep, HIP_Y, 0)).multiply(M.makeRotationX(-muslo[lado]));
+      const hip = J1.copy(R).multiply(T.makeTranslation(sgn * sep, HIP_Y, 0)).multiply(M.makeRotationX(-muslo[lado]));
       this.pieza(npc, 13 + lado, hip, 0, -THIGH / 2, 0, 0.14 * b, THIGH, 0.15 * b);
-      const knee = hip.clone().multiply(T.makeTranslation(0, -THIGH, 0)).multiply(M.makeRotationX(rodilla[lado]));
+      const knee = J2.copy(hip).multiply(T.makeTranslation(0, -THIGH, 0)).multiply(M.makeRotationX(rodilla[lado]));
       this.pieza(npc, 15 + lado, knee, 0, -SHIN / 2, 0, 0.12 * b, SHIN, 0.13 * b);
-      const ankle = knee.clone().multiply(T.makeTranslation(0, -SHIN, 0));
+      const ankle = J3.copy(knee).multiply(T.makeTranslation(0, -SHIN, 0));
       this.pieza(npc, 17 + lado, ankle, 0, -0.01, 0.05, 0.11 * b, 0.07, 0.26);
     };
     pierna(0); pierna(1);

@@ -59,4 +59,5 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Fase 2: mobiliario en `src/plaza/` (30 bancos con 3 asientos, 4 asientos de lustrar con banquito, 4 mesas de ajedrez con 2 taburetes), instanciado y con colisión; troncos de árboles con colisión. Puntos de asiento en `Seat` (`game.seats`).
 - [x] Fase 3: sistema base de NPCs (`src/npc/`): modelo parametrizable, máquina de estados, navegación A*, reservas de asiento y reacción al jugador. 8 NPCs de prueba (`PLAZA.npc.prueba`).
 - [x] Fase 4: lustrabotas (1), vendedores de café con carrito (5), gente (26: bancos, ajedrez con espectadores, paseo en pareja, café, entradas/salidas por los bordes) y gendarmes (2 parejas) con rutas distintas. Reparto y pesos en `PLAZA.npc`.
-- [ ] Fase 5: rendimiento, F1 de NPCs y parámetros en `src/config/plaza.ts`.
+- [x] Fase 5: rendimiento (render sin asignaciones, LOD de lógica), F1 con NPCs por tipo/estado, asientos libres, rutas de gendarmes y estado del NPC apuntado; parámetros en `src/config/plaza.ts`.
+- [ ] Pendientes de la plaza: más gente cerca de la Catedral y de las veredas (las fotos tienen mucha más), más palmeras alineadas, caras de los NPCs, sonido y diálogos (fuera de alcance por ahora).

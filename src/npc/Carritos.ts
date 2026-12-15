@@ -23,7 +23,10 @@ function carritoGeo(): THREE.BufferGeometry {
   box(0.5, 0.1, 0.02, '#e8d9a8', 0, 0.5, 0.36); // cartel «Santa Cruz» (color plano)
   for (const sx of [-0.19, 0.19]) for (const sz of [-0.15, 0.15]) p.push(parte(new THREE.CylinderGeometry(0.075, 0.085, 0.3, 6), B, sx, 0.84, sz)); // termos
   p.push(parte(new THREE.CylinderGeometry(0.045, 0.06, 0.3, 6), B, 0, 0.84, 0.28)); // pila de vasitos
-  for (const sx of [-0.36, 0.36]) p.push(parte(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 8), N, sx, 0.17, 0.05, 0, Math.PI / 2)); // ruedas
+  for (const sx of [-0.36, 0.36]) {
+    p.push(parte(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 8), N, sx, 0.13, 0.05, 0, Math.PI / 2)); // ruedas
+    p.push(parte(new THREE.CylinderGeometry(0.06, 0.06, 0.058, 6), B, sx, 0.13, 0.05, 0, Math.PI / 2)); // buje blanco
+  }
   box(0.05, 0.05, 0.6, V2, 0, 0.3, 0); // eje
   box(0.04, 0.5, 0.04, V2, -0.28, 0.7, -0.42); box(0.04, 0.5, 0.04, V2, 0.28, 0.7, -0.42); // montantes del mango
   box(0.62, 0.04, 0.04, V2, 0, 0.95, -0.42); // mango
