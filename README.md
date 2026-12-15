@@ -87,3 +87,10 @@ Una patineta eléctrica aparece aparcada en la calle junto a la plaza (cuadrito 
 - Todos los parámetros en `src/config/patineta.ts`. El sistema genérico está en `src/vehicles/` (`Rideable`, `VehicleManager`) para añadir un auto después.
 - `npm run test:patineta`: prueba headless (no atraviesa edificios, choque fuerte/suave, bordillos, batería, punto de bajada libre).
 - F1 muestra además estado, velocidad, batería y la zona de interacción (círculo amarillo; verde si estás dentro).
+
+## Catedral (rama `feat/catedral`)
+`src/landmarks/Catedral.ts` modela la Catedral con la huella real de OSM (en un marco local girado como la fachada) y texturas
+recortadas de las fotos de `images/` (carpeta de entrada local, no versionada; ver `CLAUDE.md`): dos torres de cuatro cuerpos con cúpula,
+linterna y cruz, cuerpo central con las tres portadas y el frontón, nave con techo de teja y capillas. Las texturas procesadas están en
+`public/assets/catedral/` y `public/assets/facades/302935722.webp`; los scripts para regenerarlas, en `tools/catedral/`.
+En desarrollo, `window.__shot(nombre, [x,y,z], [mirar], fov, ancho, alto)` guarda capturas desde una cámara libre (ver `src/game/devShot.ts`).

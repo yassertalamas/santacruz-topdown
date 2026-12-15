@@ -14,13 +14,13 @@
     {
       "osmId": 302935722,
       "building": "Catedral Basílica Menor de San Lorenzo",
-      "title": "File:Basílica menor de San Lorenzo Mártir Santa Cruz de la Sierra, Bolivia.jpg",
-      "author": "KarenRobles",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_menor_de_San_Lorenzo_M%C3%A1rtir_Santa_Cruz_de_la_Sierra,_Bolivia.jpg",
-      "changes": "Recortada, corregida la perspectiva, cielo vuelto transparente, reducida a 1024 px y convertida a WebP.",
-      "file": "assets/facades/302935722.webp"
+      "title": "Fotos de la Catedral (catedral1, catedral2, catedral3)",
+      "author": "Yasser Talamás",
+      "license": "Licencia del proyecto (MIT)",
+      "licenseUrl": "https://github.com/yassertalamas/santacruz-topdown/blob/main/LICENSE",
+      "url": "https://github.com/yassertalamas/santacruz-topdown",
+      "changes": "Recortes con la perspectiva corregida, ampliados, con silueta transparente y teselas (ladrillo, teja, cúpula). Fotos aportadas por el autor del proyecto, que se hace responsable de los derechos.",
+      "file": "assets/catedral/*.webp, assets/facades/302935722.webp"
     }
   ]
 }

@@ -50,3 +50,9 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - Los bordillos son **lógicos** (frontera calzada ↔ acera/plaza según las calles de OSM, `src/vehicles/Surface.ts`); el suelo sigue siendo plano y no hay geometría de bordillo/acera con altura.
 - Fuera de alcance por ahora: trucos, sonido, varias patinetas, NPCs y tráfico.
 - Rodillas del camba: la postura de patinador las simula bajando el cuerpo y abriendo las piernas (las piernas del modelo son una pieza sin articulación).
+
+## Catedral: pendientes conocidos
+- Las caras traseras/laterales de las torres reutilizan los recortes de las caras visibles en las fotos (no hay foto de ellas).
+- La resolución de las texturas está limitada por las fotos (`catedral2`/`catedral1` son pequeñas; las caras salen de `catedral3`).
+- La nave y las capillas son volúmenes simples con ladrillo/teja tileables y ventanas planas; faltan los contrafuertes y el detalle de la arcada ciega.
+- Si hay más fotos (lateral este/oeste, trasera), se pueden añadir cuadriláteros en `tools/catedral/cuadrilateros.json`.

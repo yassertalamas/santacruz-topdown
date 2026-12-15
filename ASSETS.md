@@ -4,13 +4,13 @@
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licencia [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 ## Texturas fotográficas usadas en el juego
-Todas proceden de Wikimedia Commons. Al ser **CC BY-SA 4.0**, las versiones modificadas
+La Casa de Cultura procede de Wikimedia Commons; la Catedral, de fotos del autor del proyecto. Al ser **CC BY-SA 4.0** (Commons), las versiones modificadas
 (`public/assets/facades/*.webp`) se redistribuyen bajo la misma licencia.
 
 | Edificio (OSM) | Archivo en el repo | Original | Autor | Licencia | Cambios |
 |---|---|---|---|---|---|
 | Casa Municipal de Cultura (`302936318`) | `public/assets/facades/302936318.webp` | [File:Casa de la Cultura 24 de Sep.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_la_Cultura_24_de_Sep.jpg) | AriomPardo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Recorte, corrección de perspectiva, 1024 px, WebP |
-| Catedral Basílica Menor de San Lorenzo (`302935722`) | `public/assets/facades/302935722.webp` | [File:Basílica menor de San Lorenzo Mártir Santa Cruz de la Sierra, Bolivia.jpg](https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_menor_de_San_Lorenzo_M%C3%A1rtir_Santa_Cruz_de_la_Sierra,_Bolivia.jpg) | KarenRobles | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Recorte, corrección de perspectiva, cielo transparente, 1024 px, WebP |
+| Catedral Basílica Menor de San Lorenzo (`302935722`) | `public/assets/facades/302935722.webp`, `public/assets/catedral/*.webp` | Fotos `catedral1.jpg`, `catedral2.jpeg`, `catedral3.jpg` (carpeta `images/`, no versionada) | Yasser Talamás | Licencia del proyecto (MIT) | Recortes con perspectiva corregida (OpenCV), ampliados ×2, silueta transparente, teselas de ladrillo/teja/cúpula. Las fotos las aporta el autor del proyecto, que se hace responsable de los derechos sobre ellas. Scripts en `tools/catedral/` |
 
 ## Fotos usadas solo como referencia de forma/color (no incluidas en el repo)
 Wikimedia Commons, licencias libres; se miraron para modelar volúmenes, colores y arcadas, sin copiar píxeles:
