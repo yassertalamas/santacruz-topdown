@@ -64,16 +64,16 @@ function modulacion(n: number, seg: number, sr: number, frecuencias: number[], m
 /** Murmullo de mucha gente (base de la plaza): ruido de banda media con oleadas lentas. */
 export function murmullo(sr: number, seg = 8): Float32Array {
   const r = rng(11), n = Math.round(sr * seg), xf = Math.round(sr * 0.6);
-  const x = banda(ruido(n + xf, r), 180, 1900, sr), y = banda(ruido(n + xf, r), 500, 3200, sr);
+  const x = banda(ruido(n + xf, r), 140, 1000, sr), y = banda(ruido(n + xf, r), 300, 1600, sr);
   const m = modulacion(n + xf, seg, sr, [1, 2, 3, 5, 8, 13, 21], 0.55, r);
-  for (let i = 0; i < x.length; i++) x[i] = (x[i] * 1.0 + y[i] * 0.45) * m[i % n];
+  for (let i = 0; i < x.length; i++) x[i] = (x[i] + y[i] * 0.25) * m[i % n];
   return normalizar(lazo(x, n), 0.8);
 }
 
 /** Pocas voces hablando: más silábico (3–6 Hz) y con menos agudos. Para los grupos de NPCs. */
 export function conversacion(sr: number, seg = 6): Float32Array {
   const r = rng(23), n = Math.round(sr * seg), xf = Math.round(sr * 0.5);
-  const x = banda(ruido(n + xf, r), 220, 1500, sr);
+  const x = banda(ruido(n + xf, r), 180, 950, sr);
   const s1 = modulacion(n + xf, seg, sr, [18, 23, 29, 31], 0.08, r), s2 = modulacion(n + xf, seg, sr, [11, 17, 25], 0.15, r);
   for (let i = 0; i < x.length; i++) x[i] = x[i] * s1[i % n] * s2[i % n];
   return normalizar(lazo(x, n), 0.8);
@@ -82,7 +82,7 @@ export function conversacion(sr: number, seg = 6): Float32Array {
 /** Rodadura de las ruedas de la patineta: ruido de banda ancha, constante (el tono lo da la velocidad de reproducción). */
 export function rodadura(sr: number, seg = 3): Float32Array {
   const r = rng(37), n = Math.round(sr * seg), xf = Math.round(sr * 0.3);
-  const x = banda(ruido(n + xf, r), 300, 3500, sr), m = modulacion(n + xf, seg, sr, [7, 13, 29], 0.7, r);
+  const x = banda(ruido(n + xf, r), 200, 1800, sr), m = modulacion(n + xf, seg, sr, [7, 13, 29], 0.7, r);
   for (let i = 0; i < x.length; i++) x[i] *= m[i % n];
   return normalizar(lazo(x, n), 0.8);
 }
@@ -121,7 +121,7 @@ export function pajaro(sr: number, variante: number): Float32Array {
   const r = rng(500 + variante * 13), notas = 2 + Math.floor(r() * 4);
   const out = new Float32Array(Math.round(sr * (0.18 * notas + 0.1)));
   let t0 = 0;
-  const f0 = 2400 + r() * 2600;
+  const f0 = 1800 + r() * 1400;
   for (let k = 0; k < notas; k++) {
     const dur = 0.07 + r() * 0.07, n = Math.round(sr * dur), a = f0 * (0.9 + r() * 0.5), b = a * (0.6 + r() * 1.1), vib = 18 + r() * 25;
     let fase = 0;
@@ -134,7 +134,7 @@ export function pajaro(sr: number, variante: number): Float32Array {
     }
     t0 += Math.round(sr * (dur + 0.05 + r() * 0.07));
   }
-  return normalizar(out, 0.6);
+  return normalizar(out, 0.4);
 }
 
 /** Grillo: trino corto de pulsos de ~5 kHz. */
@@ -145,5 +145,5 @@ export function grillo(sr: number, variante: number): Float32Array {
     const n = Math.round(sr * 0.045);
     for (let i = 0; i < n; i++) out[p * paso + i] += Math.sin(TAU * f * (i / sr)) * Math.sin((Math.PI * i) / n) ** 2;
   }
-  return normalizar(out, 0.5);
+  return normalizar(out, 0.3);
 }

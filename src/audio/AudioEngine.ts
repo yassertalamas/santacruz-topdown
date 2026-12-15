@@ -135,7 +135,7 @@ export class AudioEngine {
       const p = this.panner(A.motor.refDistancia, A.motor.rolloff, this.master), g = this.nodoGanancia(0, p);
       const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.Q.value = 1.2; filtro.connect(g);
       const a = ctx.createOscillator(), b = ctx.createOscillator();
-      a.type = 'sawtooth'; b.type = 'sawtooth'; b.detune.value = 14 + i * 3;
+      a.type = 'triangle'; b.type = 'triangle'; b.detune.value = 14 + i * 3;
       a.connect(filtro); b.connect(filtro);
       const lfo = ctx.createOscillator(), prof = ctx.createGain(); // temblor del motor
       lfo.frequency.value = 7 + i * 1.3; prof.gain.value = 2.5; lfo.connect(prof); prof.connect(a.frequency); prof.connect(b.frequency);
@@ -197,7 +197,7 @@ export class AudioEngine {
     const v = Math.floor(Math.random() * 4);
     const b = this.buffer(`${nombre}_${v}`, () => (nombre === 'pajaro' ? S.pajaro(A.muestreo, v) : S.grillo(A.muestreo, v)));
     const pan = this.ctx!.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(bus);
-    const g = this.nodoGanancia(0.25 + Math.random() * 0.75, pan); // lejos o cerca
+    const g = this.nodoGanancia(0.2 + Math.random() * 0.5, pan); // lejos o cerca
     this.uno(b, g, 0.85 + Math.random() * 0.4).addEventListener('ended', () => { g.disconnect(); pan.disconnect(); });
   }
 
