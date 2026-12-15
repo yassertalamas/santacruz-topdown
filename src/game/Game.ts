@@ -21,6 +21,12 @@ import { Credits } from './Credits';
 import { installDevShot } from './devShot';
 import { Minimap } from './Minimap';
 import { Skateboard } from '../vehicles/Skateboard';
+import { Ciclo } from '../ambiente/Ciclo';
+import { Farolas, puntosFarolas } from '../ambiente/Farolas';
+import { LucesReales } from '../ambiente/Nocturnas';
+import { Ventanas } from '../ambiente/Ventanas';
+import { AMBIENTE } from '../config/ambiente';
+import { FAROLAS_PLAZA } from '../landmarks/plaza';
 import { AudioEngine } from '../audio/AudioEngine';
 import { Reloj } from '../ambiente/Reloj';
 import { torresCatedral } from '../landmarks/Catedral';
@@ -47,6 +53,13 @@ export class Game {
   traffic!: TrafficManager;
   readonly reloj = new Reloj();
   readonly audio = new AudioEngine();
+  private ciclo!: Ciclo;
+  private ambient!: THREE.AmbientLight;
+  private farolas!: Farolas;
+  private ventanas!: Ventanas;
+  private lucesReales!: LucesReales;
+  private relojEl = document.getElementById('reloj')!;
+  private relojT = 0;
   private street!: StreetFinder;
   private streetEl = document.getElementById('street')!;
   private streetT = 0;
@@ -64,7 +77,8 @@ export class Game {
     this.scene.fog = new THREE.Fog(PALETTE.sky, 220, 900);
 
     // Luz ambiente + sol direccional.
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.7));
+    this.ambient = new THREE.AmbientLight(0xffffff, 1.7);
+    this.scene.add(this.ambient);
     this.sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
     this.sun.castShadow = SHADOWS;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -74,6 +88,9 @@ export class Game {
     this.sun.shadow.normalBias = 0.08;
     this.scene.add(this.sun, this.sun.target);
 
+    this.ciclo = new Ciclo(this.sun, this.ambient, this.scene.background as THREE.Color, this.scene.fog as THREE.Fog);
+    this.lucesReales = new LucesReales(this.scene);
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) this.reloj.avanzar(1); }); // para probar el ciclo
     window.addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -128,6 +145,11 @@ export class Game {
     this.traffic.poblar();
     this.debug.addExtra(() => this.traffic.debugText(this.camera));
     for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
+    // noche: farolas de las calles (+ halos en las de la plaza) y ventanas encendidas
+    this.farolas = new Farolas(puntosFarolas(map, PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0.4) && !this.surface.isRoad(x, z)), FAROLAS_PLAZA);
+    this.ventanas = new Ventanas(map.buildings, lm.replaced, (b) => lm.heights.get(b.id) ?? buildingHeight(b), PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0));
+    this.scene.add(this.farolas.group, this.ventanas.mesh);
+    this.debug.addExtra(() => this.cicloText());
     this.audio.setTorres(torresCatedral());
     this.audio.fuentes = { vehiculos: this.traffic.vehiculos, npcs: this.npcs.npcs, esCalle: (x, z) => this.surface.isRoad(x, z) };
     this.reloj.alHoraEnPunto((h) => this.audio.campanadasDeLaHora(h));
@@ -180,6 +202,12 @@ export class Game {
     return near;
   }
 
+  private cicloText(): string {
+    const e = this.ciclo.estado;
+    return `hora ${this.reloj.texto} · fase ${e.fase} · noche ${e.noche.toFixed(2)} · luces ${e.luces.toFixed(2)} · sol ${(e.elevacion * 57.3).toFixed(0)}°\n` +
+      `luces reales activas ${this.lucesReales.activas} · farolas ${this.farolas.total} · ventanas encendidas ${this.ventanas.total} · puestos ${this.npcs.cerrado ? 'cerrados' : 'abiertos'}`;
+  }
+
   private resize(): void {
     const w = this.host.clientWidth || window.innerWidth, h = this.host.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
@@ -195,17 +223,30 @@ export class Game {
     this.vehicles.update(dt, this.debug.enabled);
     this.player.update(dt);
     this.reloj.update(dt);
+    const est = this.ciclo.update(this.reloj.hora);
+    this.farolas.update(est.luces); this.ventanas.update(est.luces);
+    this.lucesReales.update(est.luces, this.player.x, this.player.z);
+    this.traffic.noche = est.noche; this.traffic.render.luces = est.luces;
+    this.npcs.nivelGente = 1 + (AMBIENTE.vida.gente.noche - 1) * est.noche;
+    const P = AMBIENTE.vida.puestos, h = this.reloj.hora;
+    this.npcs.cerrado = h >= P.cierran || h < P.abren;
+    const A = AMBIENTE.vida.audio;
+    this.audio.niveles.pajaros = 1 + (A.pajarosNoche - 1) * est.noche;
+    this.audio.niveles.gente = 1 + (A.genteNoche - 1) * est.noche;
+    this.audio.niveles.grillos = A.grillosNoche * est.noche;
     this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
     // El sol (y su frustum de sombras) sigue al jugador.
     const { x, z } = this.player;
     this.sun.target.position.set(x, 0, z);
-    this.sun.position.set(x + 60, 90, z + 40);
+    this.sun.position.set(x + this.ciclo.haciaLuz.x * 120, this.ciclo.haciaLuz.y * 120, z + this.ciclo.haciaLuz.z * 120);
 
     this.camera.getWorldDirection(this.dir);
     this.audio.update(dt, { x, z, adelanteX: this.dir.x, adelanteZ: this.dir.z, enPie: this.vehicles.state === 'foot', enPatineta: this.vehicles.state === 'riding', velocidad: this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed });
 
+    this.relojT += dt;
+    if (this.relojT > 0.25) { this.relojT = 0; this.relojEl.textContent = `${this.reloj.texto} · ${est.fase}`; }
     this.streetT += dt;
     if (this.streetT > 0.25) {
       this.streetT = 0;

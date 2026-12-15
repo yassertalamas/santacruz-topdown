@@ -10,6 +10,7 @@
       .hidden { display: none !important; }
       .box { position: fixed; color: #fff; background: #000a; padding: 5px 10px; border-radius: 4px; pointer-events: none; }
       #street { top: 10px; left: 10px; font-weight: bold; font-size: 16px; }
+      #reloj { top: 36px; right: 10px; font-size: 15px; font-weight: bold; }
       #hint { top: 10px; right: 10px; font-size: 12px; color: #ddd; }
       #credits { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
       #credits.hidden { display: none; }
@@ -42,7 +43,8 @@
     <div id="game"></div>
     <div id="loading">Cargando Santa Cruz…</div>
     <div id="street" class="box">—</div>
-    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar patineta · Ratón (clic): cámara · Q/E: girar cámara · N: minimapa · M: silencio · C: créditos · F1: debug</div>
+    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar patineta · Ratón (clic): cámara · Q/E: girar cámara · N: minimapa · M: silencio · T: +1 hora · C: créditos · F1: debug</div>
+    <div id="reloj" class="box">--:--</div>
     <div id="debug" class="box hidden"></div>
     <div id="minimap"><canvas id="minicanvas"></canvas></div>
     <div id="prompt">Haz clic para empezar</div>

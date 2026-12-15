@@ -75,5 +75,6 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Ambiente (feat/ambiente)
 - [x] Fase 1: sonido ambiente (campanas a la hora, motores, pasos, patineta, conversaciones; M silencia). Solo suena con grabaciones propias en `sounds/`; lo sintético se apagó.
-- [ ] Fase 2: ciclo día/noche (sol y cielo, farolas, ventanas, Catedral iluminada, faros, menos gente de noche, T +1 h, hora en el HUD).
+- [x] Fase 2: ciclo día/noche (sol y cielo, farolas, ventanas, Catedral iluminada, faros, menos gente de noche, T +1 h, hora en el HUD).
+- [ ] Pendiente: sonido nocturno (grillos, menos pájaros) cuando haya grabaciones propias en `sounds/`; clima (fuera de alcance).
 

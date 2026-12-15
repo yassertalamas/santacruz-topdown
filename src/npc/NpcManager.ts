@@ -22,6 +22,11 @@ type Punto = [number, number];
  */
 export class NpcManager implements Mundo {
   readonly npcs: Npc[] = [];
+  /** Ocupación de la plaza: 1 de día; de noche baja (`AMBIENTE.vida.gente.noche`). */
+  nivelGente = 1;
+  /** ¿Están cerrados los puestos (cafeteros y lustrabotas)? */
+  cerrado = false;
+  private horarioT = 0;
   readonly nav: Navigation;
   /** Navegación con más holgura, para los vendedores que empujan un carrito. */
   readonly navAncha: Navigation;
@@ -175,6 +180,8 @@ export class NpcManager implements Mundo {
 
   // ── comportamientos ──
   pensar(n: Npc): void {
+    // fuera de horario, cafeteros y lustrabotas se retiran (salvo que estén atendiendo a alguien)
+    if (this.cerrado && (n.tipo === 'vendedor' || n.tipo === 'lustrabotas') && !n.irse && !n.cliente && this.irseDeLaPlaza(n)) return;
     switch (n.tipo) {
       case 'lustrabotas': n.parado(5); break;
       case 'vendedor': this.pensarVendedor(n); break;
@@ -327,11 +334,12 @@ export class NpcManager implements Mundo {
     n.seat = null; n.activo = false; n.irse = false;
     if (n.companero) { n.companero.companero = null; n.companero.lider = true; n.companero = null; }
     this.render.quitar(n);
-    this.pendientes++;
+    if (n.tipo === 'paseante') this.pendientes++; // los puestos vuelven solos a su hora
   }
 
   private reponer(): void {
     const V = PLAZA.npc.reposicion;
+    if (this.contarPaseantes() >= this.objetivoGente()) { this.reposT = V.min + this.rng() * (V.max - V.min); return; }
     const libres = this.npcs.filter((n) => !n.activo && n.tipo === 'paseante');
     if (!libres.length || !this.salidas.length) return;
     const lejos = this.salidas.filter((s) => Math.hypot(s[0] - this.jugador.x, s[1] - this.jugador.z) > 28);
@@ -361,6 +369,43 @@ export class NpcManager implements Mundo {
     }
     if (nuevos.length === 2) this.emparejar(nuevos[0], nuevos[1]);
     this.reposT = V.min + this.rng() * (V.max - V.min);
+  }
+
+  private objetivoGente(): number { return Math.round(PLAZA.npc.gente * this.nivelGente); }
+  private contarPaseantes(): number { let c = 0; for (const n of this.npcs) if (n.tipo === 'paseante' && n.activo && !n.irse) c++; return c; }
+
+  /** Ajusta la plaza a la hora: si sobra gente se va; los puestos cierran y abren. */
+  private ajustarHorario(): void {
+    const activos = this.npcs.filter((n) => n.tipo === 'paseante' && n.activo && !n.irse);
+    let exceso = activos.length - this.objetivoGente();
+    // los que se van se eligen al azar; se marcan para salir en su próxima decisión
+    for (let i = activos.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [activos[i], activos[j]] = [activos[j], activos[i]]; }
+    for (const n of activos) { if (exceso <= 0) break; if (n.vida > 0) { n.vida = 0; exceso--; } }
+    for (const n of this.npcs) {
+      if (n.tipo !== 'vendedor' && n.tipo !== 'lustrabotas') continue;
+      if (this.cerrado && n.activo && !n.irse && !n.cliente) {
+        if (n.estado === 'sentado') n.levantarse(); else if (n.estado === 'idle') n.timer = 0;
+      } else if (!this.cerrado && !n.activo) this.reabrir(n);
+    }
+  }
+
+  /** Un puesto vuelve a su hora: el lustrabotas a su banquito, el cafetero entra por un borde de la plaza. */
+  private reabrir(n: Npc): void {
+    if (n.tipo === 'lustrabotas') {
+      const seat = this.seats.find((s) => s.kind === 'lustrador' && s.ocupadoPor === null);
+      if (!seat || Math.hypot(seat.x - this.jugador.x, seat.z - this.jugador.z) < 6) return;
+      n.reiniciar(lookLustrabotas(this.rng), seat.x, seat.z, seat.yaw);
+      this.render.asignar(n, n.slot); this.render.commitColores();
+      n.sentarInstantaneo(seat, this, Infinity);
+      return;
+    }
+    const lejos = this.salidas.filter((s) => Math.hypot(s[0] - this.jugador.x, s[1] - this.jugador.z) > 28);
+    if (!lejos.length) return;
+    const e = lejos[Math.floor(this.rng() * lejos.length)];
+    n.reiniciar(lookVendedor(this.rng), e[0], e[1], this.rng() * 6.28);
+    n.ancho = true; n.empujaCarrito = true;
+    this.render.asignar(n, n.slot); this.render.commitColores();
+    n.parado(1);
   }
 
   /** Quien se queda parado sobre la calzada de una calle con tráfico (empujado, esperando) vuelve a la acera/plaza. */
@@ -400,6 +445,8 @@ export class NpcManager implements Mundo {
     J.vx = (jug.x - this.px) / Math.max(dt, 1e-3); J.vz = (jug.z - this.pz) / Math.max(dt, 1e-3);
     J.x = jug.x; J.z = jug.z; J.montado = jug.montado; J.velocidad = Math.hypot(J.vx, J.vz);
     this.px = jug.x; this.pz = jug.z;
+    this.horarioT -= dt;
+    if (this.horarioT <= 0) { this.horarioT = 2; this.ajustarHorario(); }
     this.coordinar(dt);
     this.despejarCalzada(dt);
     if (this.pendientes > 0) { this.reposT -= dt; if (this.reposT <= 0) this.reponer(); }

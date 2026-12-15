@@ -3,6 +3,7 @@ import { PLAZA } from '../config/plaza';
 import { TRAFICO } from '../config/trafico';
 import { crearRng, Rng } from '../npc/look';
 import { Carril, Punto, RedTrafico } from './Carril';
+import { AMBIENTE } from '../config/ambiente';
 import { Dinamico } from '../physics/CollisionWorld';
 import { Peatonal } from '../plaza/layout';
 import { Cruce } from './Cruces';
@@ -76,12 +77,25 @@ export class TrafficManager {
     return mejor;
   }
 
+  /** 0 = día, 1 = noche: de noche el tráfico baja a los límites de `AMBIENTE.vida.trafico`. */
+  noche = 0;
+
+  /** Límites de autos y motos según la hora (de día, los de `TRAFICO`). */
+  limites(): { autos: { min: number; max: number }; motos: { min: number; max: number } } {
+    const N = AMBIENTE.vida.trafico, k = this.noche, l = (a: number, b: number) => Math.round(a + (b - a) * k);
+    return {
+      autos: { min: l(TRAFICO.autos.min, N.autos.min), max: l(TRAFICO.autos.max, N.autos.max) },
+      motos: { min: l(TRAFICO.motos.min, N.motos.min), max: l(TRAFICO.motos.max, N.motos.max) },
+    };
+  }
+
   private sortearObjetivos(): void {
     const r = this.rng;
     const rango = (min: number, max: number) => min + Math.floor(r() * (max - min + 1));
     // un margen de 1 evita bajar del mínimo mientras un vehículo sale y el siguiente aún no entró
-    this.objetivo.auto = rango(TRAFICO.autos.min + 1, TRAFICO.autos.max - 1);
-    this.objetivo.moto = rango(TRAFICO.motos.min + 1, TRAFICO.motos.max);
+    const L = this.limites();
+    this.objetivo.auto = rango(L.autos.min + 1, L.autos.max - 1);
+    this.objetivo.moto = rango(L.motos.min + 1, L.motos.max);
     const R = TRAFICO.recalcularObjetivo;
     this.proxSorteo = this.t + R.min + r() * (R.max - R.min);
   }
@@ -355,7 +369,7 @@ export class TrafficManager {
     const calles = this.red.porCalle.map((cs, i) => `${this.red.calles[i].nombre.replace('Calle ', '')} (${this.red.calles[i].sentido}) ${cs.reduce((a, c) => a + this.porCarril.get(c)!.length, 0)}`).join(' · ');
     const ap = this.debug.apuntado(camera);
     return [
-      `tráfico: autos ${this.contar('auto')} (${TRAFICO.autos.min}–${TRAFICO.autos.max}) · motos ${this.contar('moto')} (${TRAFICO.motos.min}–${TRAFICO.motos.max}) · ${this.msFrame.toFixed(2)} ms/frame`,
+      `tráfico: autos ${this.contar('auto')} (${this.limites().autos.min}–${this.limites().autos.max}) · motos ${this.contar('moto')} (${this.limites().motos.min}–${this.limites().motos.max}) · ${this.msFrame.toFixed(2)} ms/frame`,
       `  calles: ${calles}`,
       `  estados: avanzando ${por.avanzando} · frenando ${por.frenando} · esperando ${por.esperando} · rodeando ${this.vehiculos.filter((v) => v.cambioA).length} (rodeos hechos ${this.rodeos})`,
       `  cruces peatonales: ${this.cruces.map((c) => `#${c.id}${c.ocupado ? ' OCUPADO' : ' libre'}${c.reservas ? ` (${c.reservas} cruzando)` : ''}`).join(' · ') || '—'}`,
