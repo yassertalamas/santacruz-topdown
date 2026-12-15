@@ -40,7 +40,7 @@ export class NpcRenderer {
     col(7, manga); col(8, manga); col(9, antebrazo); col(10, antebrazo); col(11, l.piel); col(12, l.piel);
     col(13, l.falda ? l.piel : l.corto ? l.piel : l.colorBajo); col(14, l.falda ? l.piel : l.corto ? l.piel : l.colorBajo);
     col(15, largoPierna); col(16, largoPierna);
-    col(17, l.colorZapato); col(18, l.colorZapato); col(19, '#f4f4f4'); col(20, l.colorChaleco ?? l.colorTop); col(21, l.colorBajo);
+    col(17, l.colorZapato); col(18, l.colorZapato); col(19, '#f4f4f4'); col(20, l.colorChaleco ?? l.colorTop); col(21, l.maletin ?? l.colorBajo);
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
     this.mesh.count = Math.max(this.mesh.count, (slot + 1) * PIEZAS);
   }
@@ -62,6 +62,9 @@ export class NpcRenderer {
     E.set(0, npc.yaw, 0); Q.setFromEuler(E);
     R.compose(V, Q, new THREE.Vector3(s, s, s));
 
+    // tronco hacia delante (lustrando): giro alrededor de la cadera
+    const RU = R.clone().multiply(T.makeTranslation(0, HIP_Y, 0)).multiply(M.makeRotationX(npc.inclina)).multiply(T.makeTranslation(0, -HIP_Y, 0));
+
     // ── marcha / postura ──
     const p = npc.fase, a = npc.amp * (1 - sit);
     const sw = [Math.sin(p) * 0.6 * a, Math.sin(p + Math.PI) * 0.6 * a];
@@ -72,10 +75,10 @@ export class NpcRenderer {
 
     // ── torso, cabeza y adornos ──
     const tw = 0.36 * b, td = 0.21 * b;
-    this.pieza(npc, 0, R, 0, HIP_Y + TORSO_H / 2, 0, tw, TORSO_H, td);
-    if (l.ropa === 'chaleco' || l.colorChaleco) this.pieza(npc, 20, R, 0, HIP_Y + TORSO_H * 0.55, 0.005, tw + 0.025, TORSO_H * 0.62, td + 0.025); else this.ocultar(npc, 20);
+    this.pieza(npc, 0, RU, 0, HIP_Y + TORSO_H / 2, 0, tw, TORSO_H, td);
+    if (l.ropa === 'chaleco' || l.colorChaleco) this.pieza(npc, 20, RU, 0, HIP_Y + TORSO_H * 0.55, 0.005, tw + 0.025, TORSO_H * 0.62, td + 0.025); else this.ocultar(npc, 20);
     const neck = HIP_Y + TORSO_H;
-    TMP.copy(R).multiply(T.makeTranslation(0, neck, 0)).multiply(M.makeRotationY(npc.cabeza));
+    TMP.copy(RU).multiply(T.makeTranslation(0, neck, 0)).multiply(M.makeRotationY(npc.cabeza)).multiply(M.makeRotationX(npc.cabezaX));
     const head = TMP.clone();
     this.pieza(npc, 1, head, 0, 0.125, 0, 0.2, 0.23, 0.2);
     if (l.pelo === 'calvo') this.ocultar(npc, 2);
@@ -84,7 +87,7 @@ export class NpcRenderer {
     else if (l.sombrero === 'gorra') { this.pieza(npc, 3, head, 0, 0.235, 0, 0.215, 0.07, 0.215); this.pieza(npc, 4, head, 0, 0.215, 0.14, 0.17, 0.02, 0.1); }
     else if (l.sombrero === 'sombrero') { this.pieza(npc, 3, head, 0, 0.255, 0, 0.2, 0.09, 0.2); this.pieza(npc, 4, head, 0, 0.215, 0, 0.42, 0.018, 0.42); }
     else { this.pieza(npc, 3, head, 0, 0.255, 0, 0.245, 0.1, 0.245); this.pieza(npc, 4, head, 0, 0.222, 0.13, 0.19, 0.018, 0.09); } // marinero / kepi: gorra de plato con visera corta
-    if (l.mochila) this.pieza(npc, 5, R, 0, HIP_Y + TORSO_H * 0.5, -td / 2 - 0.07, tw * 0.8, TORSO_H * 0.7, 0.13); else this.ocultar(npc, 5);
+    if (l.mochila) this.pieza(npc, 5, RU, 0, HIP_Y + TORSO_H * 0.5, -td / 2 - 0.07, tw * 0.8, TORSO_H * 0.7, 0.13); else this.ocultar(npc, 5);
     if (l.falda) this.pieza(npc, 6, R, 0, HIP_Y - 0.07, 0, tw * 1.12, 0.38, td * 1.5); else this.ocultar(npc, 6);
 
     // ── brazos ──
@@ -99,7 +102,10 @@ export class NpcRenderer {
         if (npc.gesticula) { up = 0.95 + 0.3 * gest; el = 1.15 + 0.35 * Math.sin(npc.gestoT * 7); }
         if (alzar > 0) { up = up + (0.95 - up) * alzar; el = el + (2.05 - el) * alzar; } // sorbo: la taza sube a la boca
       } else if (npc.gesticula) { up = 0.5 + 0.2 * Math.sin(npc.gestoT * 4 + 1); el = 1.0; }
-      const shoulder = TMP.clone().copy(R).multiply(T.makeTranslation(sgn * (tw / 2 + 0.05), sh, 0)).multiply(M.makeRotationX(-up));
+      if (npc.empujaCarrito && !npc.gesticula && !(lado === 1 && npc.taza)) { up = 1.1; el = 0.35; } // manos en el mango del carrito
+      if (npc.lustrando) { up = 1.05 + 0.3 * Math.sin(npc.gestoT * 13 + lado * Math.PI); el = 0.95; } // frota el zapato con el trapo
+      if (lado === 1 && npc.jugando > 0) { up = up * (1 - npc.jugando) + (0.9 + 0.1 * Math.sin(npc.gestoT * 3)) * npc.jugando; el = el * (1 - npc.jugando) + 0.8 * npc.jugando; } // mueve una pieza
+      const shoulder = TMP.clone().copy(RU).multiply(T.makeTranslation(sgn * (tw / 2 + 0.05), sh, 0)).multiply(M.makeRotationX(-up));
       this.pieza(npc, 7 + lado, shoulder, 0, -UPPER / 2, 0, 0.1 * b, UPPER, 0.11 * b);
       const elbow = shoulder.clone().multiply(T.makeTranslation(0, -UPPER, 0)).multiply(M.makeRotationX(-el));
       this.pieza(npc, 9 + lado, elbow, 0, -FORE / 2, 0, 0.085 * b, FORE, 0.095 * b);
@@ -120,8 +126,11 @@ export class NpcRenderer {
       this.pieza(npc, 17 + lado, ankle, 0, -0.01, 0.05, 0.11 * b, 0.07, 0.26);
     };
     pierna(0); pierna(1);
-    this.ocultar(npc, 21);
+    if (l.maletin) this.pieza(npc, 21, R, 0.42, 0.09 - dy / s, 0.15, 0.34, 0.18, 0.22); else this.ocultar(npc, 21); // maletín de lustrar junto a los pies
   }
+
+  /** Oculta todas las piezas de un NPC que salió de la plaza. */
+  quitar(npc: Npc): void { for (let k = 0; k < PIEZAS; k++) this.ocultar(npc, k); }
 
   terminar(): void { this.mesh.instanceMatrix.needsUpdate = true; }
   commitColores(): void { if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }

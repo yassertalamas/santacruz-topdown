@@ -36,9 +36,24 @@ export const PLAZA = {
     /** Si el jugador pasa rápido en patineta: velocidad mínima (m/s), radio de reacción, duración (s) y fuerza del paso atrás. */
     patineta: { velocidadMin: 3, radio: 5, duracion: 0.55, empuje: 3.2 },
     patrulla: { paradaMin: 2, paradaMax: 5 },
-    /** Probabilidades del comportamiento de paseante por defecto (Fase 3) y NPCs de prueba. */
-    paseante: { pasear: 0.5, sentarse: 0.3, gesticular: 0.2, sentadoMin: 18, sentadoMax: 45 },
-    prueba: 8,
+    /** Reparto de la plaza: gente (incluye a los que juegan ajedrez), vendedores con carrito, parejas de gendarmes y lustrabotas. */
+    gente: 26,
+    parejasDeGente: 5,
+    vendedores: 5,
+    gendarmesParejas: 2,
+    lustrabotas: 1,
+    /** Mesas de ajedrez que empiezan con sus 2 jugadores sentados. */
+    ajedrezIniciales: 3,
+    /** Comportamiento de la gente: pesos relativos de cada actividad y tiempos sentados (s). */
+    paseante: { pasear: 0.3, sentarse: 0.24, cafe: 0.14, ajedrez: 0.07, espectar: 0.06, lustrar: 0.04, gesticular: 0.08, sentadoMin: 18, sentadoMax: 45 },
+    /** Segundos que pasa una persona en la plaza antes de irse por un borde (y entra otra). */
+    vida: { min: 150, max: 420 },
+    /** Tras salir alguien, segundos hasta que entra otro. */
+    reposicion: { min: 3, max: 9 },
+    /** Vendedor: segundos parado vendiendo en cada parada, y distancia mínima entre paradas. */
+    venta: { paradaMin: 20, paradaMax: 45, saltoMin: 18, esperaCliente: 45 },
+    /** Distancia (m) entre los dos gendarmes al patrullar. */
+    gendarmeLateral: 1.0,
   },
 };
 

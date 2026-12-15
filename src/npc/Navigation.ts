@@ -18,7 +18,7 @@ export class Navigation {
   /** Celdas de camino de la plaza (para elegir destinos de paseo). */
   readonly celdasCamino: number[] = [];
 
-  constructor(map: MapData, world: CollisionWorld, surface: Surface) {
+  constructor(map: MapData, world: CollisionWorld, surface: Surface, radio = RADIO_NAV) {
     const pl = map.plaza, mg = 30;
     this.x0 = Math.max(0, pl.minX - mg); this.z0 = Math.max(0, pl.minY - mg);
     this.w = Math.ceil((Math.min(map.width, pl.maxX + mg) - this.x0) / CELL);
@@ -38,7 +38,7 @@ export class Navigation {
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
       const [x, z] = this.centro(i, j);
       let c: number;
-      if (world.collides(x, z, RADIO_NAV)) c = 0;
+      if (world.collides(x, z, radio)) c = 0;
       else if (surface.isRoad(x, z)) c = 7;
       else if (L.inPlaza(x, z)) { c = distCamino(x, z) < 1.8 ? 1 : 2.2; if (c === 1) this.celdasCamino.push(j * this.w + i); }
       else c = 1.3;
@@ -52,6 +52,12 @@ export class Navigation {
     return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i;
   }
   costeEn(x: number, z: number): number { const k = this.idx(x, z); return k < 0 ? 0 : this.cost[k]; }
+
+  /** Punto transitable más cercano a (x, z), o null. */
+  puntoTransitable(x: number, z: number): [number, number] | null {
+    const k = this.cercana(x, z);
+    return k < 0 ? null : this.centro(k % this.w, Math.floor(k / this.w));
+  }
 
   /** Punto de paseo al azar sobre un camino de la plaza. */
   puntoCamino(rng: () => number): [number, number] {

@@ -104,3 +104,9 @@ Todo tiene colisión (jugador y patineta), igual que los troncos. Cada mueble ex
 - `Navigation.ts`: rejilla de 0.8 m con A* y alisado de ruta; prefiere caminos y aceras, evita calzada y usa la misma colisión que el jugador (edificios, troncos, mobiliario).
 - `Npc.ts`: máquina de estados (`idle`, `caminar`, `sentarse`, `sentado`, `levantarse`, `comprar`, `conversar`, `patrullar`) con órdenes `irA`, `sentarse`, `comprar`, `conversar`, `patrullar`; se esquivan entre sí, se apartan del jugador y dan un paso atrás si pasa rápido en patineta.
 - `NpcManager.ts`: gestiona NPCs y reservas de asiento (un asiento, un NPC) y el comportamiento por defecto de paseante. Prueba headless: `npm run test:npc`.
+
+### Reparto de la plaza (Fase 4)
+- **Lustrabotas** sentado en su banquito; cuando alguien se sienta en el sillón, se inclina y lustra.
+- **Vendedores de café** (carrito de dos ruedas con termos y vasitos): recorren la plaza despacio y paran a vender; un cliente se acerca, el vendedor sirve y el cliente se va con el vasito en la mano a beberlo caminando o sentado.
+- **Gente** (26): sentados conversando o bebiendo, jugando ajedrez (con espectadores de pie), paseando solos o en pareja, comprando café, y entrando y saliendo por los bordes de la plaza para renovarse.
+- **Gendarmes**: dos parejas de uniforme gris plomo, cada una con su ruta (vuelta al pavimento central y perímetro), con paradas en las que miran alrededor. Se esperan entre sí.

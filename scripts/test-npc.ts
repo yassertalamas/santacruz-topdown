@@ -15,14 +15,15 @@ const fail = (m: string) => { failed = true; console.error('FALLO:', m); };
 const rng = crearRng(1);
 const seats: Seat[] = [{ id: 0, kind: 'banco', x: 10, z: 10, yaw: 0, y: 0.52, acceso: [10, 11], furniture: 0, ocupadoPor: null }];
 const mundo: Mundo = {
-  world: { move: (x: number, z: number, dx: number, dz: number) => ({ x: x + dx, z: z + dz }) } as never,
-  nav: { ruta: (_ax: number, _az: number, bx: number, bz: number) => [[bx, bz]] } as never,
+  world: { move: (x: number, z: number, dx: number, dz: number) => ({ x: x + dx, z: z + dz }), resolve: (x: number, z: number) => ({ x, z }) } as never,
+  navPara: () => ({ ruta: (_ax: number, _az: number, bx: number, bz: number) => [[bx, bz]] }) as never,
   rng,
   npcs: [],
   jugador: { x: 1000, z: 1000, vx: 0, vz: 0, montado: false, velocidad: 0 },
   reservar: (s, id) => { if (s.ocupadoPor !== null && s.ocupadoPor !== id) return false; s.ocupadoPor = id; return true; },
   liberar: (s, id) => { if (s.ocupadoPor === id) s.ocupadoPor = null; },
   pensar: (n) => n.parado(1),
+  retirar: (n) => { n.activo = false; },
 };
 const mk = (id: number, x: number, z: number) => { const n = new Npc(id, 'paseante', lookAleatorio(rng), x, z); (mundo.npcs as Npc[]).push(n); return n; };
 const paso = (n: number, dt = 0.05) => { for (let i = 0; i < n; i++) for (const p of mundo.npcs) p.update(dt, mundo); };
@@ -66,6 +67,18 @@ if (f.x - x0 > -0.3) fail('f no se apartó del jugador que camina cerca');
 const g = mk(8, 300, 300); g.parado(100);
 Object.assign(mundo.jugador, { x: 296, z: 300, vx: 8, vz: 0, montado: true, velocidad: 8 }); paso(12);
 if (Math.hypot(g.x - 300, g.z - 300) < 0.3) fail('g no dio un paso atrás al pasar la patineta');
+
+// pareja de gendarmes: patrullan los mismos puntos y no se separan
+const ga = mk(9, 400, 400), gb = mk(10, 401, 400); ga.velFija = gb.velFija = 1; ga.companero = gb; gb.companero = ga; gb.lider = false;
+const ptsG: [number, number][] = [[420, 400], [420, 420], [400, 420], [400, 400]];
+ga.patrullar(ptsG, mundo, [2, 2, 2, 2]); gb.patrullar(ptsG.map(([x, z]) => [x + 1, z] as [number, number]), mundo, [2, 2, 2, 2]);
+let maxSep = 0; for (let i = 0; i < 3000; i++) { paso(1); maxSep = Math.max(maxSep, Math.hypot(ga.x - gb.x, ga.z - gb.z)); }
+if (maxSep > 6) fail(`los gendarmes se separaron ${maxSep.toFixed(1)} m`);
+if (ga.patN < 4 || gb.patN < 4) fail('la pareja de gendarmes no avanzó en su ruta');
+
+// salir de la plaza: llega al borde y se retira
+const h = mk(11, 500, 500); h.parado(100); h.salirPor(510, 500, mundo); paso(300);
+if (h.activo) fail('h no salió de la plaza');
 
 console.log(failed ? 'RESULTADO: FALLO' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);

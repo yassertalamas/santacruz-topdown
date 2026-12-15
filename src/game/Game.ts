@@ -3,7 +3,6 @@ import { MapData } from '../map/MapData';
 import { StreetFinder } from '../map/StreetFinder';
 import { Seat } from '../plaza/layout';
 import { NpcManager } from '../npc/NpcManager';
-import { PLAZA } from '../config/plaza';
 import { CollisionWorld, solidsFromBuildings } from '../physics/CollisionWorld';
 import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
@@ -90,7 +89,7 @@ export class Game {
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
-    this.npcs.crearPrueba(PLAZA.npc.prueba);
+    this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText());
     this.minimap = new Minimap(map);
     new Credits();

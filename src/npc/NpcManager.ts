@@ -4,48 +4,140 @@ import { MapData } from '../map/MapData';
 import { Surface } from '../vehicles/Surface';
 import { PLAZA } from '../config/plaza';
 import { Seat, SeatKind } from '../plaza/layout';
-import { crearRng, lookAleatorio, Rng } from './look';
+import { crearRng, lookAleatorio, lookGendarme, lookLustrabotas, lookVendedor, NpcLook, Rng } from './look';
 import { JugadorInfo, Mundo, Npc, TipoNpc } from './Npc';
-import { Navigation } from './Navigation';
+import { Navigation, RADIO_NAV } from './Navigation';
 import { NpcRenderer } from './NpcRenderer';
-import { NpcLook } from './look';
+import { Carritos } from './Carritos';
+
+type Punto = [number, number];
 
 /**
- * Gestiona los NPCs de la plaza: crea, actualiza y dibuja a todos, reparte los asientos (una reserva por asiento)
- * y mantiene la navegación. Los comportamientos concretos se definen en `pensar` (por defecto: paseante).
+ * Gestiona los NPCs de la plaza: crea, actualiza y dibuja a todos, reparte los asientos (una reserva por asiento),
+ * mantiene la navegación y define quién hace qué: lustrabotas, vendedores de café con carrito, gente (sentada, ajedrez,
+ * paseando, comprando café, entrando y saliendo por los bordes) y gendarmes patrullando en pareja.
  */
 export class NpcManager implements Mundo {
   readonly npcs: Npc[] = [];
   readonly nav: Navigation;
+  /** Navegación con más holgura, para los vendedores que empujan un carrito. */
+  readonly navAncha: Navigation;
   readonly render: NpcRenderer;
+  readonly carritos: Carritos;
   readonly rng: Rng = crearRng(777);
   readonly jugador: JugadorInfo = { x: 0, z: 0, vx: 0, vz: 0, montado: false, velocidad: 0 };
+  /** Bordes de la plaza por donde entra y sale la gente. */
+  readonly salidas: Punto[] = [];
+  /** Rutas de patrulla de cada pareja de gendarmes (para depurar). */
+  readonly rutasGendarmes: Punto[][] = [];
   private px = 0; private pz = 0; private primero = true;
-  /** Comportamiento por tipo; si no hay, se usa el de paseante. */
-  readonly cerebros = new Map<TipoNpc, (n: Npc, m: NpcManager) => void>();
+  private pendientes = 0; private reposT = 0;
 
-  constructor(map: MapData, readonly world: CollisionWorld, surface: Surface, readonly seats: Seat[], scene: THREE.Scene, capacidad = 64) {
+  constructor(private readonly map: MapData, readonly world: CollisionWorld, surface: Surface, readonly seats: Seat[], scene: THREE.Scene, capacidad = 64) {
     this.nav = new Navigation(map, world, surface);
+    this.navAncha = new Navigation(map, world, surface, RADIO_NAV * 2.1);
     this.render = new NpcRenderer(capacidad);
-    scene.add(this.render.mesh);
+    this.carritos = new Carritos(8);
+    scene.add(this.render.mesh, this.carritos.mesh);
+    this.calcularSalidas();
   }
 
-  /** Crea un NPC en (x, z); devuelve null si no hay hueco. */
-  crear(tipo: TipoNpc, look: NpcLook, x: number, z: number, yaw = 0): Npc | null {
+  navPara(n: Npc): Navigation { return n.ancho ? this.navAncha : this.nav; }
+
+  private crear(tipo: TipoNpc, look: NpcLook, x: number, z: number, yaw = 0): Npc | null {
     if (this.npcs.length >= this.render.max) return null;
     const n = new Npc(this.npcs.length, tipo, look, x, z, yaw);
     this.npcs.push(n);
     this.render.asignar(n, this.npcs.length - 1);
-    this.render.commitColores();
     n.parado(0.3 + this.rng() * 2);
     return n;
   }
 
-  /** NPCs de prueba de la Fase 3: paseantes sobre los caminos de la plaza. */
-  crearPrueba(cantidad: number): void {
-    for (let i = 0; i < cantidad; i++) {
-      const [x, z] = this.nav.puntoCamino(this.rng);
-      this.crear('paseante', lookAleatorio(this.rng), x, z, this.rng() * 6.28);
+  // ── reparto inicial ──
+  poblar(): void {
+    const P = PLAZA.npc, usados: Punto[] = [];
+    const sitio = (nav: Navigation): Punto => {
+      for (let i = 0; i < 40; i++) {
+        const p = nav.puntoCamino(this.rng);
+        if (usados.every((u) => Math.hypot(u[0] - p[0], u[1] - p[1]) > 5)) { usados.push(p); return p; }
+      }
+      return nav.puntoCamino(this.rng);
+    };
+    // lustrabotas: sentado en el banquito del primer asiento de lustrar
+    for (let i = 0; i < P.lustrabotas; i++) {
+      const seat = this.seats.filter((s) => s.kind === 'lustrador')[i];
+      if (!seat) break;
+      const n = this.crear('lustrabotas', lookLustrabotas(this.rng), seat.x, seat.z, seat.yaw);
+      if (n) n.sentarInstantaneo(seat, this, Infinity);
+    }
+    // vendedores de café
+    for (let i = 0; i < P.vendedores; i++) {
+      const [x, z] = sitio(this.navAncha);
+      const n = this.crear('vendedor', lookVendedor(this.rng), x, z, this.rng() * 6.28);
+      if (n) { n.ancho = true; n.empujaCarrito = true; n.parado(1 + this.rng() * 4); }
+    }
+    // gendarmes en pareja, cada una con su ruta
+    this.crearGendarmes();
+    // gente: primero los jugadores de ajedrez, luego parejas y solos
+    let gente = 0;
+    const mesas = [...new Set(this.seats.filter((s) => s.kind === 'ajedrez').map((s) => s.furniture))];
+    for (const f of mesas.slice(0, P.ajedrezIniciales)) {
+      for (const seat of this.seats.filter((s) => s.kind === 'ajedrez' && s.furniture === f)) {
+        const n = this.crear('paseante', lookAleatorio(this.rng, { mujer: false, anciano: this.rng() < 0.5 }), seat.x, seat.z, seat.yaw);
+        if (n && n.sentarInstantaneo(seat, this, 60 + this.rng() * 160)) { n.vida = this.vidaAleatoria(); gente++; }
+      }
+    }
+    const resto = P.gente - gente;
+    for (let i = 0; i < resto; i++) {
+      const [x, z] = sitio(this.nav);
+      const n = this.crear('paseante', lookAleatorio(this.rng), x, z, this.rng() * 6.28);
+      if (!n) break;
+      n.vida = this.rng() * this.vidaAleatoria();
+      // las primeras 2·parejas personas libres se emparejan de dos en dos
+      if (i < P.parejasDeGente * 2 && i % 2 === 1) this.emparejar(this.npcs[this.npcs.length - 2], n);
+    }
+  }
+
+  private vidaAleatoria(): number { const v = PLAZA.npc.vida; return v.min + this.rng() * (v.max - v.min); }
+  private emparejar(a: Npc, b: Npc): void { a.companero = b; b.companero = a; a.lider = true; b.lider = false; if (!this.world.collides(a.x + 0.8, a.z, 0.3)) { b.x = a.x + 0.8; b.z = a.z; } }
+
+  private crearGendarmes(): void {
+    const P = PLAZA.npc, [mx, mz] = PLAZA.monumento, pl = this.map.plaza;
+    const snap = (x: number, z: number): Punto => this.nav.puntoTransitable(x, z) ?? [x, z];
+    const rutas: Punto[][] = [
+      // 1: vuelta alrededor del pavimento central
+      Array.from({ length: 8 }, (_, k) => snap(mx + Math.cos((k / 8) * Math.PI * 2) * 25, mz + Math.sin((k / 8) * Math.PI * 2) * 25)),
+      // 2: perímetro de la plaza (esquinas y puntos medios, algo adentro)
+      [[pl.minX + 6, pl.minY + 6], [(pl.minX + pl.maxX) / 2, pl.minY + 5], [pl.maxX - 6, pl.minY + 6], [pl.maxX - 5, (pl.minY + pl.maxY) / 2],
+        [pl.maxX - 6, pl.maxY - 6], [(pl.minX + pl.maxX) / 2, pl.maxY - 8], [pl.minX + 6, pl.maxY - 6], [pl.minX + 5, (pl.minY + pl.maxY) / 2]].map(([x, z]) => snap(x, z)),
+    ];
+    for (let r = 0; r < P.gendarmesParejas; r++) {
+      const ruta = rutas[r % rutas.length];
+      this.rutasGendarmes.push(ruta);
+      const inicio = (r * 3) % ruta.length;
+      const orden = ruta.map((_, k) => ruta[(k + inicio) % ruta.length]);
+      const paradas = orden.map(() => 2.5 + this.rng() * 3);
+      const lat = P.gendarmeLateral;
+      const lado = orden.map((p, k) => { const q = orden[(k + 1) % orden.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1; return snap(p[0] - (dz / l) * lat, p[1] + (dx / l) * lat); });
+      const a = this.crear('gendarme', lookGendarme(this.rng), orden[0][0], orden[0][1], 0);
+      const b = this.crear('gendarme', lookGendarme(this.rng), lado[0][0], lado[0][1], 0);
+      if (!a || !b) continue;
+      a.velFija = b.velFija = 1.0; a.companero = b; b.companero = a; b.lider = false;
+      a.patrullar(orden, this, paradas); b.patrullar(lado, this, paradas);
+    }
+  }
+
+  private calcularSalidas(): void {
+    const pts = this.map.plaza.pts;
+    const cand: Punto[] = [];
+    for (let i = 0; i < pts.length; i += 2) {
+      const j = (i + 2) % pts.length, ax = pts[i], az = pts[i + 1], bx = pts[j], bz = pts[j + 1], n = Math.max(1, Math.floor(Math.hypot(bx - ax, bz - az) / 14));
+      for (let k = 0; k < n; k++) cand.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+    }
+    for (const [x, z] of cand) {
+      const p = this.nav.puntoTransitable(x, z);
+      if (!p || this.nav.costeEn(p[0], p[1]) >= 5 || this.salidas.some((s) => Math.hypot(s[0] - p[0], s[1] - p[1]) < 14)) continue;
+      this.salidas.push(p);
     }
   }
 
@@ -62,30 +154,172 @@ export class NpcManager implements Mundo {
     return c.length ? c[Math.floor(this.rng() * Math.min(3, c.length))].s : null;
   }
 
-  // ── comportamiento por defecto ──
+  // ── comportamientos ──
   pensar(n: Npc): void {
-    const cerebro = this.cerebros.get(n.tipo);
-    if (cerebro) { cerebro(n, this); return; }
-    this.paseante(n);
+    switch (n.tipo) {
+      case 'lustrabotas': n.parado(5); break;
+      case 'vendedor': this.pensarVendedor(n); break;
+      case 'gendarme': if (n.patrulla) n.reanudarPatrulla(this); else n.parado(3); break;
+      default: if (!n.lider && n.companero?.activo) this.seguirLider(n); else this.pensarPaseante(n);
+    }
   }
 
-  paseante(n: Npc): void {
-    const P = PLAZA.npc.paseante, r = this.rng();
-    if (r < P.sentarse) {
-      const seat = this.asientoCercano('banco', n.x, n.z, 70);
-      if (seat && n.sentarse(seat, this, P.sentadoMin + this.rng() * (P.sentadoMax - P.sentadoMin))) {
-        // si hay alguien sentado al lado, conversan (gesticulan) un rato
-        const vecino = this.npcs.find((o) => o !== n && o.seat && o.seat.kind === 'banco' && o.seat.furniture === seat.furniture);
-        if (vecino) { n.socio = vecino; n.gesticula = this.rng() < 0.6; }
-        else if (this.rng() < 0.3) n.darTaza();
-        return;
+  private pensarVendedor(v: Npc): void {
+    const V = PLAZA.npc.venta;
+    if (v.cliente) { v.parado(2); return; }
+    v.vendiendo = false;
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = this.navAncha.puntoCamino(this.rng);
+      if (Math.hypot(x - v.x, z - v.z) < V.saltoMin) continue;
+      if (v.irA(x, z, this, () => { v.vendiendo = true; v.nota = 'vendiendo'; v.parado(V.paradaMin + this.rng() * (V.paradaMax - V.paradaMin)); })) { v.nota = 'recorriendo con el carrito'; return; }
+    }
+    v.parado(3);
+  }
+
+  private pensarPaseante(n: Npc): void {
+    const P = PLAZA.npc.paseante;
+    if (n.vida <= 0 && !n.irse && this.irseDeLaPlaza(n)) return;
+    const acciones: [number, () => boolean][] = [
+      [P.pasear, () => this.pasear(n)],
+      [P.sentarse * (n.taza ? 2.5 : 1), () => this.sentarEnBanco(n)],
+      [n.taza ? 0 : P.cafe, () => this.comprarCafe(n)],
+      [P.ajedrez, () => this.jugarAjedrez(n)],
+      [P.espectar, () => this.espectar(n)],
+      [P.lustrar, () => this.lustrarse(n)],
+      [P.gesticular, () => { n.gesticular(3 + this.rng() * 4); return true; }],
+    ];
+    // se elige una actividad según los pesos; si no se puede, se prueban las demás (de más a menos probable)
+    let r = this.rng() * acciones.reduce((t, a) => t + a[0], 0);
+    const elegida = acciones.find((a) => (r -= a[0]) <= 0) ?? acciones[0];
+    for (const [, f] of [elegida, ...acciones.filter((a) => a !== elegida).sort((a, b) => b[0] - a[0])]) if (f()) return;
+    n.gesticular(3);
+  }
+
+  private pasear(n: Npc): boolean {
+    const [x, z] = this.nav.puntoCamino(this.rng);
+    if (n.irA(x, z, this)) { n.nota = 'paseando'; return true; }
+    return false;
+  }
+
+  private sentarEnBanco(n: Npc): boolean {
+    const P = PLAZA.npc.paseante, seat = this.asientoCercano('banco', n.x, n.z, 70);
+    if (!seat || !n.sentarse(seat, this, P.sentadoMin + this.rng() * (P.sentadoMax - P.sentadoMin))) return false;
+    // si hay alguien más en el banco, conversan; si no, a veces bebe café
+    const vecino = this.npcs.find((o) => o !== n && o.activo && o.seat && o.seat.kind === 'banco' && o.seat.furniture === seat.furniture);
+    if (vecino) { n.socio = vecino; vecino.socio = n; }
+    return true;
+  }
+
+  private comprarCafe(n: Npc): boolean {
+    const v = this.npcs.filter((o) => o.tipo === 'vendedor' && o.vendiendo && !o.cliente).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z))[0];
+    if (!v) return false;
+    v.cliente = n; v.clienteT = 0;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw);
+    const ok = n.irA(v.x + fx * 2.0, v.z + fz * 2.0, this, () => n.comprar(v.x + fx * 0.95, v.z + fz * 0.95, 3.5));
+    if (!ok) { v.cliente = null; return false; }
+    n.nota = 'yendo a comprar café';
+    return true;
+  }
+
+  private jugarAjedrez(n: Npc): boolean {
+    const seat = this.asientoCercano('ajedrez', n.x, n.z, 90);
+    return !!seat && n.sentarse(seat, this, 60 + this.rng() * 90);
+  }
+
+  /** Se queda de pie junto a una mesa donde se juega, mirando el tablero. */
+  private espectar(n: Npc): boolean {
+    const mesas = [...new Set(this.seats.filter((s) => s.kind === 'ajedrez').map((s) => s.furniture))];
+    for (const f of mesas.sort(() => this.rng() - 0.5)) {
+      const ss = this.seats.filter((s) => s.kind === 'ajedrez' && s.furniture === f);
+      if (ss.length !== 2 || ss.some((s) => s.ocupadoPor === null || this.npcs[s.ocupadoPor]?.estado !== 'sentado')) continue;
+      const cx = (ss[0].x + ss[1].x) / 2, cz = (ss[0].z + ss[1].z) / 2, dx = ss[1].x - ss[0].x, dz = ss[1].z - ss[0].z, l = Math.hypot(dx, dz) || 1;
+      const lado = this.rng() < 0.5 ? -1 : 1, px = cx + (-dz / l) * 1.7 * lado, pz = cz + (dx / l) * 1.7 * lado;
+      if (n.irA(px, pz, this, () => n.mirar(cx, cz, 10 + this.rng() * 15))) { n.nota = 'viendo ajedrez'; return true; }
+    }
+    return false;
+  }
+
+  private lustrarse(n: Npc): boolean {
+    const lb = this.npcs.find((o) => o.tipo === 'lustrabotas' && o.seat?.kind === 'lustrador' && o.estado === 'sentado');
+    if (!lb || !lb.seat) return false;
+    const sillon = this.seats.find((s) => s.kind === 'lustrar' && s.furniture === lb.seat!.furniture && s.ocupadoPor === null);
+    return !!sillon && n.sentarse(sillon, this, 25 + this.rng() * 15);
+  }
+
+  /** El compañero (segundo de la pareja) hace lo mismo que su líder, a su lado. */
+  private seguirLider(n: Npc): void {
+    const L = n.companero!;
+    if (L.irse && !n.irse) {
+      const s = this.salidaCercana(L.x, L.z);
+      if (s && n.salirPor(s[0], s[1], this)) return;
+    }
+    if ((L.estado === 'sentado' || L.estado === 'sentarse') && L.seat && !n.seat) {
+      const otro = this.seats.find((s) => s.kind === L.seat!.kind && s.furniture === L.seat!.furniture && s.ocupadoPor === null);
+      if (otro && n.sentarse(otro, this, Math.max(10, L.timer) + this.rng() * 5)) { n.socio = L; L.socio = n; return; }
+    }
+    if (L.estado === 'caminar' && L.ruta.length) {
+      const f = L.ruta[L.ruta.length - 1], k = this.rng() < 0.5 ? -0.9 : 0.9;
+      if (n.irA(f[0] + k, f[1] + k * 0.5, this)) { n.nota = 'acompañando'; return; }
+    }
+    if (Math.hypot(L.x - n.x, L.z - n.z) > 3 && n.irA(L.x + 0.9, L.z, this)) return;
+    if (L.estado === 'idle' || L.estado === 'conversar') { n.conversar(L, 3 + this.rng() * 3); return; }
+    n.parado(1 + this.rng());
+  }
+
+  private salidaCercana(x: number, z: number): Punto | null {
+    return [...this.salidas].sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[Math.floor(this.rng() * Math.min(3, this.salidas.length))] ?? null;
+  }
+
+  private irseDeLaPlaza(n: Npc): boolean {
+    const s = this.salidaCercana(n.x, n.z);
+    if (!s) return false;
+    if (n.salirPor(s[0], s[1], this)) { n.nota = 'saliendo de la plaza'; return true; }
+    return false;
+  }
+
+  /** Un NPC llegó al borde y sale: deja de existir en la plaza (su objeto se reutiliza para quien entre). */
+  retirar(n: Npc): void {
+    if (n.seat) this.liberar(n.seat, n.id);
+    n.seat = null; n.activo = false; n.irse = false;
+    if (n.companero) { n.companero.companero = null; n.companero.lider = true; n.companero = null; }
+    this.render.quitar(n);
+    this.pendientes++;
+  }
+
+  private reponer(): void {
+    const V = PLAZA.npc.reposicion;
+    const libres = this.npcs.filter((n) => !n.activo && n.tipo === 'paseante');
+    if (!libres.length || !this.salidas.length) return;
+    const lejos = this.salidas.filter((s) => Math.hypot(s[0] - this.jugador.x, s[1] - this.jugador.z) > 28);
+    if (!lejos.length) return;
+    const nuevos: Npc[] = [];
+    const cuantos = this.pendientes >= 2 && this.rng() < 0.4 ? 2 : 1;
+    for (let i = 0; i < cuantos && i < libres.length; i++) {
+      const e = lejos[Math.floor(this.rng() * lejos.length)], n = libres[i];
+      n.reiniciar(lookAleatorio(this.rng), e[0], e[1], this.rng() * 6.28);
+      if (i === 1 && !this.world.collides(e[0] + 0.7, e[1], 0.3)) n.x = e[0] + 0.7;
+      this.render.asignar(n, n.slot); this.render.commitColores();
+      n.vida = this.vidaAleatoria(); n.parado(0.1 + this.rng());
+      nuevos.push(n); this.pendientes--;
+    }
+    if (nuevos.length === 2) this.emparejar(nuevos[0], nuevos[1]);
+    this.reposT = V.min + this.rng() * (V.max - V.min);
+  }
+
+  /** Vendedores atendiendo y lustrabotas trabajando: coordina a las dos partes cada frame. */
+  private coordinar(dt: number): void {
+    const V = PLAZA.npc.venta;
+    for (const v of this.npcs) {
+      if (!v.activo) continue;
+      if (v.tipo === 'vendedor' && v.cliente) {
+        const c = v.cliente;
+        v.clienteT += dt;
+        v.gesticula = c.estado === 'comprar'; // sirve el café mientras el cliente espera
+        if (c.taza || !c.activo || v.clienteT > V.esperaCliente) { v.cliente = null; v.gesticula = false; }
+      } else if (v.tipo === 'lustrabotas' && v.seat) {
+        v.lustrando = this.npcs.some((c) => c.activo && c.estado === 'sentado' && c.seat?.kind === 'lustrar' && c.seat.furniture === v.seat!.furniture);
       }
     }
-    if (r < P.sentarse + P.pasear) {
-      const [x, z] = this.nav.puntoCamino(this.rng);
-      if (n.irA(x, z, this)) { n.nota = 'paseando'; return; }
-    }
-    n.gesticular(3 + this.rng() * 4);
   }
 
   update(dt: number, jug: { x: number; z: number; montado: boolean }): void {
@@ -95,15 +329,19 @@ export class NpcManager implements Mundo {
     J.vx = (jug.x - this.px) / Math.max(dt, 1e-3); J.vz = (jug.z - this.pz) / Math.max(dt, 1e-3);
     J.x = jug.x; J.z = jug.z; J.montado = jug.montado; J.velocidad = Math.hypot(J.vx, J.vz);
     this.px = jug.x; this.pz = jug.z;
-    for (const n of this.npcs) { n.update(dt, this); this.render.escribir(n); }
+    this.coordinar(dt);
+    if (this.pendientes > 0) { this.reposT -= dt; if (this.reposT <= 0) this.reponer(); }
+    for (const n of this.npcs) { if (!n.activo) continue; n.update(dt, this); this.render.escribir(n); }
     this.render.terminar();
+    this.carritos.actualizar(this.npcs.filter((n) => n.tipo === 'vendedor'));
   }
 
-  /** Resumen para F1: NPCs por estado y tipo, y asientos libres/ocupados. */
+  /** Resumen para F1: NPCs por tipo y estado, y asientos libres/ocupados. */
   debugText(): string {
-    const porEstado: Record<string, number> = {};
-    for (const n of this.npcs) porEstado[n.estado] = (porEstado[n.estado] ?? 0) + 1;
+    const porTipo: Record<string, number> = {}, porEstado: Record<string, number> = {};
+    for (const n of this.npcs) { if (!n.activo) continue; porTipo[n.tipo] = (porTipo[n.tipo] ?? 0) + 1; porEstado[n.estado] = (porEstado[n.estado] ?? 0) + 1; }
     const ocu = this.seats.filter((s) => s.ocupadoPor !== null).length;
-    return `NPCs ${this.npcs.length}: ` + Object.entries(porEstado).map(([k, v]) => `${k} ${v}`).join(' · ') + `\nasientos ${ocu}/${this.seats.length} ocupados`;
+    return `NPCs ${this.npcs.filter((n) => n.activo).length}: ` + Object.entries(porTipo).map(([k, v]) => `${k} ${v}`).join(' · ') +
+      `\n  ` + Object.entries(porEstado).map(([k, v]) => `${k} ${v}`).join(' · ') + `\nasientos ${ocu}/${this.seats.length} ocupados · reponer ${this.pendientes}`;
   }
 }

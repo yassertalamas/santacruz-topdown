@@ -29,6 +29,8 @@ export interface NpcLook {
   colorSombrero: string;
   /** Color de la mochila, o null si no lleva. */
   mochila: string | null;
+  /** Color del maletín de lustrar que lleva a los pies, o null. */
+  maletin: string | null;
 }
 
 export type Rng = () => number;
@@ -68,5 +70,33 @@ export function lookAleatorio(rng: Rng, opciones: { anciano?: boolean; mujer?: b
     sombrero,
     colorSombrero: sombrero === 'sombrero' ? '#7a5a3a' : pick(rng, ['#b8353c', '#2f4a7a', '#1d1d20', '#e8e6df']),
     mochila: rng() < 0.18 ? pick(rng, PALETA.mochila) : null,
+    maletin: null,
+  };
+}
+
+/** Lustrabotas (fotos): camisa clara, chalequito verde, gorra oscura, pantalón oscuro, sandalias y maletín verde. */
+export function lookLustrabotas(rng: Rng): NpcLook {
+  return {
+    altura: 1.66, complexion: 1.08, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'corto', colorPelo: '#2c1f18',
+    ropa: 'chaleco', mangas: 'larga', falda: false, corto: false, colorTop: '#dfe6dc', colorBajo: '#2d2f36', colorZapato: '#5a3a28',
+    colorChaleco: '#2f8a5a', sombrero: 'gorra', colorSombrero: '#4a4f57', mochila: null, maletin: '#2f7a4a',
+  };
+}
+
+/** Vendedor de café (fotos): chaqueta crema, pantalón y zapatos negros, gorra de plato blanca tipo marinero. */
+export function lookVendedor(rng: Rng): NpcLook {
+  return {
+    altura: 1.62 + rng() * 0.12, complexion: 0.95 + rng() * 0.2, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'calvo', colorPelo: '#b9b9b6',
+    ropa: 'camisa', mangas: 'larga', falda: false, corto: false, colorTop: rng() < 0.5 ? '#f1e6c4' : '#f4e27a', colorBajo: '#1d1d20', colorZapato: '#1d1d20',
+    colorChaleco: null, sombrero: 'marinero', colorSombrero: '#f4f4f0', mochila: null, maletin: null,
+  };
+}
+
+/** Gendarme municipal: uniforme gris plomo, botas negras y kepi gris. */
+export function lookGendarme(rng: Rng): NpcLook {
+  return {
+    altura: 1.72 + rng() * 0.08, complexion: 1.05 + rng() * 0.1, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'corto', colorPelo: '#1b1511',
+    ropa: 'uniforme', mangas: 'larga', falda: false, corto: false, colorTop: '#6c737b', colorBajo: '#585e66', colorZapato: '#101012',
+    colorChaleco: null, sombrero: 'kepi', colorSombrero: '#6c737b', mochila: null, maletin: null,
   };
 }
