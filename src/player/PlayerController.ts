@@ -46,14 +46,22 @@ export class PlayerController {
     window.addEventListener('blur', () => this.keys.clear());
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== this.canvas) return;
-      this.camYaw -= e.movementX * 0.0025;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + e.movementY * 0.0025, 0.05, 1.3);
+      this.girarCamara(e.movementX, e.movementY);
     });
     canvas.addEventListener('wheel', (e) => {
-      this.camDist = THREE.MathUtils.clamp(this.camDist + Math.sign(e.deltaY) * 0.8, 3, 18);
+      this.acercar(Math.sign(e.deltaY) * 0.8);
       e.preventDefault();
     }, { passive: false });
   }
+
+  /** Gira la cámara según lo que se movió el ratón o el dedo (px). */
+  girarCamara(dx: number, dy: number): void {
+    this.camYaw -= dx * 0.0025;
+    this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0025, 0.05, 1.3);
+  }
+
+  /** Aleja (positivo) o acerca la cámara, en metros. */
+  acercar(d: number): void { this.camDist = THREE.MathUtils.clamp(this.camDist + d, 3, 18); }
 
   /** Dirección hacia la que mira la cámara (0 = norte). */
   get viewYaw(): number { return this.camYaw; }

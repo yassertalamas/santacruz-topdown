@@ -23,6 +23,8 @@ Juego ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dent
 
 Apareces en la Plaza 24 de Septiembre. El HUD muestra la calle más cercana.
 
+En el celular: joystick a la izquierda (estirarlo más allá del borde = correr), botón de acción a la derecha, arrastrar para girar la cámara y pellizcar para acercarla. `?tactil=1` los muestra en una computadora.
+
 ## Instalación y ejecución
 
 Requisitos: Node.js 20+ y npm.

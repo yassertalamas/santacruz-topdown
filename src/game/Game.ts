@@ -20,6 +20,7 @@ import { DebugOverlay } from './DebugOverlay';
 import { Credits } from './Credits';
 import { installDevShot } from './devShot';
 import { Minimap } from './Minimap';
+import { esTactil, TouchControls } from './TouchControls';
 import { Auto, circulosAuto, enPeatonal, RADIO_AUTO } from '../vehicles/Auto';
 import { getPeatonales } from '../plaza/layout';
 import { Skateboard } from '../vehicles/Skateboard';
@@ -54,6 +55,7 @@ export class Game {
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
+  private tactil: TouchControls | null = null;
   vehicles!: VehicleManager;
   interacciones!: Interacciones;
   encargos!: Encargos;
@@ -197,8 +199,14 @@ export class Game {
     const prompt = document.getElementById('prompt')!;
     const canvas = this.renderer.domElement;
     // el navegador bloquea el audio hasta un gesto: el primer clic lo arranca
-    prompt.addEventListener('click', () => { this.audio.iniciar(); canvas.requestPointerLock(); });
-    canvas.addEventListener('click', () => { this.audio.iniciar(); if (document.pointerLockElement !== canvas) canvas.requestPointerLock(); });
+    prompt.addEventListener('click', () => { this.audio.iniciar(); if (!this.tactil) canvas.requestPointerLock(); });
+    canvas.addEventListener('click', () => { this.audio.iniciar(); if (!this.tactil && document.pointerLockElement !== canvas) canvas.requestPointerLock(); });
+    if (esTactil()) {
+      // sin ratón que capturar: el primer toque cierra el cartel y arranca el audio
+      this.tactil = new TouchControls(canvas, this.player);
+      prompt.textContent = 'Tocá para empezar';
+      prompt.addEventListener('click', () => prompt.classList.add('hidden'));
+    }
     window.addEventListener('keydown', () => this.audio.iniciar());
     document.addEventListener('pointerlockchange', () => prompt.classList.toggle('hidden', document.pointerLockElement === canvas));
 
@@ -285,6 +293,10 @@ export class Game {
     this.interacciones.update(Math.min(dt, 0.05));
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
+    if (this.tactil) {
+      const v = this.vehicles;
+      this.tactil.accion(v.state === 'riding' ? 'Bajar' : v.state === 'foot' && v.nearby ? v.nearby.prompts.mount : this.interacciones.aviso);
+    }
     const bs = `Bs ${this.interacciones.dinero}`;
     if (this.dineroEl.textContent !== bs) this.dineroEl.textContent = bs;
     this.player.update(dt);
