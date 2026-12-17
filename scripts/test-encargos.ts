@@ -22,14 +22,15 @@ const cerca = sentado(2, MISIONES.distanciaMin - 5), lejos = sentado(3, MISIONES
 const e = new Encargos(() => [vendedor, cerca, lejos], rng);
 const correr = (s: number) => { for (let t = 0; t < s; t += 1 / 60) e.update(1 / 60); };
 
-ok(!e.aceptar() && !e.entregar(), 'acepta o entrega sin encargo');
+ok(!e.aceptar() && e.entregar() === 0, 'acepta o entrega sin encargo');
 correr(MISIONES.primero + 0.1);
 ok(e.estado === 'oferta' && e.vendedor === vendedor, `no hay oferta: ${e.estado}`);
 ok(e.objetivo?.entrega === false && e.texto(0, 0).startsWith('Un cafetero'), 'objetivo de la oferta');
 ok(e.aceptar() && e.cliente === lejos, 'el cliente debe ser el sentado lejano');
 ok(e.objetivo?.entrega === true && e.objetivo.x === lejos.x, 'objetivo de la entrega');
 ok(lejos.timer === Infinity, 'el cliente no espera en su asiento');
-ok(e.entregar() && lejos.taza && Number.isFinite(lejos.timer) && e.entregados === 1, 'entrega incompleta');
+ok(e.propina === MISIONES.propinaMax, 'propina completa al salir');
+ok(e.entregar() === MISIONES.pago + MISIONES.propinaMax && lejos.taza && Number.isFinite(lejos.timer) && e.entregados === 1, 'entrega incompleta');
 correr(MISIONES.pausa - 1);
 ok((e.estado as string) === 'espera', 'no respeta la pausa');
 
@@ -39,6 +40,12 @@ ok((e.estado as string) === 'oferta', 'no vuelve a ofrecer');
 vendedor.activo = false; correr(0.1);
 ok((e.estado as string) === 'espera', 'la oferta sigue sin vendedor');
 vendedor.activo = true; correr(2);
+e.aceptar(); correr(e.caliente / 2);
+ok(e.propina === 2 && e.texto(0, 0).includes('propina Bs 2'), `propina a medias: ${e.propina}`);
+correr(100);
+ok((e.estado as string) === 'llevando' && e.propina === 0 && e.texto(0, 0).includes('se enfrió'), 'al enfriarse se sigue pudiendo entregar, sin propina');
+ok(e.entregar() === MISIONES.pago, 'sin propina se paga lo fijo');
+lejos.taza = false; lejos.timer = 20; correr(MISIONES.pausa + 1);
 e.aceptar(); lejos.activo = false; correr(0.1);
 ok((e.estado as string) === 'espera', 'sigue llevando sin cliente');
 correr(MISIONES.pausa + 3);

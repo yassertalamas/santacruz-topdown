@@ -14,6 +14,9 @@ export class Encargos {
   cliente: Npc | null = null;
   entregados = 0;
   private t: number = C.primero;
+  /** Segundos que le quedan al café de estar caliente y cuántos tenía al salir. */
+  caliente = 0;
+  private calienteTotal = 1;
 
   constructor(private readonly npcs: () => readonly Npc[], private readonly rng: Rng = Math.random) {}
 
@@ -23,7 +26,7 @@ export class Encargos {
       if (this.t <= 0) this.ofrecer();
     } else if (this.estado === 'oferta') {
       if (!disponible(this.vendedor!) || this.candidatos(this.vendedor!).length === 0) this.reiniciar(1);
-    } else if (!this.cliente!.activo || this.cliente!.estado !== 'sentado') {
+    } else if ((this.caliente = Math.max(0, this.caliente - dt), !this.cliente!.activo || this.cliente!.estado !== 'sentado')) {
       this.reiniciar(C.pausa); // el cliente ya no está: se pierde el encargo
     }
   }
@@ -35,17 +38,23 @@ export class Encargos {
     if (c.length === 0) return false;
     this.cliente = c[Math.floor(this.rng() * c.length) % c.length];
     this.cliente.esperarPedido();
+    const d = Math.hypot(this.cliente.x - this.vendedor!.x, this.cliente.z - this.vendedor!.z);
+    this.caliente = this.calienteTotal = C.calor.margen + d / C.calor.velocidad;
     this.estado = 'llevando';
     return true;
   }
 
-  /** El jugador entrega el pedido al cliente. */
-  entregar(): boolean {
-    if (this.estado !== 'llevando') return false;
+  /** Propina que se cobraría entregando ahora. */
+  get propina(): number { return Math.ceil(C.propinaMax * (this.caliente / this.calienteTotal)); }
+
+  /** El jugador entrega el pedido al cliente. Devuelve lo cobrado en Bs (0 si no llevaba nada). */
+  entregar(): number {
+    if (this.estado !== 'llevando') return 0;
+    const cobro = C.pago + this.propina;
     this.cliente!.recibirPedido();
     this.entregados++;
     this.reiniciar(C.pausa);
-    return true;
+    return cobro;
   }
 
   private ofrecer(): void {
@@ -71,7 +80,7 @@ export class Encargos {
     const o = this.objetivo;
     if (!o) return '';
     const d = Math.round(Math.hypot(o.x - x, o.z - z));
-    return o.entrega ? `Llevá el café al cliente · ${d} m` : `Un cafetero tiene un encargo · ${d} m`;
+    return o.entrega ? `Llevá el café al cliente · ${d} m · ${this.caliente > 0 ? `propina Bs ${this.propina} (${Math.ceil(this.caliente)} s)` : 'se enfrió, sin propina'}` : `Un cafetero tiene un encargo · ${d} m`;
   }
 
   private reiniciar(espera: number): void {

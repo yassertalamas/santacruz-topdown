@@ -49,7 +49,7 @@ export class Interacciones {
     if (v.state !== 'foot') return;
     if (this.estado === 'sentado') { this.levantarse(); return; }
     if (this.estado !== 'libre' || v.nearby) return;
-    if (this.entrega) { this.encargos!.entregar(); this.entrega = false; this.player.model.setCup(this.sorbos > 0, 0); } else if (this.oferta) {
+    if (this.entrega) { this.dinero += this.encargos!.entregar(); this.entrega = false; this.player.model.setCup(this.sorbos > 0, 0); } else if (this.oferta) {
       if (this.encargos!.aceptar()) { this.oferta = false; this.vendedor!.atender(this.player.x, this.player.z, 1.5); this.player.model.setCup(true, 0); }
     } else if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.cercano) this.sentarse(this.cercano);
   }
