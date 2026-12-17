@@ -19,4 +19,5 @@ jobs:
       - run: npm run test:ambiente
       - run: npm run test:interacciones
       - run: npm run test:auto
+      - run: npm run test:encargos
       - run: npm run build

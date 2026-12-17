@@ -12,6 +12,7 @@
       #street { top: 10px; left: 10px; font-weight: bold; font-size: 16px; }
       #reloj { top: 36px; right: 10px; font-size: 15px; font-weight: bold; }
       #dinero { top: 66px; right: 10px; font-size: 15px; font-weight: bold; color: #ffe27a; }
+      #encargo { top: 64px; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: bold; white-space: nowrap; }
       #hint { top: 10px; right: 10px; font-size: 12px; color: #ddd; }
       #credits { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
       #credits.hidden { display: none; }
@@ -46,9 +47,10 @@
     <div id="game"></div>
     <div id="loading">Cargando Santa Cruz…</div>
     <div id="street" class="box">—</div>
-    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar · sentarte · café · Ratón (clic): cámara · Q/E: girar cámara · N: minimapa · M: silencio · T: +1 hora · C: créditos · F1: debug</div>
+    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar · sentarte · café · encargos · Ratón (clic): cámara · Q/E: girar cámara · N: minimapa · M: silencio · T: +1 hora · C: créditos · F1: debug</div>
     <div id="reloj" class="box">--:--</div>
     <div id="dinero" class="box"></div>
+    <div id="encargo" class="box hidden"></div>
     <div id="debug" class="box hidden"></div>
     <div id="minimap"><canvas id="minicanvas"></canvas></div>
     <div id="accion" class="hidden"></div>

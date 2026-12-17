@@ -83,6 +83,13 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Sentarse en los bancos, comprar café y manejar un auto propio.
 - [ ] Pendiente: formas de ganar dinero, guardar la partida, sonido del auto (cuando haya grabaciones).
 
+## Encargos (rama `feat/misiones`)
+- [x] Paso 1: un vendedor ofrece un encargo (E) y hay que llevar el café a alguien sentado en un banco.
+- [x] Paso 2: marcador sobre el destino, punto en el minimapa (amarillo = encargo, verde = entrega) y objetivo en el HUD.
+- [x] Paso 3: pago de Bs 3 y propina de hasta Bs 3 mientras el café siga caliente.
+- [x] Paso 4: el dinero y la hora quedan guardados en el navegador.
+- [ ] Pendiente: probar a mano, más tipos de encargo y en qué gastar el dinero.
+
 ## Continuar desde aquí (para una sesión nueva)
 
 **Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café y auto propio.

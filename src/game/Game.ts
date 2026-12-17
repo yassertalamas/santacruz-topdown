@@ -35,6 +35,9 @@ import { torresCatedral } from '../landmarks/Catedral';
 import { Surface } from '../vehicles/Surface';
 import { VehicleManager } from '../vehicles/VehicleManager';
 import { Interacciones } from '../interaccion/Interacciones';
+import { Encargos } from '../misiones/Encargos';
+import { Marcador } from '../misiones/Marcador';
+import { cargar, guardar } from './guardado';
 
 const SHADOWS = true;
 
@@ -53,6 +56,9 @@ export class Game {
   private minimap!: Minimap;
   vehicles!: VehicleManager;
   interacciones!: Interacciones;
+  encargos!: Encargos;
+  private readonly marcador = new Marcador();
+  private encargoEl = document.getElementById('encargo')!;
   private dineroEl = document.getElementById('dinero')!;
   private accionEl = document.getElementById('accion')!;
   surface!: Surface;
@@ -130,13 +136,22 @@ export class Game {
     // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
     this.surface = new Surface(map);
     const spawn = this.findBoardSpawn(map);
+    this.encargos = new Encargos(() => this.npcs.npcs);
+    this.scene.add(this.marcador.mesh);
     // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
     this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
-      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')));
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos);
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
     this.debug.addExtra(() => this.interacciones.debugText());
+    this.debug.addExtra(() => this.encargos.debugText());
+    const partida = cargar();
+    if (partida) { this.interacciones.dinero = partida.dinero; this.reloj.hora = partida.hora; }
+    const salvar = () => guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora });
+    setInterval(salvar, 5000);
+    window.addEventListener('pagehide', salvar);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
@@ -266,6 +281,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.world.setExtra([this.auto.solido()]);
+    this.encargos.update(Math.min(dt, 0.05));
     this.interacciones.update(Math.min(dt, 0.05));
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
@@ -303,7 +319,12 @@ export class Game {
       this.streetEl.textContent = this.street.nearest(x, z, 40) ?? '—';
     }
 
-    this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers());
+    const objetivo = this.encargos.objetivo;
+    this.marcador.update(dt, objetivo);
+    const texto = this.encargos.texto(x, z);
+    if (this.encargoEl.textContent !== texto) this.encargoEl.textContent = texto;
+    this.encargoEl.classList.toggle('hidden', !texto);
+    this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers(), objetivo);
     this.debug.update(dt, x, z, this.player.speed, this.renderer);
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(() => this.frame());

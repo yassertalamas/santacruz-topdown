@@ -1,4 +1,4 @@
-/** Interacciones del jugador (tecla E): bancos y café. Dinero en bolivianos (se reinicia al recargar). */
+/** Interacciones del jugador (tecla E): bancos y café. Dinero en bolivianos (se guarda en el navegador, ver `game/guardado.ts`). */
 export const INTERACCION = {
   banco: {
     /** Distancia máxima (m) al asiento o a su punto de acceso para ofrecer sentarse. */
