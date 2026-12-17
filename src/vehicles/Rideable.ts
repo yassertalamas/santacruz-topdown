@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CambaModel } from '../player/CambaModel';
 
 /** Entrada del conductor, ya normalizada. */
 export interface RideInput {
@@ -19,7 +20,7 @@ export interface CameraRig {
 
 export interface VehicleHud {
   speedKmh: number;
-  battery: number; // 0..100
+  battery?: number; // 0..100 (los vehículos sin batería no la muestran)
 }
 
 /**
@@ -32,6 +33,10 @@ export interface Rideable {
   readonly object: THREE.Object3D;
   /** Punto del vehículo donde se coloca el conductor (en el espacio local de `object`). */
   readonly seat: THREE.Object3D;
+  /** Giro del conductor respecto al vehículo (la patineta se monta de lado). */
+  readonly seatYaw: number;
+  /** Pone al conductor en su postura (cada frame mientras va montado). */
+  posarConductor(model: CambaModel): void;
   readonly x: number;
   readonly z: number;
   readonly heading: number;

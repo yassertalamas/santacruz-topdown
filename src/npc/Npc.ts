@@ -176,6 +176,13 @@ export class Npc {
     this.estado = 'comprar'; this.timer = segundos; this.mirarA = [tx, tz]; this.nota = 'comprando';
   }
 
+  /** Vendedor: se detiene, mira al jugador en (tx, tz) y le sirve el café. */
+  atender(tx: number, tz: number, segundos: number): void {
+    this.ruta = []; this.alLlegar = null; this.vendiendo = false;
+    this.mirar(tx, tz, segundos);
+    this.gesticula = true; this.nota = 'atendiendo al jugador';
+  }
+
   /** Parado mirando a (tx, tz) (espectador). */
   mirar(tx: number, tz: number, segundos: number): void { this.parado(segundos); this.mirarA = [tx, tz]; this.nota = 'mirando'; }
 

@@ -20,6 +20,8 @@ import { DebugOverlay } from './DebugOverlay';
 import { Credits } from './Credits';
 import { installDevShot } from './devShot';
 import { Minimap } from './Minimap';
+import { Auto, circulosAuto, enPeatonal, RADIO_AUTO } from '../vehicles/Auto';
+import { getPeatonales } from '../plaza/layout';
 import { Skateboard } from '../vehicles/Skateboard';
 import { Ciclo } from '../ambiente/Ciclo';
 import { Farolas, puntosFarolas } from '../ambiente/Farolas';
@@ -32,6 +34,7 @@ import { Reloj } from '../ambiente/Reloj';
 import { torresCatedral } from '../landmarks/Catedral';
 import { Surface } from '../vehicles/Surface';
 import { VehicleManager } from '../vehicles/VehicleManager';
+import { Interacciones } from '../interaccion/Interacciones';
 
 const SHADOWS = true;
 
@@ -44,10 +47,14 @@ export class Game {
   world!: CollisionWorld;
   /** Puntos de asiento de la plaza (para los NPCs). */
   seats: Seat[] = [];
+  auto!: Auto;
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
   vehicles!: VehicleManager;
+  interacciones!: Interacciones;
+  private dineroEl = document.getElementById('dinero')!;
+  private accionEl = document.getElementById('accion')!;
   surface!: Surface;
   npcs!: NpcManager;
   traffic!: TrafficManager;
@@ -123,8 +130,13 @@ export class Game {
     // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
     this.surface = new Surface(map);
     const spawn = this.findBoardSpawn(map);
+    // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
+    this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')));
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
+    this.debug.addExtra(() => this.interacciones.debugText());
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
@@ -137,12 +149,22 @@ export class Game {
       // jugador a pie o montado en la patineta (con hacia dónde va, para frenar antes si cruza), y patinetas aparcadas
       const j = out[n++], J = this.npcs.jugador;
       j.x = this.player.x; j.z = this.player.z; j.r = 0.45; j.vx = J.vx * 0.9; j.vz = J.vz * 0.9; j.margen = 0.7;
-      for (const b of this.vehicles.vehicles) if (b !== this.vehicles.active && n < out.length) { const o = out[n++]; o.x = b.x; o.z = b.z; o.r = 0.3; o.vx = 0; o.vz = 0; o.margen = 0.25; }
+      for (const b of this.vehicles.vehicles) {
+        if (b === this.vehicles.active && b !== this.auto) continue;
+        const puntos: [number, number][] = b === this.auto ? circulosAuto(b.x, b.z, b.heading) : [[b.x, b.z]];
+        for (const [x, z] of puntos) if (n < out.length) { const o = out[n++]; o.x = x; o.z = z; o.r = b === this.auto ? RADIO_AUTO : 0.3; o.vx = 0; o.vz = 0; o.margen = 0.25; }
+      }
       return n;
     };
     this.npcs.cruces = calles.cruces;
     this.npcs.trafico = this.traffic;
     this.traffic.poblar();
+    // el auto del jugador: en una calle sin tráfico, junto al bordillo, lo más cerca posible de donde empieza
+    const sitio = this.findCarSpawn(map);
+    this.auto = new Auto(this.world, this.surface, getPeatonales(), sitio.x, sitio.z, sitio.heading);
+    this.auto.gente = () => this.npcs.npcs.filter((p) => p.activo);
+    this.vehicles.añadir(this.auto);
+    this.world.setExtra([this.auto.solido()]);
     this.debug.addExtra(() => this.traffic.debugText(this.camera));
     for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     // noche: farolas de las calles (+ halos en las de la plaza) y ventanas encendidas
@@ -202,6 +224,28 @@ export class Game {
     return near;
   }
 
+  /** Calzada sin tráfico ni peatonal donde cabe el auto, a ser posible arrimado al bordillo. */
+  private findCarSpawn(map: MapData): { x: number; z: number; heading: number } {
+    const peatonales = getPeatonales(), patineta = this.vehicles.vehicles[0];
+    const libre = (x: number, z: number, heading: number) =>
+      this.surface.isRoad(x, z) && !enPeatonal(peatonales, x, z, 3) && !this.traffic.calzada(x, z) &&
+      Math.hypot(x - patineta.x, z - patineta.z) > 6 &&
+      circulosAuto(x, z, heading).every(([cx, cz]) => !this.world.collides(cx, cz, RADIO_AUTO + 0.1));
+    const [sx, sz] = [this.player.x, this.player.z];
+    let elegido: { x: number; z: number; heading: number } | null = null;
+    this.surface.nearestRoadPoint(sx, sz, 600, (x, z) => {
+      const p = this.surface.nearestRoadPoint(x, z, 0.5);
+      if (!p || !libre(x, z, p.heading)) return false;
+      elegido = { x, z, heading: p.heading };
+      return true;
+    });
+    if (!elegido) return { x: map.plazaCenter[0], z: map.plazaCenter[1], heading: 0 };
+    const c: { x: number; z: number; heading: number } = elegido;
+    const nx = Math.cos(c.heading), nz = -Math.sin(c.heading);
+    for (let d = 3; d > 0; d -= 0.25) if (libre(c.x + nx * d, c.z + nz * d, c.heading) && this.surface.isRoad(c.x + nx * (d + 1), c.z + nz * (d + 1))) return { x: c.x + nx * d, z: c.z + nz * d, heading: c.heading };
+    return c;
+  }
+
   private cicloText(): string {
     const e = this.ciclo.estado;
     return `hora ${this.reloj.texto} · fase ${e.fase} · noche ${e.noche.toFixed(2)} · luces ${e.luces.toFixed(2)} · sol ${(e.elevacion * 57.3).toFixed(0)}°\n` +
@@ -221,6 +265,12 @@ export class Game {
     this.last = now;
 
     this.vehicles.update(dt, this.debug.enabled);
+    this.world.setExtra([this.auto.solido()]);
+    this.interacciones.update(Math.min(dt, 0.05));
+    this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
+    if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
+    const bs = `Bs ${this.interacciones.dinero}`;
+    if (this.dineroEl.textContent !== bs) this.dineroEl.textContent = bs;
     this.player.update(dt);
     this.reloj.update(dt);
     const est = this.ciclo.update(this.reloj.hora);
@@ -243,7 +293,7 @@ export class Game {
     this.sun.position.set(x + this.ciclo.haciaLuz.x * 120, this.ciclo.haciaLuz.y * 120, z + this.ciclo.haciaLuz.z * 120);
 
     this.camera.getWorldDirection(this.dir);
-    this.audio.update(dt, { x, z, adelanteX: this.dir.x, adelanteZ: this.dir.z, enPie: this.vehicles.state === 'foot', enPatineta: this.vehicles.state === 'riding', velocidad: this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed });
+    this.audio.update(dt, { x, z, adelanteX: this.dir.x, adelanteZ: this.dir.z, enPie: this.vehicles.state === 'foot' && this.interacciones.estado === 'libre', enPatineta: this.vehicles.state === 'riding' && this.vehicles.active?.id === 'patineta', velocidad: this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed });
 
     this.relojT += dt;
     if (this.relojT > 0.25) { this.relojT = 0; this.relojEl.textContent = `${this.reloj.texto} · ${est.fase}`; }

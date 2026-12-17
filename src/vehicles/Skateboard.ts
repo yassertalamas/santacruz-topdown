@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PATINETA as C } from '../config/patineta';
 import { CollisionWorld } from '../physics/CollisionWorld';
+import { CambaModel } from '../player/CambaModel';
 import { CameraRig, RideInput, Rideable, VehicleHud } from './Rideable';
 import { createSkateboardModel, SkateboardParts } from './SkateboardModel';
 import { Surface } from './Surface';
@@ -14,6 +15,7 @@ export class Skateboard implements Rideable {
   readonly name = 'patineta';
   readonly object = new THREE.Group();
   readonly seat = new THREE.Object3D();
+  readonly seatYaw = -Math.PI / 2;
   readonly interactRadius = C.interactRadius;
   readonly prompts = { mount: 'Subir a la patineta', dismount: 'Bajar' };
 
@@ -50,6 +52,8 @@ export class Skateboard implements Rideable {
   mount(): void { this.ridden = true; this.speed = 0; this.lean = 0; }
   dismount(): void { this.ridden = false; }
   consumeCrash(): { vx: number; vz: number } | null { const c = this.pendingCrash; this.pendingCrash = null; return c; }
+
+  posarConductor(model: CambaModel): void { model.setRiding(true, this.lean, this.speed); }
 
   update(dtRaw: number, input: RideInput | null): void {
     const dt = Math.min(dtRaw, 0.05);

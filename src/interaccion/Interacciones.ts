@@ -1,0 +1,177 @@
+import { ID_JUGADOR, INTERACCION as C } from '../config/interaccion';
+import { CollisionWorld } from '../physics/CollisionWorld';
+import { PLAYER_RADIUS, PlayerController } from '../player/PlayerController';
+import { Seat } from '../plaza/layout';
+import { Npc } from '../npc/Npc';
+import { VehicleManager } from '../vehicles/VehicleManager';
+
+export type EstadoInteraccion = 'libre' | 'sentandose' | 'sentado' | 'levantandose' | 'comprando';
+
+const MOVER = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+/**
+ * Lo que el jugador hace a pie con la tecla E fuera de los vehículos: sentarse en un banco y comprar café a un carrito.
+ * Los vehículos tienen prioridad: si hay uno al alcance, E es para subir. `update` va después del de vehículos.
+ */
+export class Interacciones {
+  estado: EstadoInteraccion = 'libre';
+  /** Texto de la acción disponible con E (null = ninguna). */
+  aviso: string | null = null;
+  seat: Seat | null = null;
+  private cercano: Seat | null = null;
+  private vendedor: Npc | null = null;
+  dinero: number = C.cafe.dineroInicial;
+  /** Sorbos que quedan en el vaso (0 = sin café). */
+  sorbos = 0;
+  private sorboT = 0;
+  private t = 0;
+  private desde = { x: 0, z: 0, yaw: 0 };
+
+  constructor(
+    private readonly player: PlayerController,
+    private readonly vehiculos: () => VehicleManager,
+    private readonly world: CollisionWorld,
+    private readonly seats: Seat[],
+    /** Vendedores de café disponibles (vacío fuera de horario). */
+    private readonly vendedores: () => readonly Npc[],
+  ) {}
+
+  /** El jugador pulsó E. */
+  usar(): void {
+    const v = this.vehiculos();
+    if (v.state !== 'foot') return;
+    if (this.estado === 'sentado') { this.levantarse(); return; }
+    if (this.estado !== 'libre' || v.nearby) return;
+    if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.cercano) this.sentarse(this.cercano);
+  }
+
+  private comprar(n: Npc): void {
+    const p = this.player;
+    this.vendedor = n; this.estado = 'comprando'; this.t = 0;
+    // el carrito va delante del vendedor: si el jugador está pegado, se aparta para no quedar dentro
+    const dx = p.x - n.x, dz = p.z - n.z, d = Math.hypot(dx, dz) || 1;
+    if (d < 1.8) {
+      const x = n.x + (dx / d) * 1.8, z = n.z + (dz / d) * 1.8;
+      if (!this.world.collides(x, z, PLAYER_RADIUS)) { p.x = x; p.z = z; }
+    }
+    n.atender(p.x, p.z, C.cafe.atencion);
+    p.externalControl = true;
+    this.vehiculos().enabled = false;
+  }
+
+  private atender(dt: number): void {
+    const p = this.player, n = this.vendedor!;
+    this.t += dt;
+    p.heading = Math.atan2(n.x - p.x, n.z - p.z);
+    this.colocar(p.x, p.z, p.heading);
+    if (!n.activo || this.t >= C.cafe.atencion) {
+      if (n.activo) { this.dinero -= C.cafe.precio; this.sorbos = C.cafe.sorbos; this.sorboT = 0; }
+      this.liberar();
+    }
+  }
+
+  /** El camba bebe cada pocos segundos hasta terminar el vaso. */
+  private beber(dt: number): void {
+    if (this.sorbos <= 0) return;
+    this.sorboT += dt;
+    const f = (this.sorboT - C.cafe.entreSorbos) / C.cafe.duracionSorbo;
+    if (f >= 1) { this.sorbos--; this.sorboT = 0; }
+    this.player.model.setCup(this.sorbos > 0, f > 0 && f < 1 ? Math.sin(f * Math.PI) : 0);
+  }
+
+  private sentarse(s: Seat): void {
+    if (s.ocupadoPor !== null) return;
+    s.ocupadoPor = ID_JUGADOR;
+    this.seat = s; this.estado = 'sentandose'; this.t = 0;
+    this.desde = { x: this.player.x, z: this.player.z, yaw: this.player.heading };
+    this.player.externalControl = true;
+    this.vehiculos().enabled = false;
+    this.player.model.setSitting(true, s.y);
+  }
+
+  private levantarse(): void {
+    this.estado = 'levantandose'; this.t = 0;
+    this.player.model.setSitting(false);
+  }
+
+  update(dt: number): void {
+    const v = this.vehiculos(), p = this.player;
+    this.aviso = null;
+    this.beber(dt);
+    if (this.estado === 'libre') {
+      const libre = v.state === 'foot' && !v.nearby;
+      this.vendedor = libre && this.sorbos === 0 ? this.vendedorCercano() : null;
+      this.cercano = libre && !this.vendedor ? this.asientoLibre() : null;
+      if (this.vendedor) this.aviso = this.dinero >= C.cafe.precio ? `Comprar café (Bs ${C.cafe.precio})` : `No te alcanza para el café (Bs ${C.cafe.precio})`;
+      else if (this.cercano) this.aviso = 'Sentarte';
+      if (this.aviso) p.eReserved = true;
+      return;
+    }
+    p.eReserved = true;
+    if (this.estado === 'comprando') { this.atender(dt); p.speed = 0; p.model.update(dt, 0, false); return; }
+    const s = this.seat!;
+    this.t = Math.min(1, this.t + dt / C.banco.transicion);
+    const k = this.t * this.t * (3 - 2 * this.t);
+    if (this.estado === 'sentandose') {
+      this.colocar(this.desde.x + (s.x - this.desde.x) * k, this.desde.z + (s.z - this.desde.z) * k, this.desde.yaw + wrap(s.yaw - this.desde.yaw) * k);
+      if (this.t >= 1) this.estado = 'sentado';
+    } else if (this.estado === 'sentado') {
+      this.colocar(s.x, s.z, s.yaw);
+      this.aviso = 'Levantarte';
+      if (MOVER.some((c) => p.keys.has(c))) this.levantarse();
+    } else {
+      const [ax, az] = this.salida(s);
+      this.colocar(s.x + (ax - s.x) * k, s.z + (az - s.z) * k, s.yaw);
+      if (this.t >= 1) this.liberar();
+    }
+    p.speed = 0;
+    p.model.update(dt, 0, false);
+  }
+
+  private liberar(): void {
+    if (this.seat?.ocupadoPor === ID_JUGADOR) this.seat.ocupadoPor = null;
+    this.seat = null; this.estado = 'libre';
+    this.player.externalControl = false;
+    this.vehiculos().enabled = true;
+  }
+
+  private colocar(x: number, z: number, yaw: number): void {
+    const p = this.player;
+    p.x = x; p.z = z; p.heading = yaw;
+    p.model.root.position.set(x, 0, z);
+    p.model.root.rotation.set(0, yaw, 0);
+  }
+
+  private salida(s: Seat): [number, number] {
+    const r = this.world.resolve(s.acceso[0], s.acceso[1], PLAYER_RADIUS);
+    return r ? [r.x, r.z] : s.acceso;
+  }
+
+  private vendedorCercano(): Npc | null {
+    const { x, z } = this.player;
+    let mejor: Npc | null = null, md: number = C.cafe.alcance;
+    for (const n of this.vendedores()) {
+      if (!n.activo || n.irse || n.cliente || n.estado === 'cruzar' || n.estado === 'esperarCruce') continue;
+      const d = Math.hypot(n.x - x, n.z - z);
+      if (d < md) { md = d; mejor = n; }
+    }
+    return mejor;
+  }
+
+  private asientoLibre(): Seat | null {
+    const { x, z } = this.player;
+    let mejor: Seat | null = null, md: number = C.banco.alcance;
+    for (const s of this.seats) {
+      if (s.kind !== 'banco' || s.ocupadoPor !== null) continue;
+      const d = Math.min(Math.hypot(s.x - x, s.z - z), Math.hypot(s.acceso[0] - x, s.acceso[1] - z));
+      if (d < md) { md = d; mejor = s; }
+    }
+    return mejor;
+  }
+
+  debugText(): string {
+    return `Bs ${this.dinero} · café: ${this.sorbos} sorbos · interacción: ${this.estado}${this.seat ? ` (asiento #${this.seat.id})` : ''}${this.aviso ? ` · E: ${this.aviso}` : ''}`;
+  }
+}
+
+function wrap(a: number): number { return Math.atan2(Math.sin(a), Math.cos(a)); }

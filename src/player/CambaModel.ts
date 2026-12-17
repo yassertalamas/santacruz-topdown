@@ -24,6 +24,16 @@ export class CambaModel {
   private readonly armL = new THREE.Group();
   private readonly armR = new THREE.Group();
   private readonly hat = new THREE.Group();
+  private readonly kneeL = new THREE.Group();
+  private readonly kneeR = new THREE.Group();
+  private readonly elbowL = new THREE.Group();
+  private readonly elbowR = new THREE.Group();
+  /** Vasito de café en la mano derecha. */
+  private readonly cup = new THREE.Group();
+  private sitPose = 0; // 0 = de pie, 1 = sentado
+  private seatY = 0.45;
+  private sip = 0; // 0 = vaso abajo, 1 = en la boca
+  private sitTarget = 0;
   private ridePose = 0; // 0 = a pie, 1 = montado
   private rideTarget = 0;
   private rideLean = 0;
@@ -42,13 +52,16 @@ export class CambaModel {
     const cyl = (rt: number, rb: number, h: number) => new THREE.CylinderGeometry(rt, rb, h, 8);
     const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
-    // Piernas (pivote en la cadera): pantalón blanco + pie moreno + abarca marrón.
-    for (const [leg, side] of [[this.legL, -1], [this.legR, 1]] as const) {
+    // Piernas (pivote en la cadera y en la rodilla): pantalón blanco + pie moreno + abarca marrón.
+    for (const [leg, knee, side] of [[this.legL, this.kneeL, -1], [this.legR, this.kneeR, 1]] as const) {
       leg.position.set(side * 0.1, 0.9, 0);
-      add(leg, cyl(0.075, 0.065, 0.78), C.white, 0, -0.39, 0);
-      add(leg, box(0.11, 0.06, 0.22), C.skin, 0, -0.83, 0.04);
-      add(leg, box(0.14, 0.04, 0.3), C.sandal, 0, -0.88, 0.05); // suela
-      add(leg, box(0.12, 0.02, 0.06), C.sandal, 0, -0.795, 0.06); // tira
+      add(leg, cyl(0.075, 0.07, 0.42), C.white, 0, -0.21, 0);
+      knee.position.set(0, -0.42, 0);
+      add(knee, cyl(0.07, 0.065, 0.36), C.white, 0, -0.18, 0);
+      add(knee, box(0.11, 0.06, 0.22), C.skin, 0, -0.41, 0.04);
+      add(knee, box(0.14, 0.04, 0.3), C.sandal, 0, -0.46, 0.05); // suela
+      add(knee, box(0.12, 0.02, 0.06), C.sandal, 0, -0.375, 0.06); // tira
+      leg.add(knee);
       this.body.add(leg);
     }
 
@@ -56,14 +69,21 @@ export class CambaModel {
     add(this.body, box(0.38, 0.5, 0.2), C.white, 0, 1.15, 0);
     add(this.body, box(0.4, 0.1, 0.22), C.sash, 0, 0.95, 0);
 
-    // Brazos (pivote en el hombro): manga corta + antebrazo moreno + mano.
-    for (const [arm, side] of [[this.armL, -1], [this.armR, 1]] as const) {
+    // Brazos (pivote en el hombro y en el codo): manga corta + antebrazo moreno + mano.
+    for (const [arm, elbow, side] of [[this.armL, this.elbowL, -1], [this.armR, this.elbowR, 1]] as const) {
       arm.position.set(side * 0.25, 1.35, 0);
       add(arm, cyl(0.065, 0.06, 0.2), C.white, 0, -0.1, 0);
-      add(arm, cyl(0.05, 0.045, 0.25), C.skin, 0, -0.325, 0);
-      add(arm, new THREE.SphereGeometry(0.055, 6, 5), C.skin, 0, -0.47, 0);
+      elbow.position.set(0, -0.2, 0);
+      add(elbow, cyl(0.05, 0.045, 0.25), C.skin, 0, -0.125, 0);
+      add(elbow, new THREE.SphereGeometry(0.055, 6, 5), C.skin, 0, -0.27, 0);
+      arm.add(elbow);
       this.body.add(arm);
     }
+    add(this.cup, cyl(0.038, 0.03, 0.09), C.white, 0, 0, 0);
+    add(this.cup, cyl(0.04, 0.038, 0.025), C.hatBand, 0, 0.005, 0); // banda del vasito
+    this.cup.position.set(0, -0.3, 0.05);
+    this.cup.visible = false;
+    this.elbowR.add(this.cup);
 
     // Cuello y cabeza.
     add(this.body, cyl(0.05, 0.05, 0.08), C.skin, 0, 1.44, 0);
@@ -91,11 +111,23 @@ export class CambaModel {
     this.rideLean = lean; this.rideSpeed = speed;
   }
 
+  /** Sentado (piernas a 90°) sobre un asiento a `seatY` metros del suelo. */
+  setSitting(on: boolean, seatY = this.seatY, piernas = true): void {
+    this.sitTarget = on ? 1 : 0; this.seatY = seatY;
+    this.legL.visible = this.legR.visible = piernas || !on; // dentro de un auto quedan tapadas por la carrocería
+  }
+
+  /** Vaso en la mano; `sip` 0..1 lo lleva a la boca. */
+  setCup(visible: boolean, sip = 0): void { this.cup.visible = visible; this.sip = sip; }
+
   get riding(): boolean { return this.rideTarget === 1; }
 
   /** @param speed0to1 0 = quieto, 1 = velocidad máxima. @param running correr = ciclo más rápido y más amplio. */
   update(dt: number, speed0to1: number, running: boolean): void {
     this.ridePose += (this.rideTarget - this.ridePose) * Math.min(1, dt * 12);
+    this.sitPose += (this.sitTarget - this.sitPose) * Math.min(1, dt * 9);
+    this.kneeL.rotation.x = this.kneeR.rotation.x = this.elbowL.rotation.x = this.elbowR.rotation.x = 0;
+    if (this.sitPose > 0.01) { this.updateSit(); return; }
     if (this.ridePose > 0.01) { this.updateRide(dt); return; }
     const target = Math.min(1, speed0to1);
     this.amount += (target - this.amount) * Math.min(1, dt * 14);
@@ -112,6 +144,27 @@ export class CambaModel {
     this.hat.rotation.set(0, 0, 0);
     this.armL.rotation.z = this.armR.rotation.z = 0;
     this.legL.rotation.z = this.legR.rotation.z = 0;
+    if (this.cup.visible) this.holdCup();
+  }
+
+  /** El brazo derecho sostiene el vaso a la altura del pecho y lo sube a la boca al sorber. */
+  private holdCup(): void {
+    this.armR.rotation.set(-0.25 - 0.55 * this.sip, 0, 0);
+    this.elbowR.rotation.x = -1.3 - 0.95 * this.sip;
+  }
+
+  private updateSit(): void {
+    const k = this.sitPose;
+    this.body.position.y = (this.seatY + 0.08 - 0.9) * k;
+    this.body.rotation.set(0, 0, 0);
+    this.hat.rotation.set(0, 0, 0);
+    this.legL.rotation.set((-Math.PI / 2) * k, 0, 0);
+    this.legR.rotation.set((-Math.PI / 2) * k, 0, 0);
+    this.kneeL.rotation.x = this.kneeR.rotation.x = (Math.PI / 2) * k;
+    this.armL.rotation.set(-0.35 * k, 0, 0);
+    this.armR.rotation.set(-0.35 * k, 0, 0);
+    this.elbowL.rotation.x = this.elbowR.rotation.x = -0.9 * k;
+    if (this.cup.visible) this.holdCup();
   }
 
   private updateRide(dt: number): void {

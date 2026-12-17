@@ -18,6 +18,8 @@ export class VehicleManager {
   state: State = 'foot';
   active: Rideable | null = null;
   nearby: Rideable | null = null;
+  /** false mientras otra interacción (sentado, comprando) tiene al camba: no se puede subir a nada. */
+  enabled = true;
   private readonly hud = new VehicleHudView();
   private readonly zone: THREE.LineLoop;
   private brakeT = 0;
@@ -48,6 +50,9 @@ export class VehicleManager {
     });
   }
 
+  /** Añade un vehículo creado después del gestor. */
+  añadir(v: Rideable): void { this.vehicles.push(v); this.scene.add(v.object); }
+
   private down(...codes: string[]): number { return codes.some((c) => this.player.keys.has(c)) ? 1 : 0; }
 
   update(dt: number, debugOn = false): void {
@@ -70,7 +75,7 @@ export class VehicleManager {
   // ── a pie: ¿hay un vehículo al alcance? ──
   private updateFoot(): void {
     let best: Rideable | null = null, bd = Infinity;
-    for (const v of this.vehicles) {
+    for (const v of this.enabled ? this.vehicles : []) {
       const d = Math.hypot(this.player.x - v.x, this.player.z - v.z);
       if (v.canMount(this.player.x, this.player.z) && d < bd) { best = v; bd = d; }
     }
@@ -94,7 +99,7 @@ export class VehicleManager {
     v.mount();
     const root = this.player.model.root;
     v.seat.attach(root); // conserva la posición del mundo; luego se desliza al asiento
-    this.beginBlend(new THREE.Vector3(0, 0, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0)), false);
+    this.beginBlend(new THREE.Vector3(0, 0, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, v.seatYaw, 0)), false);
     this.player.externalControl = true;
     this.player.eReserved = true;
     this.hud.setLabels(v.prompts.mount, v.prompts.dismount);
@@ -104,7 +109,7 @@ export class VehicleManager {
     const v = this.active!;
     v.update(dt, input);
     this.followVehicle(v);
-    this.player.model.setRiding(true, v.pose.lean, v.pose.speed);
+    v.posarConductor(this.player.model);
     this.player.model.update(dt, 0, false);
     this.player.speed = Math.abs(v.speed);
     Object.assign(this.player.rig, v.cameraRig(), { response: C.camera.response });
@@ -138,6 +143,7 @@ export class VehicleManager {
     const root = this.player.model.root;
     this.scene.attach(root); // conserva la pose del mundo y desliza a la acera/lado libre
     this.player.model.setRiding(false);
+    this.player.model.setSitting(false);
     this.player.x = spot[0]; this.player.z = spot[1]; this.player.heading = v.heading;
     this.beginBlend(new THREE.Vector3(spot[0], 0, spot[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, v.heading, 0)), true, () => {
       this.player.externalControl = false;
@@ -157,6 +163,7 @@ export class VehicleManager {
     const root = this.player.model.root;
     this.scene.attach(root);
     this.player.model.setRiding(false);
+    this.player.model.setSitting(false);
     this.blendTo = null; this.blendT = 1;
     let x = v.x + dx * 0.7, z = v.z + dz * 0.7;
     if (this.world.collides(x, z, PLAYER_RADIUS)) { const r = this.world.resolve(x, z, PLAYER_RADIUS) ?? this.world.resolve(v.x, v.z, PLAYER_RADIUS); x = r?.x ?? v.x; z = r?.z ?? v.z; }
