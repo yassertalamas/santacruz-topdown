@@ -140,7 +140,7 @@ export class Game {
     this.scene.add(this.marcador.mesh);
     // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
     this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
-      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos);
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos, lm.puestos);
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());

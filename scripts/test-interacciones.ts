@@ -90,5 +90,20 @@ it.update(1 / 60); it.usar();
 if (!it.aviso?.startsWith('No te alcanza') || (it.estado as string) !== 'libre' || it.dinero !== 0) fail('sin dinero debe avisar y no vender');
 console.log(`café: ${compras} compras con Bs 20`);
 
+// puestos de salteñas y jugos: el sitio del cliente está libre, se cobra y queda en la mano
+const q = new Interacciones(player as unknown as PlayerController, () => veh as unknown as VehicleManager, world, [], () => [], null, lm.puestos);
+if (lm.puestos.length !== 2) fail(`puestos: ${lm.puestos.length}`);
+for (const puesto of lm.puestos) {
+  player.x = puesto.x; player.z = puesto.z; q.sorbos = 0; q.dinero = 20;
+  if (world.collides(player.x, player.z, PLAYER_RADIUS)) fail(`no se puede llegar al puesto de ${puesto.info.tipo}`);
+  q.update(1 / 60);
+  if (!q.aviso?.startsWith(puesto.info.comprar)) fail(`sin aviso en ${puesto.info.tipo}: ${q.aviso}`);
+  q.usar();
+  if (q.dinero !== 20 - puesto.info.precio || q.sorbos !== puesto.info.bocados || q.comida !== puesto.info.tipo) fail(`compra de ${puesto.info.tipo}`);
+  q.sorbos = 0; q.dinero = 1; q.update(1 / 60); q.usar();
+  if (!q.aviso?.startsWith('No te alcanza') || q.dinero !== 1) fail('vende sin dinero');
+  console.log(`puesto de ${puesto.info.tipo}: (${puesto.x.toFixed(1)}, ${puesto.z.toFixed(1)})`);
+}
+
 console.log(failed ? 'RESULTADO: FALLA' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);

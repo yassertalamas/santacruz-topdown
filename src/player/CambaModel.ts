@@ -32,6 +32,8 @@ export class CambaModel {
   private readonly cup = new THREE.Group();
   private sitPose = 0; // 0 = de pie, 1 = sentado
   private seatY = 0.45;
+  private readonly vaso = new THREE.Group();
+  private readonly salteña = new THREE.Group();
   private sip = 0; // 0 = vaso abajo, 1 = en la boca
   private sitTarget = 0;
   private ridePose = 0; // 0 = a pie, 1 = montado
@@ -79,8 +81,11 @@ export class CambaModel {
       arm.add(elbow);
       this.body.add(arm);
     }
-    add(this.cup, cyl(0.038, 0.03, 0.09), C.white, 0, 0, 0);
-    add(this.cup, cyl(0.04, 0.038, 0.025), C.hatBand, 0, 0.005, 0); // banda del vasito
+    add(this.vaso, cyl(0.038, 0.03, 0.09), C.white, 0, 0, 0);
+    add(this.vaso, cyl(0.04, 0.038, 0.025), C.hatBand, 0, 0.005, 0); // banda del vasito
+    const masa = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshLambertMaterial({ color: '#e0a23f' }));
+    masa.scale.set(1.25, 0.8, 0.8); this.salteña.add(masa); this.salteña.visible = false;
+    this.cup.add(this.vaso, this.salteña);
     this.cup.position.set(0, -0.3, 0.05);
     this.cup.visible = false;
     this.elbowR.add(this.cup);
@@ -117,8 +122,10 @@ export class CambaModel {
     this.legL.visible = this.legR.visible = piernas || !on; // dentro de un auto quedan tapadas por la carrocería
   }
 
-  /** Vaso en la mano; `sip` 0..1 lo lleva a la boca. */
-  setCup(visible: boolean, sip = 0): void { this.cup.visible = visible; this.sip = sip; }
+  /** Vaso (o salteña) en la mano; `sip` 0..1 lo lleva a la boca. */
+  setCup(visible: boolean, sip = 0, salteña = false): void {
+    this.cup.visible = visible; this.sip = sip; this.vaso.visible = !salteña; this.salteña.visible = salteña;
+  }
 
   get riding(): boolean { return this.rideTarget === 1; }
 

@@ -138,6 +138,7 @@ export function createMobiliario(monumento: [number, number]): Mobiliario {
   const freeOf = (x: number, z: number, minTree: number, minPath: number, same: { x: number; z: number }[], minSame: number) =>
     L.inPlaza(x, z) &&
     Math.hypot(x - monumento[0], z - monumento[1]) > cfg.radioMonumento &&
+    Math.hypot(x - cfg.despejado[0], z - cfg.despejado[1]) > cfg.despejado[2] &&
     !L.trees.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + minTree) &&
     !L.segs.some((s) => distSeg(x, z, s) < minPath) &&
     !same.some((o) => Math.hypot(o.x - x, o.z - z) < minSame) &&

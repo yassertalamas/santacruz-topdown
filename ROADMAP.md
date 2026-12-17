@@ -90,6 +90,10 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Paso 4: el dinero y la hora quedan guardados en el navegador.
 - [ ] Pendiente: probar a mano, más tipos de encargo y en qué gastar el dinero.
 
+## Puestos de comida (rama `feat/snacks`)
+- [x] Salteñas y jugos en la fachada sur del edificio de la esquina de Junín y Libertad (donde está el Banco de la Nación Argentina, Junín 22).
+- [ ] Pendiente: que Yasser confirme la esquina (mencionó la calle España) y, si hay fotos, ajustar la fachada del banco.
+
 ## Continuar desde aquí (para una sesión nueva)
 
 **Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio y encargos de café (con propina y partida guardada).
