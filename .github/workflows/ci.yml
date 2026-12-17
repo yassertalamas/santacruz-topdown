@@ -17,4 +17,5 @@ jobs:
       - run: npm run test:trafico
       - run: npm run test:audio
       - run: npm run test:ambiente
+      - run: npm run test:interacciones
       - run: npm run build

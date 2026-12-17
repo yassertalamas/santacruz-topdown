@@ -32,6 +32,7 @@ import { Reloj } from '../ambiente/Reloj';
 import { torresCatedral } from '../landmarks/Catedral';
 import { Surface } from '../vehicles/Surface';
 import { VehicleManager } from '../vehicles/VehicleManager';
+import { Interacciones } from '../interaccion/Interacciones';
 
 const SHADOWS = true;
 
@@ -48,6 +49,8 @@ export class Game {
   private debug!: DebugOverlay;
   private minimap!: Minimap;
   vehicles!: VehicleManager;
+  interacciones!: Interacciones;
+  private accionEl = document.getElementById('accion')!;
   surface!: Surface;
   npcs!: NpcManager;
   traffic!: TrafficManager;
@@ -123,8 +126,12 @@ export class Game {
     // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
     this.surface = new Surface(map);
     const spawn = this.findBoardSpawn(map);
+    // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
+    this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats);
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
+    this.debug.addExtra(() => this.interacciones.debugText());
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
@@ -221,6 +228,9 @@ export class Game {
     this.last = now;
 
     this.vehicles.update(dt, this.debug.enabled);
+    this.interacciones.update(Math.min(dt, 0.05));
+    this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
+    if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
     this.player.update(dt);
     this.reloj.update(dt);
     const est = this.ciclo.update(this.reloj.hora);
@@ -243,7 +253,7 @@ export class Game {
     this.sun.position.set(x + this.ciclo.haciaLuz.x * 120, this.ciclo.haciaLuz.y * 120, z + this.ciclo.haciaLuz.z * 120);
 
     this.camera.getWorldDirection(this.dir);
-    this.audio.update(dt, { x, z, adelanteX: this.dir.x, adelanteZ: this.dir.z, enPie: this.vehicles.state === 'foot', enPatineta: this.vehicles.state === 'riding', velocidad: this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed });
+    this.audio.update(dt, { x, z, adelanteX: this.dir.x, adelanteZ: this.dir.z, enPie: this.vehicles.state === 'foot' && this.interacciones.estado === 'libre', enPatineta: this.vehicles.state === 'riding', velocidad: this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed });
 
     this.relojT += dt;
     if (this.relojT > 0.25) { this.relojT = 0; this.relojEl.textContent = `${this.reloj.texto} · ${est.fase}`; }

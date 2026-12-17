@@ -18,6 +18,8 @@ export class VehicleManager {
   state: State = 'foot';
   active: Rideable | null = null;
   nearby: Rideable | null = null;
+  /** false mientras otra interacción (sentado, comprando) tiene al camba: no se puede subir a nada. */
+  enabled = true;
   private readonly hud = new VehicleHudView();
   private readonly zone: THREE.LineLoop;
   private brakeT = 0;
@@ -70,7 +72,7 @@ export class VehicleManager {
   // ── a pie: ¿hay un vehículo al alcance? ──
   private updateFoot(): void {
     let best: Rideable | null = null, bd = Infinity;
-    for (const v of this.vehicles) {
+    for (const v of this.enabled ? this.vehicles : []) {
       const d = Math.hypot(this.player.x - v.x, this.player.z - v.z);
       if (v.canMount(this.player.x, this.player.z) && d < bd) { best = v; bd = d; }
     }

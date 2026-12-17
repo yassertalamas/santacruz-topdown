@@ -15,7 +15,8 @@
     "test:npc": "tsx scripts/test-npc.ts",
     "test:trafico": "tsx scripts/test-trafico.ts",
     "test:audio": "tsx scripts/test-audio.ts",
-    "test:ambiente": "tsx scripts/test-ambiente.ts"
+    "test:ambiente": "tsx scripts/test-ambiente.ts",
+    "test:interacciones": "tsx scripts/test-interacciones.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",
