@@ -82,3 +82,22 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 ## Interacciones (feat/interacciones)
 - [x] Sentarse en los bancos, comprar café y manejar un auto propio.
 - [ ] Pendiente: formas de ganar dinero, guardar la partida, sonido del auto (cuando haya grabaciones).
+
+## Continuar desde aquí (para una sesión nueva)
+
+**Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café y auto propio.
+
+**Por probar a mano:** el manejo del auto (sobre todo al doblar en las esquinas), que esté estacionado a ~80 m al oeste de la plaza y cómo reacciona el tráfico si se deja atravesado.
+
+**Ideas para después (sin decidir):**
+1. Primera misión: encargos por la plaza (p. ej. llevar café o un paquete) con marcador en el minimapa.
+2. Formas de ganar dinero (lustrar zapatos, repartos, taxi con el auto) y en qué gastarlo (salteñas, somó, gasolina).
+3. Guardar la partida (dinero y hora) en el navegador.
+4. Publicar el juego en internet (GitHub Pages o AWS) para jugarlo sin instalar.
+5. Hablar con los NPCs (diálogos cortos con modismos cambas).
+6. Clima: lluvia y surazo.
+7. Más edificios reales de la plaza con fotos de referencia en `images/`.
+8. Sonidos propios en `sounds/` (ambiente, grillos, motor).
+9. Controles táctiles o de mando.
+
+**Cómo comprobar:** `npm run lint`, `npm run build` y los `npm run test:*` (todos en la CI).
