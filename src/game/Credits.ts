@@ -7,6 +7,7 @@ export class Credits {
   constructor() {
     this.el.id = 'credits';
     this.el.className = 'hidden';
+    this.el.addEventListener('click', (e) => { if (e.target === this.el) this.el.classList.add('hidden'); }); // en el celular no hay Esc
     document.body.appendChild(this.el);
     fetch(`${import.meta.env.BASE_URL}assets/credits.json`)
       .then((r) => r.json())
