@@ -37,6 +37,7 @@ import { VehicleManager } from '../vehicles/VehicleManager';
 import { Interacciones } from '../interaccion/Interacciones';
 import { Encargos } from '../misiones/Encargos';
 import { Marcador } from '../misiones/Marcador';
+import { cargar, guardar } from './guardado';
 
 const SHADOWS = true;
 
@@ -145,6 +146,12 @@ export class Game {
     this.debug.addExtra(() => this.vehicles.debugText());
     this.debug.addExtra(() => this.interacciones.debugText());
     this.debug.addExtra(() => this.encargos.debugText());
+    const partida = cargar();
+    if (partida) { this.interacciones.dinero = partida.dinero; this.reloj.hora = partida.hora; }
+    const salvar = () => guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora });
+    setInterval(salvar, 5000);
+    window.addEventListener('pagehide', salvar);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));

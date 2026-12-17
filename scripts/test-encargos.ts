@@ -3,6 +3,7 @@
  * Oferta, aceptar, cliente que espera sentado, entregar, y casos en que el encargo se cancela.
  */
 import { MISIONES } from '../src/config/misiones';
+import { cargar, guardar } from '../src/game/guardado';
 import { Encargos } from '../src/misiones/Encargos';
 import { Npc } from '../src/npc/Npc';
 import { crearRng, lookAleatorio, lookVendedor } from '../src/npc/look';
@@ -50,6 +51,14 @@ e.aceptar(); lejos.activo = false; correr(0.1);
 ok((e.estado as string) === 'espera', 'sigue llevando sin cliente');
 correr(MISIONES.pausa + 3);
 ok((e.estado as string) === 'espera', 'ofrece sin clientes posibles');
+
+// partida guardada
+let dato: string | null = null;
+const almacen = { getItem: () => dato, setItem: (_k: string, v: string) => { dato = v; } };
+ok(cargar(almacen) === null, 'carga sin partida');
+guardar({ dinero: 27, hora: 18.5 }, almacen);
+ok(cargar(almacen)?.dinero === 27 && cargar(almacen)?.hora === 18.5, 'no recupera la partida');
+for (const malo of ['{', 'null', '{"dinero":-1,"hora":3}', '{"dinero":5,"hora":99}', '{"dinero":"9","hora":3}']) { dato = malo; ok(cargar(almacen) === null, `acepta ${malo}`); }
 
 console.log(failed ? 'RESULTADO: FALLA' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);
