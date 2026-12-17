@@ -94,7 +94,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Salteñas y jugos en la fachada sur del edificio de la esquina de Junín y Libertad (donde está el Banco de la Nación Argentina, Junín 22).
 - [ ] Pendiente: que Yasser confirme la esquina (mencionó la calle España) y, si hay fotos, ajustar la fachada del banco.
 
-## Controles táctiles (rama `feat/tactil`)
+## Controles táctiles (feat/tactil)
 - [x] Joystick, botón de acción, mapa y sonido, cámara con arrastre y pellizco (`src/game/TouchControls.ts`).
 - [ ] Pendiente: probar en un celular real.
 
@@ -112,6 +112,6 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 5. Clima: lluvia y surazo.
 6. Más edificios reales de la plaza con fotos de referencia en `images/`.
 7. Sonidos propios en `sounds/` (ambiente, grillos, motor).
-8. Controles táctiles o de mando.
+8. Controles con mando.
 
 **Cómo comprobar:** `npm run lint`, `npm run build` y los `npm run test:*` (todos en la CI).
