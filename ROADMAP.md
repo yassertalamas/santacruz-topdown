@@ -98,7 +98,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Joystick, botón de acción, mapa y sonido, cámara con arrastre y pellizco (`src/game/TouchControls.ts`).
 - [ ] Pendiente: probar en un celular real.
 
-## Pantalla de inicio (rama `feat/menu`)
+## Pantalla de inicio (feat/menu)
 - [x] Nombre del juego: **Santa Block de la Sierra**. Menú sobre la plaza y la Catedral: Iniciar partida, Continuar, Cómo jugar y Créditos.
 - [ ] Pendiente: «Continuar» no hace nada todavía (pedido de Yasser). Cuando funcione, que cargue la partida guardada y que «Iniciar partida» empiece de cero (hoy conserva dinero y hora).
 
