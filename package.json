@@ -18,7 +18,8 @@
     "test:ambiente": "tsx scripts/test-ambiente.ts",
     "test:interacciones": "tsx scripts/test-interacciones.ts",
     "test:auto": "tsx scripts/test-auto.ts",
-    "test:encargos": "tsx scripts/test-encargos.ts"
+    "test:encargos": "tsx scripts/test-encargos.ts",
+    "test:tactil": "tsx scripts/test-tactil.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",

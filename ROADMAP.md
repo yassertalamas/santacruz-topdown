@@ -94,6 +94,10 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Salteñas y jugos en la fachada sur del edificio de la esquina de Junín y Libertad (donde está el Banco de la Nación Argentina, Junín 22).
 - [ ] Pendiente: que Yasser confirme la esquina (mencionó la calle España) y, si hay fotos, ajustar la fachada del banco.
 
+## Controles táctiles (rama `feat/tactil`)
+- [x] Joystick, botón de acción, mapa y sonido, cámara con arrastre y pellizco (`src/game/TouchControls.ts`).
+- [ ] Pendiente: probar en un celular real.
+
 ## Continuar desde aquí (para una sesión nueva)
 
 **Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio y encargos de café (con propina y partida guardada).
