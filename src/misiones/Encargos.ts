@@ -1,0 +1,74 @@
+import { MISIONES as C } from '../config/misiones';
+import { Npc } from '../npc/Npc';
+import { Rng } from '../npc/look';
+
+export type EstadoEncargo = 'espera' | 'oferta' | 'llevando';
+
+/**
+ * Un encargo a la vez: un vendedor lo ofrece y, al aceptarlo, hay que llevar el café a un paseante sentado en un banco,
+ * que se queda esperando en su asiento hasta recibirlo. Las teclas las gestiona `Interacciones`.
+ */
+export class Encargos {
+  estado: EstadoEncargo = 'espera';
+  vendedor: Npc | null = null;
+  cliente: Npc | null = null;
+  entregados = 0;
+  private t: number = C.primero;
+
+  constructor(private readonly npcs: () => readonly Npc[], private readonly rng: Rng = Math.random) {}
+
+  update(dt: number): void {
+    if (this.estado === 'espera') {
+      this.t -= dt;
+      if (this.t <= 0) this.ofrecer();
+    } else if (this.estado === 'oferta') {
+      if (!disponible(this.vendedor!) || this.candidatos(this.vendedor!).length === 0) this.reiniciar(1);
+    } else if (!this.cliente!.activo || this.cliente!.estado !== 'sentado') {
+      this.reiniciar(C.pausa); // el cliente ya no está: se pierde el encargo
+    }
+  }
+
+  /** El jugador acepta el encargo del vendedor que lo ofrece. */
+  aceptar(): boolean {
+    if (this.estado !== 'oferta') return false;
+    const c = this.candidatos(this.vendedor!);
+    if (c.length === 0) return false;
+    this.cliente = c[Math.floor(this.rng() * c.length) % c.length];
+    this.cliente.esperarPedido();
+    this.estado = 'llevando';
+    return true;
+  }
+
+  /** El jugador entrega el pedido al cliente. */
+  entregar(): boolean {
+    if (this.estado !== 'llevando') return false;
+    this.cliente!.recibirPedido();
+    this.entregados++;
+    this.reiniciar(C.pausa);
+    return true;
+  }
+
+  private ofrecer(): void {
+    const v = this.npcs().filter((n) => n.tipo === 'vendedor' && disponible(n) && this.candidatos(n).length > 0);
+    if (v.length === 0) { this.t = 2; return; }
+    this.vendedor = v[Math.floor(this.rng() * v.length) % v.length];
+    this.estado = 'oferta';
+  }
+
+  private candidatos(v: Npc): Npc[] {
+    return this.npcs().filter((n) => n.activo && !n.irse && n.tipo === 'paseante' && n.estado === 'sentado' && n.seat?.kind === 'banco'
+      && !n.taza && Math.hypot(n.x - v.x, n.z - v.z) >= C.distanciaMin);
+  }
+
+  private reiniciar(espera: number): void {
+    this.estado = 'espera'; this.t = espera; this.vendedor = null; this.cliente = null;
+  }
+
+  debugText(): string {
+    return `encargo: ${this.estado}${this.vendedor && this.estado === 'oferta' ? ` (vendedor #${this.vendedor.id})` : ''}${this.cliente ? ` (cliente #${this.cliente.id})` : ''} · entregados ${this.entregados}`;
+  }
+}
+
+function disponible(v: Npc): boolean {
+  return v.activo && !v.irse && !v.cliente && v.estado !== 'cruzar' && v.estado !== 'esperarCruce';
+}

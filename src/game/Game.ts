@@ -35,6 +35,7 @@ import { torresCatedral } from '../landmarks/Catedral';
 import { Surface } from '../vehicles/Surface';
 import { VehicleManager } from '../vehicles/VehicleManager';
 import { Interacciones } from '../interaccion/Interacciones';
+import { Encargos } from '../misiones/Encargos';
 
 const SHADOWS = true;
 
@@ -53,6 +54,7 @@ export class Game {
   private minimap!: Minimap;
   vehicles!: VehicleManager;
   interacciones!: Interacciones;
+  encargos!: Encargos;
   private dineroEl = document.getElementById('dinero')!;
   private accionEl = document.getElementById('accion')!;
   surface!: Surface;
@@ -130,13 +132,15 @@ export class Game {
     // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
     this.surface = new Surface(map);
     const spawn = this.findBoardSpawn(map);
+    this.encargos = new Encargos(() => this.npcs.npcs);
     // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
     this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
-      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')));
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos);
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
     this.debug.addExtra(() => this.interacciones.debugText());
+    this.debug.addExtra(() => this.encargos.debugText());
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
@@ -266,6 +270,7 @@ export class Game {
 
     this.vehicles.update(dt, this.debug.enabled);
     this.world.setExtra([this.auto.solido()]);
+    this.encargos.update(Math.min(dt, 0.05));
     this.interacciones.update(Math.min(dt, 0.05));
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;

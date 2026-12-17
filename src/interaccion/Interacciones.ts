@@ -3,6 +3,8 @@ import { CollisionWorld } from '../physics/CollisionWorld';
 import { PLAYER_RADIUS, PlayerController } from '../player/PlayerController';
 import { Seat } from '../plaza/layout';
 import { Npc } from '../npc/Npc';
+import { MISIONES } from '../config/misiones';
+import { Encargos } from '../misiones/Encargos';
 import { VehicleManager } from '../vehicles/VehicleManager';
 
 export type EstadoInteraccion = 'libre' | 'sentandose' | 'sentado' | 'levantandose' | 'comprando';
@@ -10,7 +12,8 @@ export type EstadoInteraccion = 'libre' | 'sentandose' | 'sentado' | 'levantando
 const MOVER = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /**
- * Lo que el jugador hace a pie con la tecla E fuera de los vehículos: sentarse en un banco y comprar café a un carrito.
+ * Lo que el jugador hace a pie con la tecla E fuera de los vehículos: sentarse en un banco, comprar café a un carrito
+ * y los encargos (aceptar y entregar).
  * Los vehículos tienen prioridad: si hay uno al alcance, E es para subir. `update` va después del de vehículos.
  */
 export class Interacciones {
@@ -25,6 +28,9 @@ export class Interacciones {
   sorbos = 0;
   private sorboT = 0;
   private t = 0;
+  /** Lo que E haría ahora con el encargo. */
+  private oferta = false;
+  private entrega = false;
   private desde = { x: 0, z: 0, yaw: 0 };
 
   constructor(
@@ -34,6 +40,7 @@ export class Interacciones {
     private readonly seats: Seat[],
     /** Vendedores de café disponibles (vacío fuera de horario). */
     private readonly vendedores: () => readonly Npc[],
+    private readonly encargos: Encargos | null = null,
   ) {}
 
   /** El jugador pulsó E. */
@@ -42,7 +49,9 @@ export class Interacciones {
     if (v.state !== 'foot') return;
     if (this.estado === 'sentado') { this.levantarse(); return; }
     if (this.estado !== 'libre' || v.nearby) return;
-    if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.cercano) this.sentarse(this.cercano);
+    if (this.entrega) { this.encargos!.entregar(); this.entrega = false; this.player.model.setCup(this.sorbos > 0, 0); } else if (this.oferta) {
+      if (this.encargos!.aceptar()) { this.oferta = false; this.vendedor!.atender(this.player.x, this.player.z, 1.5); this.player.model.setCup(true, 0); }
+    } else if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.cercano) this.sentarse(this.cercano);
   }
 
   private comprar(n: Npc): void {
@@ -72,7 +81,7 @@ export class Interacciones {
 
   /** El camba bebe cada pocos segundos hasta terminar el vaso. */
   private beber(dt: number): void {
-    if (this.sorbos <= 0) return;
+    if (this.sorbos <= 0 || this.encargos?.estado === 'llevando') return; // con un pedido en la mano no bebe el suyo
     this.sorboT += dt;
     const f = (this.sorboT - C.cafe.entreSorbos) / C.cafe.duracionSorbo;
     if (f >= 1) { this.sorbos--; this.sorboT = 0; }
@@ -100,9 +109,15 @@ export class Interacciones {
     this.beber(dt);
     if (this.estado === 'libre') {
       const libre = v.state === 'foot' && !v.nearby;
-      this.vendedor = libre && this.sorbos === 0 ? this.vendedorCercano() : null;
-      this.cercano = libre && !this.vendedor ? this.asientoLibre() : null;
-      if (this.vendedor) this.aviso = this.dinero >= C.cafe.precio ? `Comprar café (Bs ${C.cafe.precio})` : `No te alcanza para el café (Bs ${C.cafe.precio})`;
+      const e = this.encargos, llevando = e?.estado === 'llevando';
+      this.entrega = libre && llevando && Math.hypot(e.cliente!.x - p.x, e.cliente!.z - p.z) < MISIONES.alcanceEntrega;
+      const vend = libre && !this.entrega ? this.vendedorCercano() : null;
+      this.oferta = !!vend && e?.estado === 'oferta' && e.vendedor === vend;
+      this.vendedor = vend && (this.oferta || (this.sorbos === 0 && !llevando)) ? vend : null;
+      this.cercano = libre && !this.entrega && !this.vendedor ? this.asientoLibre() : null;
+      if (this.entrega) this.aviso = 'Entregar el café';
+      else if (this.oferta) this.aviso = 'Aceptar encargo';
+      else if (this.vendedor) this.aviso = this.dinero >= C.cafe.precio ? `Comprar café (Bs ${C.cafe.precio})` : `No te alcanza para el café (Bs ${C.cafe.precio})`;
       else if (this.cercano) this.aviso = 'Sentarte';
       if (this.aviso) p.eReserved = true;
       return;
