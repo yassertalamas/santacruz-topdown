@@ -45,6 +45,10 @@ export class VehicleHudView {
     this.ride.classList.toggle('hidden', !on);
     if (!on || !d) return;
     this.speed.innerHTML = `${d.speedKmh.toFixed(0)}<small> km/h</small>`;
+    const conBateria = d.battery !== undefined;
+    this.batFill.parentElement!.classList.toggle('hidden', !conBateria);
+    this.batText.classList.toggle('hidden', !conBateria);
+    if (d.battery === undefined) return;
     this.batFill.style.width = `${d.battery}%`;
     this.batFill.className = d.battery < 15 ? 'low' : '';
     this.batText.textContent = `Batería ${d.battery.toFixed(0)} %`;

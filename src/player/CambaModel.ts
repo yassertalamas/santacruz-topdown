@@ -112,7 +112,10 @@ export class CambaModel {
   }
 
   /** Sentado (piernas a 90°) sobre un asiento a `seatY` metros del suelo. */
-  setSitting(on: boolean, seatY = this.seatY): void { this.sitTarget = on ? 1 : 0; this.seatY = seatY; }
+  setSitting(on: boolean, seatY = this.seatY, piernas = true): void {
+    this.sitTarget = on ? 1 : 0; this.seatY = seatY;
+    this.legL.visible = this.legR.visible = piernas || !on; // dentro de un auto quedan tapadas por la carrocería
+  }
 
   /** Vaso en la mano; `sip` 0..1 lo lleva a la boca. */
   setCup(visible: boolean, sip = 0): void { this.cup.visible = visible; this.sip = sip; }

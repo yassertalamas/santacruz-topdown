@@ -22,6 +22,21 @@ export function solidsFromBuildings(buildings: Building[], heightOf: (b: Buildin
   }));
 }
 
+const solidoVacio = (): Solid => ({ rings: [new Array(8).fill(0)], minX: 0, maxX: 0, minZ: 0, maxZ: 0, height: 2, stamp: 0 });
+const toca = (s: Solid, x: number, z: number, r: number) => x + r >= s.minX && x - r <= s.maxX && z + r >= s.minZ && z - r <= s.maxZ;
+
+/** Escribe en `s` las esquinas y la caja envolvente del rectángulo orientado `d`. */
+function orientar(s: Solid, d: Dinamico): void {
+  const c = Math.cos(d.yaw), sn = Math.sin(d.yaw), ring = s.rings[0];
+  let k = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [lx, lz] of [[-d.hw, -d.hl], [d.hw, -d.hl], [d.hw, d.hl], [-d.hw, d.hl]]) {
+    const px = d.x + lx * c + lz * sn, pz = d.z - lx * sn + lz * c;
+    ring[k++] = px; ring[k++] = pz;
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz);
+  }
+  s.minX = x0; s.maxX = x1; s.minZ = z0; s.maxZ = z1;
+}
+
 interface Hit { inside: boolean; d2: number; cx: number; cz: number }
 
 /**
@@ -39,6 +54,10 @@ export class CollisionWorld {
   /** Sólidos móviles (vehículos), rehechos cada frame con `setDinamicos`: el jugador, la patineta y los NPCs no los atraviesan. */
   private readonly dyn: Solid[] = [];
   private nDyn = 0;
+  /** Segundo grupo de sólidos móviles: el auto del jugador (que se excluye de sus propias consultas). */
+  private readonly extra: Solid[] = [];
+  private nExtra = 0;
+  private conExtra = true;
   private readonly width: number;
   private readonly height: number;
 
@@ -65,19 +84,19 @@ export class CollisionWorld {
 
   /** Sustituye los sólidos móviles por los `n` primeros rectángulos de `rects`. */
   setDinamicos(rects: readonly Dinamico[], n: number): void {
-    for (let i = 0; i < n; i++) {
-      const d = rects[i], c = Math.cos(d.yaw), sn = Math.sin(d.yaw);
-      const s = this.dyn[i] ?? (this.dyn[i] = { rings: [new Array(8).fill(0)], minX: 0, maxX: 0, minZ: 0, maxZ: 0, height: 2, stamp: 0 });
-      const ring = s.rings[0];
-      let k = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const [lx, lz] of [[-d.hw, -d.hl], [d.hw, -d.hl], [d.hw, d.hl], [-d.hw, d.hl]]) {
-        const px = d.x + lx * c + lz * sn, pz = d.z - lx * sn + lz * c;
-        ring[k++] = px; ring[k++] = pz;
-        x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz);
-      }
-      s.minX = x0; s.maxX = x1; s.minZ = z0; s.maxZ = z1;
-    }
+    for (let i = 0; i < n; i++) orientar(this.dyn[i] ?? (this.dyn[i] = solidoVacio()), rects[i]);
     this.nDyn = n;
+  }
+
+  setExtra(rects: readonly Dinamico[]): void {
+    for (let i = 0; i < rects.length; i++) orientar(this.extra[i] ?? (this.extra[i] = solidoVacio()), rects[i]);
+    this.nExtra = rects.length;
+  }
+
+  /** Ejecuta `f` sin tener en cuenta los sólidos `extra`. */
+  sinExtra(f: () => void): void {
+    this.conExtra = false;
+    try { f(); } finally { this.conExtra = true; }
   }
 
   /** Sólidos cuyas celdas intersectan el cuadrado [x±r, z±r] (sin duplicados); con `moviles` incluye los vehículos. */
@@ -97,10 +116,9 @@ export class CollisionWorld {
         }
       }
     }
-    if (moviles) for (let i = 0; i < this.nDyn; i++) {
-      const s = this.dyn[i];
-      if (x + r < s.minX || x - r > s.maxX || z + r < s.minZ || z - r > s.maxZ) continue;
-      out.push(s);
+    if (moviles) {
+      for (let i = 0; i < this.nDyn; i++) if (toca(this.dyn[i], x, z, r)) out.push(this.dyn[i]);
+      if (this.conExtra) for (let i = 0; i < this.nExtra; i++) if (toca(this.extra[i], x, z, r)) out.push(this.extra[i]);
     }
     return out;
   }

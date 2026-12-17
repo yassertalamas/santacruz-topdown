@@ -15,7 +15,10 @@ Juego ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dent
 | Clic + ratón | Capturar el ratón (pointer lock) y girar la cámara; Esc lo libera |
 | Rueda | Acercar / alejar la cámara |
 | Q / E | Girar la cámara con el teclado |
-| M | Minimapa: zona cercana → mapa completo (con la plaza marcada) → oculto |
+| E | Subir o bajar (patineta, auto), sentarse en un banco, comprar café |
+| N | Minimapa: zona cercana → mapa completo (con la plaza marcada) → oculto |
+| M | Silenciar el sonido |
+| T | Adelantar el reloj una hora |
 | F1 | Depuración: contornos de colisión, círculo del jugador, FPS, posición, draw calls |
 
 Apareces en la Plaza 24 de Septiembre. El HUD muestra la calle más cercana.
@@ -84,9 +87,15 @@ Una patineta eléctrica aparece aparcada en la calle junto a la plaza (cuadrito 
 - **W** acelera, **S** frena (parado: marcha atrás), **A/D** giran (más abierto a más velocidad), **Shift** turbo. HUD con km/h y batería.
 - Choque suave: rebota; choque fuerte de frente: el camba se cae, se levanta a los ~2 s y la patineta se queda ahí. Bordillos: se suben despacio, a alta velocidad se rebota.
 - Si bajas rápido, primero frena sola.
-- Todos los parámetros en `src/config/patineta.ts`. El sistema genérico está en `src/vehicles/` (`Rideable`, `VehicleManager`) para añadir un auto después.
+- Todos los parámetros en `src/config/patineta.ts`. El sistema genérico está en `src/vehicles/` (`Rideable`, `VehicleManager`) que también usa el auto.
 - `npm run test:patineta`: prueba headless (no atraviesa edificios, choque fuerte/suave, bordillos, batería, punto de bajada libre).
 - F1 muestra además estado, velocidad, batería y la zona de interacción (círculo amarillo; verde si estás dentro).
+
+## Interacciones del jugador (tecla E)
+- **Bancos** (`src/interaccion/`): junto a un asiento libre, E te sienta; E o caminar te levanta. El asiento queda reservado y los NPCs no lo ocupan.
+- **Café**: junto a un cafetero con carrito, E compra un café (Bs 2; empiezas con Bs 20, se reinicia al recargar). El camba lo bebe a sorbos. De 21:00 a 6:30 no hay cafeteros.
+- **Auto** (`src/vehicles/Auto.ts`, parámetros en `src/config/auto.ts`): un sedán estacionado en una calle sin tráfico cerca de la plaza. WASD para manejar, Shift turbo, E para subir y bajar. Solo circula por calzada no peatonal, choca con edificios y vehículos, y frena solo ante las personas.
+- Pruebas: `npm run test:interacciones` y `npm run test:auto`.
 
 ## Catedral
 `src/landmarks/Catedral.ts` modela la Catedral en estilo videojuego: solo geometría low-poly y colores planos (sin fotos), con la huella real de OSM.
