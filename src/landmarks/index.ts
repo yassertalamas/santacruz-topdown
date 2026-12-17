@@ -4,6 +4,7 @@ import { catedral } from './Catedral';
 import { casaCultura } from './casaCultura';
 import { casaGobierno } from './casaGobierno';
 import { clubSocial } from './clubSocial';
+import { createComercios, Puesto } from './comercios';
 import { edificioArgentina } from './edificioArgentina';
 import { Ctx, Landmark } from './kit';
 import { minorLandmarks } from './minor';
@@ -27,6 +28,8 @@ export interface LandmarkSet {
   solids: Solid[];
   /** Puntos de asiento de la plaza (bancos, lustrar, ajedrez) para los NPCs. */
   seats: Seat[];
+  /** Puestos de comida donde se puede comprar. */
+  puestos: Puesto[];
 }
 
 export function createLandmarks(map: MapData): LandmarkSet {
@@ -51,5 +54,10 @@ export function createLandmarks(map: MapData): LandmarkSet {
     const mob = createMobiliario(PLAZA.monumento);
     group.add(mob.group); solids = mob.solids; seats = mob.seats;
   } catch (e) { console.warn('[landmarks] fallo al construir la plaza', e); }
-  return { group, replaced, heights, solids, seats };
+  let puestos: Puesto[] = [];
+  try {
+    const c = createComercios(map);
+    group.add(c.group); solids = [...solids, ...c.solids]; puestos = c.puestos;
+  } catch (e) { console.warn('[landmarks] fallo al construir los puestos', e); }
+  return { group, replaced, heights, solids, seats, puestos };
 }

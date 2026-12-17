@@ -25,6 +25,8 @@ export const PLAZA = {
     ajedrez: { cantidad: 4, separacionMin: 24, lateral: 4.6 },
     /** Radio mínimo (m) alrededor del monumento sin mobiliario: es el pavimento central. */
     radioMonumento: 20,
+    /** Frente a los puestos de comida de la esquina noroeste (x, z, radio): sin muebles. */
+    despejado: [837, 1081, 6] as [number, number, number],
   },
   npc: {
     /** Velocidad al caminar (m/s). */

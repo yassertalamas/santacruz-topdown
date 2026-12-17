@@ -5,6 +5,8 @@ import { Seat } from '../plaza/layout';
 import { Npc } from '../npc/Npc';
 import { MISIONES } from '../config/misiones';
 import { Encargos } from '../misiones/Encargos';
+import { COMERCIOS, Comida } from '../config/comercios';
+import { Puesto } from '../landmarks/comercios';
 import { VehicleManager } from '../vehicles/VehicleManager';
 
 export type EstadoInteraccion = 'libre' | 'sentandose' | 'sentado' | 'levantandose' | 'comprando';
@@ -12,8 +14,8 @@ export type EstadoInteraccion = 'libre' | 'sentandose' | 'sentado' | 'levantando
 const MOVER = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /**
- * Lo que el jugador hace a pie con la tecla E fuera de los vehículos: sentarse en un banco, comprar café a un carrito
- * y los encargos (aceptar y entregar).
+ * Lo que el jugador hace a pie con la tecla E fuera de los vehículos: sentarse en un banco, comprar café a un carrito,
+ * comprar salteñas y jugos en los puestos y los encargos (aceptar y entregar).
  * Los vehículos tienen prioridad: si hay uno al alcance, E es para subir. `update` va después del de vehículos.
  */
 export class Interacciones {
@@ -27,6 +29,9 @@ export class Interacciones {
   /** Sorbos que quedan en el vaso (0 = sin café). */
   sorbos = 0;
   private sorboT = 0;
+  /** Lo que tiene en la mano mientras `sorbos` > 0. */
+  comida: Comida | 'café' = 'café';
+  private puesto: Puesto | null = null;
   private t = 0;
   /** Lo que E haría ahora con el encargo. */
   private oferta = false;
@@ -41,6 +46,7 @@ export class Interacciones {
     /** Vendedores de café disponibles (vacío fuera de horario). */
     private readonly vendedores: () => readonly Npc[],
     private readonly encargos: Encargos | null = null,
+    private readonly puestos: readonly Puesto[] = [],
   ) {}
 
   /** El jugador pulsó E. */
@@ -49,10 +55,19 @@ export class Interacciones {
     if (v.state !== 'foot') return;
     if (this.estado === 'sentado') { this.levantarse(); return; }
     if (this.estado !== 'libre' || v.nearby) return;
-    if (this.entrega) { this.dinero += this.encargos!.entregar(); this.entrega = false; this.player.model.setCup(this.sorbos > 0, 0); } else if (this.oferta) {
+    if (this.entrega) { this.dinero += this.encargos!.entregar(); this.entrega = false; this.enMano(); } else if (this.oferta) {
       if (this.encargos!.aceptar()) { this.oferta = false; this.vendedor!.atender(this.player.x, this.player.z, 1.5); this.player.model.setCup(true, 0); }
-    } else if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.cercano) this.sentarse(this.cercano);
+    } else if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.puesto) this.comprarEnPuesto(this.puesto); else if (this.cercano) this.sentarse(this.cercano);
   }
+
+  private comprarEnPuesto({ info }: Puesto): void {
+    if (this.dinero < info.precio) return;
+    this.dinero -= info.precio;
+    this.comida = info.tipo; this.sorbos = info.bocados; this.sorboT = 0; this.puesto = null;
+    this.enMano();
+  }
+
+  private enMano(sip = 0): void { this.player.model.setCup(this.sorbos > 0, sip, this.comida === 'salteña'); }
 
   private comprar(n: Npc): void {
     const p = this.player;
@@ -74,7 +89,7 @@ export class Interacciones {
     p.heading = Math.atan2(n.x - p.x, n.z - p.z);
     this.colocar(p.x, p.z, p.heading);
     if (!n.activo || this.t >= C.cafe.atencion) {
-      if (n.activo) { this.dinero -= C.cafe.precio; this.sorbos = C.cafe.sorbos; this.sorboT = 0; }
+      if (n.activo) { this.dinero -= C.cafe.precio; this.comida = 'café'; this.sorbos = C.cafe.sorbos; this.sorboT = 0; }
       this.liberar();
     }
   }
@@ -85,7 +100,7 @@ export class Interacciones {
     this.sorboT += dt;
     const f = (this.sorboT - C.cafe.entreSorbos) / C.cafe.duracionSorbo;
     if (f >= 1) { this.sorbos--; this.sorboT = 0; }
-    this.player.model.setCup(this.sorbos > 0, f > 0 && f < 1 ? Math.sin(f * Math.PI) : 0);
+    this.enMano(f > 0 && f < 1 ? Math.sin(f * Math.PI) : 0);
   }
 
   private sentarse(s: Seat): void {
@@ -114,10 +129,13 @@ export class Interacciones {
       const vend = libre && !this.entrega ? this.vendedorCercano() : null;
       this.oferta = !!vend && e?.estado === 'oferta' && e.vendedor === vend;
       this.vendedor = vend && (this.oferta || (this.sorbos === 0 && !llevando)) ? vend : null;
-      this.cercano = libre && !this.entrega && !this.vendedor ? this.asientoLibre() : null;
+      this.puesto = libre && !this.entrega && !this.vendedor && !llevando && this.sorbos === 0
+        ? this.puestos.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < COMERCIOS.alcance) ?? null : null;
+      this.cercano = libre && !this.entrega && !this.vendedor && !this.puesto ? this.asientoLibre() : null;
       if (this.entrega) this.aviso = 'Entregar el café';
       else if (this.oferta) this.aviso = 'Aceptar encargo';
       else if (this.vendedor) this.aviso = this.dinero >= C.cafe.precio ? `Comprar café (Bs ${C.cafe.precio})` : `No te alcanza para el café (Bs ${C.cafe.precio})`;
+      else if (this.puesto) { const i = this.puesto.info; this.aviso = this.dinero >= i.precio ? `${i.comprar} (Bs ${i.precio})` : `No te alcanza (Bs ${i.precio})`; }
       else if (this.cercano) this.aviso = 'Sentarte';
       if (this.aviso) p.eReserved = true;
       return;
@@ -185,7 +203,7 @@ export class Interacciones {
   }
 
   debugText(): string {
-    return `Bs ${this.dinero} · café: ${this.sorbos} sorbos · interacción: ${this.estado}${this.seat ? ` (asiento #${this.seat.id})` : ''}${this.aviso ? ` · E: ${this.aviso}` : ''}`;
+    return `Bs ${this.dinero} · ${this.comida}: ${this.sorbos} · interacción: ${this.estado}${this.seat ? ` (asiento #${this.seat.id})` : ''}${this.aviso ? ` · E: ${this.aviso}` : ''}`;
   }
 }
 
