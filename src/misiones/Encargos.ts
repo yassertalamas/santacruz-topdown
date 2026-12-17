@@ -60,6 +60,20 @@ export class Encargos {
       && !n.taza && Math.hypot(n.x - v.x, n.z - v.z) >= C.distanciaMin);
   }
 
+  /** Adónde hay que ir: el vendedor que ofrece (`oferta`) o el cliente que espera. */
+  get objetivo(): { x: number; z: number; entrega: boolean } | null {
+    const n = this.estado === 'oferta' ? this.vendedor : this.cliente;
+    return n ? { x: n.x, z: n.z, entrega: this.estado === 'llevando' } : null;
+  }
+
+  /** Línea del HUD con lo que hay que hacer (vacía sin encargo). */
+  texto(x: number, z: number): string {
+    const o = this.objetivo;
+    if (!o) return '';
+    const d = Math.round(Math.hypot(o.x - x, o.z - z));
+    return o.entrega ? `Llevá el café al cliente · ${d} m` : `Un cafetero tiene un encargo · ${d} m`;
+  }
+
   private reiniciar(espera: number): void {
     this.estado = 'espera'; this.t = espera; this.vendedor = null; this.cliente = null;
   }

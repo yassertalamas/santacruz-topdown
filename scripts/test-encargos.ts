@@ -25,7 +25,9 @@ const correr = (s: number) => { for (let t = 0; t < s; t += 1 / 60) e.update(1 /
 ok(!e.aceptar() && !e.entregar(), 'acepta o entrega sin encargo');
 correr(MISIONES.primero + 0.1);
 ok(e.estado === 'oferta' && e.vendedor === vendedor, `no hay oferta: ${e.estado}`);
+ok(e.objetivo?.entrega === false && e.texto(0, 0).startsWith('Un cafetero'), 'objetivo de la oferta');
 ok(e.aceptar() && e.cliente === lejos, 'el cliente debe ser el sentado lejano');
+ok(e.objetivo?.entrega === true && e.objetivo.x === lejos.x, 'objetivo de la entrega');
 ok(lejos.timer === Infinity, 'el cliente no espera en su asiento');
 ok(e.entregar() && lejos.taza && Number.isFinite(lejos.timer) && e.entregados === 1, 'entrega incompleta');
 correr(MISIONES.pausa - 1);
