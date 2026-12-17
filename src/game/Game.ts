@@ -50,6 +50,7 @@ export class Game {
   private minimap!: Minimap;
   vehicles!: VehicleManager;
   interacciones!: Interacciones;
+  private dineroEl = document.getElementById('dinero')!;
   private accionEl = document.getElementById('accion')!;
   surface!: Surface;
   npcs!: NpcManager;
@@ -127,7 +128,8 @@ export class Game {
     this.surface = new Surface(map);
     const spawn = this.findBoardSpawn(map);
     // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
-    this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats);
+    this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')));
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
@@ -231,6 +233,8 @@ export class Game {
     this.interacciones.update(Math.min(dt, 0.05));
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
+    const bs = `Bs ${this.interacciones.dinero}`;
+    if (this.dineroEl.textContent !== bs) this.dineroEl.textContent = bs;
     this.player.update(dt);
     this.reloj.update(dt);
     const est = this.ciclo.update(this.reloj.hora);
