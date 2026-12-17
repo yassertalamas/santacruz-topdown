@@ -20,6 +20,7 @@ import { DebugOverlay } from './DebugOverlay';
 import { Credits } from './Credits';
 import { installDevShot } from './devShot';
 import { Minimap } from './Minimap';
+import { MenuInicio } from './MenuInicio';
 import { esTactil, TouchControls } from './TouchControls';
 import { Auto, circulosAuto, enPeatonal, RADIO_AUTO } from '../vehicles/Auto';
 import { getPeatonales } from '../plaza/layout';
@@ -56,6 +57,7 @@ export class Game {
   private debug!: DebugOverlay;
   private minimap!: Minimap;
   private tactil: TouchControls | null = null;
+  menu!: MenuInicio;
   vehicles!: VehicleManager;
   interacciones!: Interacciones;
   encargos!: Encargos;
@@ -204,7 +206,7 @@ export class Game {
     if (esTactil()) {
       // sin ratón que capturar: el primer toque cierra el cartel y arranca el audio
       this.tactil = new TouchControls(canvas, this.player);
-      prompt.textContent = 'Tocá para empezar';
+      prompt.textContent = 'Tocá para seguir';
       prompt.addEventListener('click', () => prompt.classList.add('hidden'));
     }
     window.addEventListener('keydown', () => this.audio.iniciar());
@@ -212,6 +214,14 @@ export class Game {
 
     if (import.meta.env.DEV) { (window as unknown as { __game: Game }).__game = this; installDevShot(this); }
     document.getElementById('loading')?.remove();
+    prompt.classList.add('hidden'); // lo reemplaza el menú; vuelve si se libera el ratón con Esc
+    this.player.model.root.visible = false;
+    this.menu = new MenuInicio(!!this.tactil, () => {
+      this.player.model.root.visible = true;
+      this.camera.fov = 60; this.camera.updateProjectionMatrix();
+      this.audio.iniciar();
+      if (!this.tactil) canvas.requestPointerLock();
+    });
     this.player.update(0); // posiciona la cámara antes del primer frame
     requestAnimationFrame(() => this.frame());
   }
@@ -287,10 +297,10 @@ export class Game {
     const dt = (now - this.last) / 1000;
     this.last = now;
 
-    this.vehicles.update(dt, this.debug.enabled);
+    const enMenu = this.menu.abierto; // con el menú abierto la ciudad vive, pero no corren el reloj ni el jugador
+    if (!enMenu) this.vehicles.update(dt, this.debug.enabled);
     this.world.setExtra([this.auto.solido()]);
-    this.encargos.update(Math.min(dt, 0.05));
-    this.interacciones.update(Math.min(dt, 0.05));
+    if (!enMenu) { this.encargos.update(Math.min(dt, 0.05)); this.interacciones.update(Math.min(dt, 0.05)); }
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
     if (this.tactil) {
@@ -299,8 +309,7 @@ export class Game {
     }
     const bs = `Bs ${this.interacciones.dinero}`;
     if (this.dineroEl.textContent !== bs) this.dineroEl.textContent = bs;
-    this.player.update(dt);
-    this.reloj.update(dt);
+    if (!enMenu) { this.player.update(dt); this.reloj.update(dt); }
     const est = this.ciclo.update(this.reloj.hora);
     this.farolas.update(est.luces); this.ventanas.update(est.luces);
     this.lucesReales.update(est.luces, this.player.x, this.player.z);
@@ -315,8 +324,8 @@ export class Game {
     this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
-    // El sol (y su frustum de sombras) sigue al jugador.
-    const { x, z } = this.player;
+    // El sol (y su frustum de sombras) sigue al jugador (o a lo que muestra el menú).
+    const { x, z } = enMenu ? this.menu.encuadrar(dt, this.camera) : this.player;
     this.sun.target.position.set(x, 0, z);
     this.sun.position.set(x + this.ciclo.haciaLuz.x * 120, this.ciclo.haciaLuz.y * 120, z + this.ciclo.haciaLuz.z * 120);
 

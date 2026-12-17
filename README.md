@@ -1,4 +1,4 @@
-# santacruz-topdown
+# Santa Block de la Sierra
 
 Juego ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dentro del Primer Anillo), construido con datos reales de OpenStreetMap. Ahora en **3D** (Three.js): caminas por el centro con un camba clásico, con cámara en tercera persona y colisiones contra los edificios reales.
 
