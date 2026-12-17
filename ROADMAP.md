@@ -83,7 +83,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Sentarse en los bancos, comprar café y manejar un auto propio.
 - [ ] Pendiente: formas de ganar dinero, guardar la partida, sonido del auto (cuando haya grabaciones).
 
-## Encargos (rama `feat/misiones`)
+## Encargos (feat/misiones)
 - [x] Paso 1: un vendedor ofrece un encargo (E) y hay que llevar el café a alguien sentado en un banco.
 - [x] Paso 2: marcador sobre el destino, punto en el minimapa (amarillo = encargo, verde = entrega) y objetivo en el HUD.
 - [x] Paso 3: pago de Bs 3 y propina de hasta Bs 3 mientras el café siga caliente.
@@ -92,19 +92,18 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Continuar desde aquí (para una sesión nueva)
 
-**Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café y auto propio.
+**Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio y encargos de café (con propina y partida guardada).
 
-**Por probar a mano:** el manejo del auto (sobre todo al doblar en las esquinas), que esté estacionado a ~80 m al oeste de la plaza y cómo reacciona el tráfico si se deja atravesado.
+**Por probar a mano:** el manejo del auto (sobre todo al doblar en las esquinas), que esté estacionado a ~80 m al oeste de la plaza y cómo reacciona el tráfico si se deja atravesado. De los encargos: si el tiempo de la propina es justo (`src/config/misiones.ts`) y si cuesta entregar con la patineta o el auto pegado al banco (E prioriza subir).
 
 **Ideas para después (sin decidir):**
-1. Primera misión: encargos por la plaza (p. ej. llevar café o un paquete) con marcador en el minimapa.
+1. Más tipos de encargo (paquetes, destinos fuera de la plaza, repartos con el auto).
 2. Formas de ganar dinero (lustrar zapatos, repartos, taxi con el auto) y en qué gastarlo (salteñas, somó, gasolina).
-3. Guardar la partida (dinero y hora) en el navegador.
-4. Publicar el juego en internet (GitHub Pages o AWS) para jugarlo sin instalar.
-5. Hablar con los NPCs (diálogos cortos con modismos cambas).
-6. Clima: lluvia y surazo.
-7. Más edificios reales de la plaza con fotos de referencia en `images/`.
-8. Sonidos propios en `sounds/` (ambiente, grillos, motor).
-9. Controles táctiles o de mando.
+3. Publicar el juego en internet (GitHub Pages o AWS) para jugarlo sin instalar.
+4. Hablar con los NPCs (diálogos cortos con modismos cambas).
+5. Clima: lluvia y surazo.
+6. Más edificios reales de la plaza con fotos de referencia en `images/`.
+7. Sonidos propios en `sounds/` (ambiente, grillos, motor).
+8. Controles táctiles o de mando.
 
 **Cómo comprobar:** `npm run lint`, `npm run build` y los `npm run test:*` (todos en la CI).
