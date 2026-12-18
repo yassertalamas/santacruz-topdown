@@ -111,6 +111,10 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] E sobre una persona cercana: globo de texto con frases en camba (`src/config/dialogos.ts`, lógica en `src/interaccion/dialogo.ts`, globos en `src/game/Globos.ts`). Varían por tipo, por hora, si estás cansado o llevás un pedido; el vendedor responde al venderte.
 - [ ] Las frases las escribí yo: Yasser debe corregir los modismos. Sin voces (haría falta grabarlas en `sounds/`). Ideas: conversaciones con opciones, que den encargos hablando, frases según clima.
 
+## Palomas (feat/palomas)
+- [x] 6 bandadas (~24 palomas) en suelo libre de la plaza y el atrio de la Catedral: picotean y caminan; si te acercás salen volando (más lejos cuanto más rápido venís, también en patineta o auto) y aterrizan a 9–18 m. La bandada entera se asusta. De noche duermen (no se ven). Config en `src/config/palomas.ts`.
+- [ ] Ideas: que se asusten también de la gente y los autos, que se posen en bancos y en la Catedral, migas de salteña que las atraen, arrullo (si hay sonido).
+
 ## Continuar desde aquí (para una sesión nueva)
 
 **Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio y encargos de café (con propina y partida guardada).

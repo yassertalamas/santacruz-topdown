@@ -25,6 +25,13 @@ const lejos = { x: 50, z: 50, velocidad: 4.5 };
   for (let i = 0; i < 40; i++) b.update(0.05, { x: b.palomas[0].x + 3, z: b.palomas[0].z, velocidad: 9 });
   ok(b.palomas.filter((q) => q.estado === 'vuela' || Math.hypot(q.x - q.x0, q.z - q.z0) > 1).length >= 1, 'alguna salió volando');
 }
+{ // si una se asusta, las de su bandada la siguen aunque estén fuera del radio
+  const p = nueva();
+  const b0 = p.palomas.filter((q) => q.bandada === 0);
+  const am = { x: b0[0].x + 1, z: b0[0].z, velocidad: 0 };
+  for (let i = 0; i < 40; i++) p.update(0.05, am);
+  ok(b0.filter((q) => q.estado === 'vuela' || Math.hypot(q.x - q.x0, q.z - q.z0) > 0.5).length >= Math.max(2, b0.length - 1), 'la bandada vuela junta');
+}
 { // la bandada vuela lejos, aterriza en suelo libre y a más de 5 m de la amenaza
   const p = nueva();
   const am = { x: p.palomas[0].x + 1, z: p.palomas[0].z, velocidad: 9 };

@@ -13,6 +13,8 @@ export interface Paloma {
   /** Retardo antes de reaccionar al susto (s), para que la bandada no salga de golpe. */
   retardo: number;
   bandada: number;
+  /** Una compañera salió volando: la sigue aunque estés lejos. */
+  alarma: boolean;
 }
 
 export interface Amenaza { x: number; z: number; velocidad: number }
@@ -32,7 +34,7 @@ export class Palomas {
           const a = rng() * Math.PI * 2, r = 0.4 + rng() * 1.8;
           const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
           if (!libre(x, z)) continue;
-          this.palomas.push({ x, y: 0, z, yaw: rng() * Math.PI * 2, estado: 'picotea', picoteo: 0, aleteo: 0, t: rng() * 2, dur: entre(P.suelo.picoteo, rng()), altura: 0, x0: x, z0: z, tx: x, tz: z, retardo: 0, bandada: b });
+          this.palomas.push({ x, y: 0, z, yaw: rng() * Math.PI * 2, estado: 'picotea', picoteo: 0, aleteo: 0, t: rng() * 2, dur: entre(P.suelo.picoteo, rng()), altura: 0, x0: x, z0: z, tx: x, tz: z, retardo: 0, bandada: b, alarma: false });
           break;
         }
       }
@@ -44,7 +46,10 @@ export class Palomas {
     for (const p of this.palomas) {
       if (p.estado === 'vuela') { this.volar(p, dt); continue; }
       const d = Math.hypot(p.x - am.x, p.z - am.z);
-      if (d < radio) {
+      if (p.alarma) {
+        p.retardo -= dt;
+        if (p.retardo <= 0) { p.alarma = false; this.despegar(p, am); continue; }
+      } else if (d < radio) {
         if (p.retardo <= 0 && p.t >= 0) p.retardo = 0.05 + this.rng() * 0.3; // empieza a contar
         else if (p.retardo > 0) { p.retardo -= dt; if (p.retardo <= 0) { this.despegar(p, am); continue; } }
       } else p.retardo = 0;
@@ -70,6 +75,9 @@ export class Palomas {
 
   /** Vuela lejos de la amenaza y busca dónde caer. */
   private despegar(p: Paloma, am: Amenaza): void {
+    for (const q of this.palomas) { // la bandada entera se asusta, con un pequeño retardo cada una
+      if (q !== p && q.bandada === p.bandada && q.estado !== 'vuela' && !q.alarma && Math.hypot(q.x - p.x, q.z - p.z) < 5) { q.alarma = true; q.retardo = 0.05 + this.rng() * 0.35; }
+    }
     const lejos = Math.atan2(p.x - am.x, p.z - am.z);
     let tx = p.x, tz = p.z, ok = false;
     for (let i = 0; i < 14 && !ok; i++) {
