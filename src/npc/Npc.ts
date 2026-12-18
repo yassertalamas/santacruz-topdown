@@ -189,6 +189,14 @@ export class Npc {
     this.gesticula = true; this.nota = 'atendiendo al jugador';
   }
 
+  /** Se detiene un momento a mirar al jugador en (tx, tz) mientras habla con él (no toca a quien está sentado). */
+  charlar(tx: number, tz: number, segundos: number): void {
+    if (this.estado !== 'caminar' && this.estado !== 'idle') return;
+    this.ruta = []; this.alLlegar = null;
+    this.mirar(tx, tz, segundos);
+    this.gesticula = true; this.nota = 'hablando con el jugador';
+  }
+
   /** Parado mirando a (tx, tz) (espectador). */
   mirar(tx: number, tz: number, segundos: number): void { this.parado(segundos); this.mirarA = [tx, tz]; this.nota = 'mirando'; }
 
