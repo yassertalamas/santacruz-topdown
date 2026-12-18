@@ -22,4 +22,5 @@ jobs:
       - run: npm run test:encargos
       - run: npm run test:tactil
       - run: npm run test:dialogos
+      - run: npm run test:palomas
       - run: npm run build
