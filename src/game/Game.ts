@@ -43,6 +43,10 @@ import { cargar, guardar } from './guardado';
 import { INTERACCION } from '../config/interaccion';
 import { Energia } from './Energia';
 import { Globos } from './Globos';
+import { Palomas } from '../ambiente/Palomas';
+import { PalomasRender } from '../ambiente/PalomasRender';
+import { PALOMAS } from '../config/palomas';
+import { crearRng } from '../npc/look';
 import { elegirFrase } from '../interaccion/dialogo';
 
 const SHADOWS = true;
@@ -76,6 +80,8 @@ export class Game {
   readonly energia = new Energia();
   private readonly globos = new Globos();
   private ultimaFrase = '';
+  private palomas!: Palomas;
+  private palomasRender!: PalomasRender;
   private energiaEl = document.getElementById('energia')!;
   private horaInicial = this.reloj.hora;
   readonly audio = new AudioEngine();
@@ -208,6 +214,20 @@ export class Game {
     this.farolas = new Farolas(puntosFarolas(map, PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0.4) && !this.surface.isRoad(x, z)), FAROLAS_PLAZA);
     this.ventanas = new Ventanas(map.buildings, lm.replaced, (b) => lm.heights.get(b.id) ?? buildingHeight(b), PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0));
     this.scene.add(this.farolas.group, this.ventanas.mesh);
+    // palomas: bandadas repartidas por la plaza (en suelo libre) y el atrio de la Catedral
+    const libre = (x: number, z: number) => !this.world.collides(x, z, 0.3) && !this.surface.isRoad(x, z);
+    const azar = crearRng(2024), centros: { x: number; z: number }[] = [];
+    const [mx, mz] = PLAZA.monumento, [ax0, az0, ax1, az1] = PLAZA.vista.atrio;
+    for (let i = 0; i < 400 && centros.length < PALOMAS.bandadas; i++) {
+      const enAtrio = centros.length % 3 === 2;
+      const a = azar() * Math.PI * 2, r = Math.sqrt(azar()) * PALOMAS.radioMonumento;
+      const x = enAtrio ? ax0 + azar() * (ax1 - ax0) : mx + Math.cos(a) * r, z = enAtrio ? az0 + azar() * (az1 - az0) : mz + Math.sin(a) * r;
+      if (libre(x, z) && libre(x + 1.5, z) && libre(x - 1.5, z) && libre(x, z + 1.5) && libre(x, z - 1.5)) centros.push({ x, z });
+    }
+    this.palomas = new Palomas(centros, libre, azar);
+    this.palomasRender = new PalomasRender(this.palomas);
+    this.scene.add(this.palomasRender.group);
+    this.debug.addExtra(() => `palomas ${this.palomas.palomas.length} (${this.palomas.palomas.filter((p) => p.estado === 'vuela').length} volando)`);
     this.debug.addExtra(() => this.cicloText());
     this.audio.setTorres(torresCatedral());
     this.audio.fuentes = { vehiculos: this.traffic.vehiculos, npcs: this.npcs.npcs, esCalle: (x, z) => this.surface.isRoad(x, z) };
@@ -360,6 +380,9 @@ export class Game {
     this.mostrarEnergia();
     if (enMenu) this.globos.limpiar(); else this.globos.update(dt, this.camera);
     const est = this.ciclo.update(this.reloj.hora);
+    const rapido = this.vehicles.state === 'riding' ? Math.abs(this.vehicles.active?.speed ?? 0) : this.player.speed;
+    this.palomas.update(dt, { x: this.player.x, z: this.player.z, velocidad: rapido });
+    this.palomasRender.update(est.noche < PALOMAS.duermen);
     this.farolas.update(est.luces); this.ventanas.update(est.luces);
     this.lucesReales.update(est.luces, this.player.x, this.player.z);
     this.traffic.noche = est.noche; this.traffic.render.luces = est.luces;

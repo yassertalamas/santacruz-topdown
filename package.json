@@ -20,7 +20,8 @@
     "test:auto": "tsx scripts/test-auto.ts",
     "test:encargos": "tsx scripts/test-encargos.ts",
     "test:tactil": "tsx scripts/test-tactil.ts",
-    "test:dialogos": "tsx scripts/test-dialogos.ts"
+    "test:dialogos": "tsx scripts/test-dialogos.ts",
+    "test:palomas": "tsx scripts/test-palomas.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",
