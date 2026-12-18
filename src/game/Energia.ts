@@ -1,6 +1,6 @@
 import { ENERGIA as E } from '../config/energia';
 
-/** Barra de energía: gasta al correr, se recupera sentado y comiendo. Sin energía no se corre. */
+/** Barra de energía: gasta al correr; se recupera sola (más rápido quieto o sentado) y comiendo. Sin energía no se corre. */
 export class Energia {
   valor: number = E.max;
   /** Agotada: no deja correr hasta recuperar `E.recupera`. */
@@ -11,7 +11,7 @@ export class Energia {
   update(dt: number, estado: { corriendo: boolean; caminando: boolean; sentado: boolean }): void {
     if (estado.sentado) this.valor += E.sentado * dt;
     else if (estado.corriendo) this.valor -= E.correr * dt;
-    else if (estado.caminando) this.valor -= E.caminar * dt;
+    else this.valor += (estado.caminando ? E.caminar : E.quieto) * dt;
     this.valor = Math.min(E.max, Math.max(0, this.valor));
     if (this.valor <= E.agotada) this.cansado = true;
     else if (this.valor >= E.recupera) this.cansado = false;
