@@ -24,7 +24,7 @@ export class TouchControls {
     this.base.id = 'joystick'; this.perilla.id = 'perilla'; this.base.append(this.perilla);
     this.boton.id = 'boton-accion'; this.boton.className = 'hidden';
     const extras = document.createElement('div'); extras.id = 'botones-extra';
-    extras.append(this.extra('Mapa', 'KeyN'), this.extra('Sonido', 'KeyM'));
+    extras.append(this.extra('Mapa', 'KeyN'), this.extra('Sonido', 'KeyM'), this.extra('Pausa', 'KeyP'));
     document.body.append(this.base, this.boton, extras);
 
     this.boton.addEventListener('pointerdown', (e) => { e.preventDefault(); pulsar('KeyE'); });

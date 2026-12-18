@@ -100,7 +100,12 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Pantalla de inicio (feat/menu)
 - [x] Nombre del juego: **Santa Block de la Sierra**. Menú sobre la plaza y la Catedral: Iniciar partida, Continuar, Cómo jugar y Créditos.
-- [ ] Pendiente: «Continuar» no hace nada todavía (pedido de Yasser). Cuando funcione, que cargue la partida guardada y que «Iniciar partida» empiece de cero (hoy conserva dinero y hora).
+- [x] «Continuar» carga la partida (dinero, hora, energía); «Iniciar partida» empieza de cero y pide tocar dos veces si hay algo guardado. No se guarda mientras se está en la portada.
+
+## Pausa y energía (feat/ciclo-juego)
+- [x] Pausa con **P** o botón «Pausa» táctil: Reanudar, Guardar y salir (recarga y vuelve a la portada), Cómo jugar, Créditos.
+- [x] Barra de energía (`src/config/energia.ts`, `src/game/Energia.ts`): correr gasta 5/s, caminar 0,15/s; sentado +2,5/s; salteña +35, jugo +20, café +10 (por bocados). Sin energía no se corre hasta recuperar 8.
+- [ ] Probado en navegador de escritorio (no en celular real). Falta afinar los números jugando.
 
 ## Continuar desde aquí (para una sesión nueva)
 

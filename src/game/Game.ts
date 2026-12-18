@@ -40,6 +40,8 @@ import { Interacciones } from '../interaccion/Interacciones';
 import { Encargos } from '../misiones/Encargos';
 import { Marcador } from '../misiones/Marcador';
 import { cargar, guardar } from './guardado';
+import { INTERACCION } from '../config/interaccion';
+import { Energia } from './Energia';
 
 const SHADOWS = true;
 
@@ -69,6 +71,9 @@ export class Game {
   npcs!: NpcManager;
   traffic!: TrafficManager;
   readonly reloj = new Reloj();
+  readonly energia = new Energia();
+  private energiaEl = document.getElementById('energia')!;
+  private horaInicial = this.reloj.hora;
   readonly audio = new AudioEngine();
   private ciclo!: Ciclo;
   private ambient!: THREE.AmbientLight;
@@ -150,12 +155,17 @@ export class Game {
     this.debug.addExtra(() => this.vehicles.debugText());
     this.debug.addExtra(() => this.interacciones.debugText());
     this.debug.addExtra(() => this.encargos.debugText());
-    const partida = cargar();
-    if (partida) { this.interacciones.dinero = partida.dinero; this.reloj.hora = partida.hora; }
-    const salvar = () => guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora });
+    this.interacciones.alSorbo = (c, n) => this.energia.comer(c === 'jugo' || c === 'salteña' ? c : 'café', n);
+    // sólo se guarda con la partida en marcha: en la pantalla de inicio todavía no se eligió entre Continuar e Iniciar
+    const salvar = () => { if (!this.menu?.abierto || !this.menu.titulo) guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora, energia: this.energia.valor }); };
     setInterval(salvar, 5000);
     window.addEventListener('pagehide', salvar);
     document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyP' || e.repeat) return;
+      if (this.menu.abierto) this.menu.reanudar();
+      else { this.player.keys.clear(); document.exitPointerLock(); this.menu.pausar(); }
+    });
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
@@ -216,11 +226,25 @@ export class Game {
     document.getElementById('loading')?.remove();
     prompt.classList.add('hidden'); // lo reemplaza el menú; vuelve si se libera el ratón con Esc
     this.player.model.root.visible = false;
-    this.menu = new MenuInicio(!!this.tactil, () => {
+    const empezar = () => {
       this.player.model.root.visible = true;
       this.camera.fov = 60; this.camera.updateProjectionMatrix();
       this.audio.iniciar();
       if (!this.tactil) canvas.requestPointerLock();
+    };
+    this.menu = new MenuInicio(!!this.tactil, () => cargar() !== null, {
+      iniciar: () => {
+        this.interacciones.dinero = INTERACCION.cafe.dineroInicial; this.reloj.hora = this.horaInicial; this.energia.reiniciar();
+        guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora, energia: this.energia.valor });
+        empezar();
+      },
+      continuar: () => {
+        const p = cargar();
+        if (p) { this.interacciones.dinero = p.dinero; this.reloj.hora = p.hora; this.energia.reiniciar(p.energia); }
+        empezar();
+      },
+      reanudar: () => { this.audio.iniciar(); if (!this.tactil) canvas.requestPointerLock(); },
+      guardarYSalir: () => { guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora, energia: this.energia.valor }); location.reload(); },
     });
     this.player.update(0); // posiciona la cámara antes del primer frame
     requestAnimationFrame(() => this.frame());
@@ -292,12 +316,23 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
+  private energiaPct = -1;
+  private mostrarEnergia(): void {
+    const pct = Math.round(this.energia.valor);
+    if (pct === this.energiaPct) return;
+    this.energiaPct = pct;
+    this.energiaEl.firstElementChild!.setAttribute('style', `transform:scaleX(${pct / 100})`);
+    this.energiaEl.classList.toggle('baja', pct < 30 && !this.energia.cansado);
+    this.energiaEl.classList.toggle('agotada', this.energia.cansado);
+  }
+
   private frame(): void {
     const now = performance.now();
     const dt = (now - this.last) / 1000;
     this.last = now;
 
     const enMenu = this.menu.abierto; // con el menú abierto la ciudad vive, pero no corren el reloj ni el jugador
+    const portada = enMenu && this.menu.titulo;
     if (!enMenu) this.vehicles.update(dt, this.debug.enabled);
     this.world.setExtra([this.auto.solido()]);
     if (!enMenu) { this.encargos.update(Math.min(dt, 0.05)); this.interacciones.update(Math.min(dt, 0.05)); }
@@ -309,7 +344,12 @@ export class Game {
     }
     const bs = `Bs ${this.interacciones.dinero}`;
     if (this.dineroEl.textContent !== bs) this.dineroEl.textContent = bs;
-    if (!enMenu) { this.player.update(dt); this.reloj.update(dt); }
+    if (!enMenu) {
+      this.energia.update(dt, { corriendo: this.player.running && this.player.speed > 1, caminando: this.player.speed > 0.5, sentado: this.interacciones.estado === 'sentado' });
+      this.player.puedeCorrer = this.energia.puedeCorrer;
+      this.player.update(dt); this.reloj.update(dt);
+    }
+    this.mostrarEnergia();
     const est = this.ciclo.update(this.reloj.hora);
     this.farolas.update(est.luces); this.ventanas.update(est.luces);
     this.lucesReales.update(est.luces, this.player.x, this.player.z);
@@ -325,7 +365,7 @@ export class Game {
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
 
     // El sol (y su frustum de sombras) sigue al jugador (o a lo que muestra el menú).
-    const { x, z } = enMenu ? this.menu.encuadrar(dt, this.camera) : this.player;
+    const { x, z } = portada ? this.menu.encuadrar(dt, this.camera) : this.player;
     this.sun.target.position.set(x, 0, z);
     this.sun.position.set(x + this.ciclo.haciaLuz.x * 120, this.ciclo.haciaLuz.y * 120, z + this.ciclo.haciaLuz.z * 120);
 
