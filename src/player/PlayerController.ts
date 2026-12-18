@@ -14,6 +14,8 @@ export class PlayerController {
   z: number;
   speed = 0;
   running = false;
+  /** Lo pone `Game` según la energía: false = no deja correr. */
+  puedeCorrer = true;
 
   /** Mientras es true, otro sistema (vehículo) mueve al camba; aquí solo se maneja la cámara. */
   externalControl = false;
@@ -76,7 +78,7 @@ export class PlayerController {
     if (this.externalControl) { this.updateCamera(dt); return; }
     const ix = this.down('KeyD', 'ArrowRight') - this.down('KeyA', 'ArrowLeft');
     const iy = this.down('KeyW', 'ArrowUp') - this.down('KeyS', 'ArrowDown');
-    this.running = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    this.running = this.puedeCorrer && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
 
     // Dirección relativa a la cámara: adelante = (-sin yaw, -cos yaw), derecha = (cos yaw, -sin yaw).
     const fx = -Math.sin(this.camYaw), fz = -Math.cos(this.camYaw);

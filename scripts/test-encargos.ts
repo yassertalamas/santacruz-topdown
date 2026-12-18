@@ -4,6 +4,7 @@
  */
 import { MISIONES } from '../src/config/misiones';
 import { cargar, guardar } from '../src/game/guardado';
+import { Energia } from '../src/game/Energia';
 import { Encargos } from '../src/misiones/Encargos';
 import { Npc } from '../src/npc/Npc';
 import { crearRng, lookAleatorio, lookVendedor } from '../src/npc/look';
@@ -56,9 +57,24 @@ ok((e.estado as string) === 'espera', 'ofrece sin clientes posibles');
 let dato: string | null = null;
 const almacen = { getItem: () => dato, setItem: (_k: string, v: string) => { dato = v; } };
 ok(cargar(almacen) === null, 'carga sin partida');
-guardar({ dinero: 27, hora: 18.5 }, almacen);
-ok(cargar(almacen)?.dinero === 27 && cargar(almacen)?.hora === 18.5, 'no recupera la partida');
+guardar({ dinero: 27, hora: 18.5, energia: 40 }, almacen);
+ok(cargar(almacen)?.dinero === 27 && cargar(almacen)?.hora === 18.5 && cargar(almacen)?.energia === 40, 'no recupera la partida');
+dato = '{"dinero":5,"hora":3}'; ok(cargar(almacen)?.energia === 100, 'partida vieja sin energía debe dar 100');
 for (const malo of ['{', 'null', '{"dinero":-1,"hora":3}', '{"dinero":5,"hora":99}', '{"dinero":"9","hora":3}']) { dato = malo; ok(cargar(almacen) === null, `acepta ${malo}`); }
 
+{
+  const e = new Energia();
+  e.update(10, { corriendo: true, caminando: true, sentado: false });
+  ok(e.valor < 100 && e.valor > 45, `correr 10s da ${e.valor}`);
+  e.update(60, { corriendo: true, caminando: true, sentado: false });
+  ok(e.valor === 0 && !e.puedeCorrer, 'agotada no puede correr');
+  e.update(1, { corriendo: false, caminando: false, sentado: true });
+  ok(!e.puedeCorrer, 'sigue cansado hasta recuperar un poco');
+  e.comer('salteña', 4);
+  ok(e.puedeCorrer && e.valor > 8, 'un bocado de salteña le devuelve el aliento');
+  for (let i = 0; i < 20; i++) e.comer('salteña', 4);
+  ok(e.valor === 100, 'tope 100');
+}
 console.log(failed ? 'RESULTADO: FALLA' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);
+

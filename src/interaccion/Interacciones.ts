@@ -28,6 +28,8 @@ export class Interacciones {
   dinero: number = C.cafe.dineroInicial;
   /** Sorbos que quedan en el vaso (0 = sin café). */
   sorbos = 0;
+  /** Avisa cada vez que se traga un bocado: qué comida y de cuántos bocados era. */
+  alSorbo?: (comida: Comida | 'café', total: number) => void;
   private sorboT = 0;
   /** Lo que tiene en la mano mientras `sorbos` > 0. */
   comida: Comida | 'café' = 'café';
@@ -99,7 +101,10 @@ export class Interacciones {
     if (this.sorbos <= 0 || this.encargos?.estado === 'llevando') return; // con un pedido en la mano no bebe el suyo
     this.sorboT += dt;
     const f = (this.sorboT - C.cafe.entreSorbos) / C.cafe.duracionSorbo;
-    if (f >= 1) { this.sorbos--; this.sorboT = 0; }
+    if (f >= 1) {
+      this.sorbos--; this.sorboT = 0;
+      this.alSorbo?.(this.comida, this.comida === 'café' ? C.cafe.sorbos : COMERCIOS.puestos.find((p) => p.tipo === this.comida)!.bocados);
+    }
     this.enMano(f > 0 && f < 1 ? Math.sin(f * Math.PI) : 0);
   }
 

@@ -11,6 +11,9 @@
       .box { position: fixed; color: #fff; background: #000a; padding: 5px 10px; border-radius: 4px; pointer-events: none; }
       #street { top: 10px; left: 10px; font-weight: bold; font-size: 16px; }
       #reloj { top: 36px; right: 10px; font-size: 15px; font-weight: bold; }
+      #energia { top: 96px; right: 10px; width: 120px; padding: 5px 8px; font-size: 12px; font-weight: bold; }
+      #energia i { display: block; margin-top: 3px; height: 7px; border-radius: 4px; background: #3ecf5a; transform-origin: left; }
+      #energia.baja i { background: #e0a030; } #energia.agotada i { background: #d33; }
       #dinero { top: 66px; right: 10px; font-size: 15px; font-weight: bold; color: #ffe27a; }
       #encargo { top: 64px; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: bold; white-space: nowrap; }
       #hint { top: 10px; right: 10px; font-size: 12px; color: #ddd; }
@@ -50,9 +53,9 @@
       #boton-accion { position: fixed; right: 18px; bottom: calc(64px + env(safe-area-inset-bottom)); max-width: 42vw; min-width: 96px; min-height: 64px; padding: 10px 16px; border-radius: 32px; border: 2px solid #fff; background: #1c7c3ae6; color: #fff; font: bold 15px system-ui, sans-serif; touch-action: none; }
       #botones-extra { position: fixed; left: 10px; top: 110px; display: flex; flex-direction: column; gap: 8px; }
       #botones-extra button { padding: 9px 12px; border-radius: 8px; border: 1px solid #fff8; background: #0008; color: #fff; font: 13px system-ui, sans-serif; touch-action: none; }
-      .tactil #minimap { top: 96px; bottom: auto; transform: scale(.55); transform-origin: top right; }
+      .tactil #minimap { top: 124px; bottom: auto; transform: scale(.55); transform-origin: top right; }
       .tactil #encargo { white-space: normal; width: max-content; max-width: 56vw; text-align: center; font-size: 13px; }
-      .tactil #ride-hud { bottom: auto; top: 118px; transform: translateX(-50%) scale(.7); transform-origin: top center; }
+      .tactil #ride-hud { bottom: auto; top: 140px; transform: translateX(-50%) scale(.7); transform-origin: top center; }
       /* pantalla de inicio */
       .menu .box:not(#credit), .menu #minimap, .menu #veh-keys, .menu #accion, .menu #prompt, .menu #ride-hud, .menu #joystick, .menu #boton-accion, .menu #botones-extra { display: none !important; }
       #menu { position: fixed; inset: 0; z-index: 40; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 3vh; padding: 16px; box-sizing: border-box; background: linear-gradient(#0009, #0002 45%, #0008); color: #fff; font-family: system-ui, sans-serif; text-align: center; }
@@ -61,7 +64,9 @@
       #menu .botones { display: flex; flex-direction: column; gap: 10px; width: min(300px, 80vw); }
       #menu button { padding: 11px; border: 2px solid #fff; border-radius: 6px; background: #0009; color: #fff; font: bold 17px system-ui, sans-serif; cursor: pointer; }
       #menu button[data-a="iniciar"] { background: #1c7c3a; }
-      #menu button:hover, #menu button:focus-visible { background: #c8642b; }
+      #menu button[disabled] { opacity: .4; cursor: default; }
+      #menu button.aviso { background: #a33; }
+      #menu button:not([disabled]):hover, #menu button:focus-visible { background: #c8642b; }
       #menu .ayuda { margin: 0; padding: 10px 18px; list-style: none; background: #000b; border-radius: 6px; font-size: 14px; line-height: 1.7; }
     </style>
   </head>
@@ -69,9 +74,10 @@
     <div id="game"></div>
     <div id="loading">Cargando Santa Block de la Sierra…</div>
     <div id="street" class="box">—</div>
-    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar · sentarte · café · comida · encargos · Ratón (clic): cámara · Q/E: girar cámara · N: minimapa · M: silencio · T: +1 hora · C: créditos · F1: debug</div>
+    <div id="hint" class="box">WASD / flechas: mover · Shift: correr · E: subir/bajar · sentarte · café · comida · encargos · Ratón (clic): cámara · Q/E: girar cámara · N: minimapa · M: silencio · P: pausa · T: +1 hora · C: créditos · F1: debug</div>
     <div id="reloj" class="box">--:--</div>
     <div id="dinero" class="box"></div>
+    <div id="energia" class="box">Energía<i></i></div>
     <div id="encargo" class="box hidden"></div>
     <div id="debug" class="box hidden"></div>
     <div id="minimap"><canvas id="minicanvas"></canvas></div>
