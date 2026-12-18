@@ -42,6 +42,8 @@ import { Marcador } from '../misiones/Marcador';
 import { cargar, guardar } from './guardado';
 import { INTERACCION } from '../config/interaccion';
 import { Energia } from './Energia';
+import { Globos } from './Globos';
+import { elegirFrase } from '../interaccion/dialogo';
 
 const SHADOWS = true;
 
@@ -72,6 +74,8 @@ export class Game {
   traffic!: TrafficManager;
   readonly reloj = new Reloj();
   readonly energia = new Energia();
+  private readonly globos = new Globos();
+  private ultimaFrase = '';
   private energiaEl = document.getElementById('energia')!;
   private horaInicial = this.reloj.hora;
   readonly audio = new AudioEngine();
@@ -149,7 +153,11 @@ export class Game {
     this.scene.add(this.marcador.mesh);
     // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
     this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
-      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos, lm.puestos);
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos, lm.puestos, () => this.npcs.npcs);
+    this.interacciones.alHablar = (n, tema) => {
+      this.ultimaFrase = elegirFrase({ tipo: n.tipo, hora: this.reloj.hora, energia: this.energia.valor, llevandoPedido: this.encargos.estado === 'llevando', tema }, Math.random, this.ultimaFrase);
+      this.globos.mostrar(n, this.ultimaFrase);
+    };
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
@@ -350,6 +358,7 @@ export class Game {
       this.player.update(dt); this.reloj.update(dt);
     }
     this.mostrarEnergia();
+    if (enMenu) this.globos.limpiar(); else this.globos.update(dt, this.camera);
     const est = this.ciclo.update(this.reloj.hora);
     this.farolas.update(est.luces); this.ventanas.update(est.luces);
     this.lucesReales.update(est.luces, this.player.x, this.player.z);
