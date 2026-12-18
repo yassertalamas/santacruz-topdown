@@ -13,6 +13,7 @@ import { PlayerController } from '../player/PlayerController';
 import { createBuildings, buildingHeight } from '../world/BuildingsMesh';
 import { PALETTE } from '../world/colors';
 import { createGround, createPlazaLabel } from '../world/Ground';
+import { crearAceras } from '../traffic/aceras';
 import { createRoads } from '../world/RoadsMesh';
 import { createLandmarks } from '../landmarks';
 import { PLAYER_RADIUS } from '../player/PlayerController';
@@ -141,7 +142,7 @@ export class Game {
     const previo = new CollisionWorld(base, map.width, map.height); // para elegir dónde caben los cruces (acera libre a ambos lados)
     const calles = crearPeatonales(map, red, (x, z, r) => !previo.collides(x, z, r));
     registrarPeatonales(calles.peatonales);
-    this.scene.add(calles.group);
+    this.scene.add(calles.group, crearAceras(map, red, calles));
 
     this.world = new CollisionWorld([...base, ...calles.solids], map.width, map.height);
     this.seats = lm.seats;
