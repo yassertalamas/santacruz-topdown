@@ -117,18 +117,18 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 
 ## Continuar desde aquí (para una sesión nueva)
 
-**Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio y encargos de café (con propina y partida guardada).
+**Hecho y en `main` (todo mergeado, nada publicado: Yasser dijo «todavía no publicarlo»):** mapa 3D del centro (OSM), Catedral, plaza con mobiliario, NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio, encargos de café, puestos de comida (salteñas y jugos), controles táctiles, pantalla de inicio (Iniciar / Continuar), pausa (P o botón táctil), barra de energía (correr gasta; comer, caminar, parado y sentado recuperan), hablar con la gente (E, globos con frases en camba en `src/config/dialogos.ts`) y palomas.
 
-**Por probar a mano:** el manejo del auto (sobre todo al doblar en las esquinas), que esté estacionado a ~80 m al oeste de la plaza y cómo reacciona el tráfico si se deja atravesado. De los encargos: si el tiempo de la propina es justo (`src/config/misiones.ts`) y si cuesta entregar con la patineta o el auto pegado al banco (E prioriza subir).
+**Decisión de Yasser:** NADA fuera de la plaza (no ampliar el mapa). Próximo trabajo: mejorar la plaza y su entorno inmediato.
 
-**Ideas para después (sin decidir):**
-1. Más tipos de encargo (paquetes, destinos fuera de la plaza, repartos con el auto).
-2. Formas de ganar dinero (lustrar zapatos, repartos, taxi con el auto) y en qué gastarlo (salteñas, somó, gasolina).
-3. Publicar el juego en internet (GitHub Pages o AWS) para jugarlo sin instalar.
-4. Hablar con los NPCs (diálogos cortos con modismos cambas).
-5. Clima: lluvia y surazo.
-6. Más edificios reales de la plaza con fotos de referencia en `images/`.
-7. Sonidos propios en `sounds/` (ambiente, grillos, motor).
-8. Controles con mando.
+**Próximo trabajo (aprobado a grandes rasgos, falta el plan detallado y el OK):**
+1. **Aceras** en las dos calles con tráfico de la plaza: Calle Libertad (oeste) y Calle 24 de Septiembre (este). Hoy la calzada es un plano oscuro pegado al piso de la plaza, sin bordillo visible. Idea: franja elevada ~15 cm, ~3 m de ancho, bordillo y baldosa de otro tono, rampas en los cruces; alinearla con `src/vehicles/Surface.ts` (calzada vs acera, usada por patineta, NPCs y tráfico) y no romper los cruces/bolardos de `src/traffic/calles.ts`.
+2. **Fachadas más fieles, manzana por manzana.** Yasser definió la **«manzana 1» = la parte de atrás de la Alcaldía**. Antes de modelar hay que identificar con Yasser qué edificio de OSM es la Alcaldía (no aparece con ese nombre en `public/data/centro.geojson`) y qué edificios forman esa manzana. Se muestra el resultado de cada manzana y Yasser aprueba antes de pasar a la siguiente.
+   - Las fotos son SOLO referencia (color, proporciones, ventanas, galerías, techos); nunca textura. Estilo low-poly de colores planos (ver CLAUDE.md). Fuentes: `images/` (de Yasser; revisar primero `images/plaza24`) y fotos de internet para lo que falte (Wikimedia Commons, etc.; solo mirarlas, no copiarlas al repo).
+   - Los landmarks se hacen con `facadeBuilding` (`src/landmarks/generic.ts`) y datos en `src/landmarks/minor.ts` o un archivo propio (ejemplo: `casaGobierno.ts`).
 
-**Cómo comprobar:** `npm run lint`, `npm run build` y los `npm run test:*` (todos en la CI).
+**Por probar a mano (Yasser no pudo, está en remote-control):** el auto al doblar, encargos, y todo lo nuevo en un celular real (táctil, pausa, energía, diálogos, palomas).
+
+**Ideas para después (sin decidir; excluyen salir de la plaza):** álbum de fotos de lugares, migas para las palomas, perros callejeros, más tipos de encargo, lluvia y surazo, mejoras con la plata, logros, Carnaval, sonidos propios en `sounds/`, controles con mando, publicar en GitHub Pages.
+
+**Cómo comprobar:** `npm run lint`, `npm run build` y los `npm run test:*` (todos en la CI). Para ver el juego: `npx vite --port 5199 --strictPort` y Claude in Chrome (`window.__game`, `__shot` en DEV).
