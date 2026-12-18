@@ -68,8 +68,10 @@ for (const malo of ['{', 'null', '{"dinero":-1,"hora":3}', '{"dinero":5,"hora":9
   ok(e.valor < 100 && e.valor > 45, `correr 10s da ${e.valor}`);
   e.update(60, { corriendo: true, caminando: true, sentado: false });
   ok(e.valor === 0 && !e.puedeCorrer, 'agotada no puede correr');
-  e.update(1, { corriendo: false, caminando: false, sentado: true });
-  ok(!e.puedeCorrer, 'sigue cansado hasta recuperar un poco');
+  e.update(1, { corriendo: false, caminando: false, sentado: false });
+  ok(e.valor > 0 && !e.puedeCorrer, 'sigue cansado hasta recuperar un poco');
+  e.update(10, { corriendo: false, caminando: true, sentado: false });
+  ok(e.valor > 5 && e.puedeCorrer === (e.valor >= 8), 'sin comer se recupera caminando');
   e.comer('salteña', 4);
   ok(e.puedeCorrer && e.valor > 8, 'un bocado de salteña le devuelve el aliento');
   for (let i = 0; i < 20; i++) e.comer('salteña', 4);
