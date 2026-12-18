@@ -107,6 +107,10 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Barra de energía (`src/config/energia.ts`, `src/game/Energia.ts`): correr gasta 5/s; sin comer se recupera sola: caminando +0,5/s, parado +1,2/s, sentado +2,5/s; salteña +35, jugo +20, café +10 (por bocados). Sin energía no se corre hasta recuperar 8.
 - [ ] Probado en navegador de escritorio (no en celular real). Falta afinar los números jugando.
 
+## Hablar con la gente (feat/dialogos)
+- [x] E sobre una persona cercana: globo de texto con frases en camba (`src/config/dialogos.ts`, lógica en `src/interaccion/dialogo.ts`, globos en `src/game/Globos.ts`). Varían por tipo, por hora, si estás cansado o llevás un pedido; el vendedor responde al venderte.
+- [ ] Las frases las escribí yo: Yasser debe corregir los modismos. Sin voces (haría falta grabarlas en `sounds/`). Ideas: conversaciones con opciones, que den encargos hablando, frases según clima.
+
 ## Continuar desde aquí (para una sesión nueva)
 
 **Hecho y en `main`:** mapa 3D del centro (OSM), Catedral, plaza con mobiliario y NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio y encargos de café (con propina y partida guardada).

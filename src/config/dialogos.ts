@@ -42,7 +42,7 @@ export const DIALOGOS = {
     'Aquí te atiendo rapidito, mi vida.',
   ],
   /** Lo que dice el vendedor cuando le comprás o aceptás su encargo. */
-  venta: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Con cuidado, que quema.', '¡Gracias, mi vida! Vuelva cuando quiera.', 'Para vos, calentito, nomás.'],
+  venta: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Con cuidado, que quema.', '¡Gracias, mi vida! Volvé cuando quieras.', 'Para vos, calentito, nomás.'],
   lustrabotas: [
     'Un brillito a esos zapatos, ¿qué dice?',
     'Con esta lustrada vas a salir de gala, hermano.',
