@@ -8,6 +8,7 @@ import { createComercios, Puesto } from './comercios';
 import { edificioArgentina } from './edificioArgentina';
 import { Ctx, Landmark } from './kit';
 import { minorLandmarks } from './minor';
+import { manzanaUno } from './manzanaUno';
 import { createPlaza } from './plaza';
 import { shoppingBolivar } from './shoppingBolivar';
 import { PLAZA } from '../config/plaza';
@@ -16,7 +17,7 @@ import { Seat } from '../plaza/layout';
 import { Solid } from '../physics/CollisionWorld';
 
 /** Edificios modelados a mano (el resto del mapa se extruye genéricamente). */
-const LANDMARKS: Landmark[] = [catedral, casaCultura, casaGobierno, clubSocial, shoppingBolivar, edificioArgentina, ...minorLandmarks];
+const LANDMARKS: Landmark[] = [catedral, casaCultura, casaGobierno, clubSocial, shoppingBolivar, edificioArgentina, manzanaUno, ...minorLandmarks];
 
 export interface LandmarkSet {
   group: THREE.Group;
@@ -38,21 +39,23 @@ export function createLandmarks(map: MapData): LandmarkSet {
   const group = new THREE.Group();
   const replaced = new Set<number>();
   const heights = new Map<number, number>();
+  const extra: Solid[] = [];
   for (const lm of LANDMARKS) {
     const b = byId.get(lm.id);
     if (!b) { console.warn(`[landmarks] OSM ${lm.id} (${lm.name}) no está en los datos`); continue; }
     try {
       group.add(lm.build(b, ctx));
       replaced.add(lm.id); heights.set(lm.id, lm.height);
+      if (lm.solids) extra.push(...lm.solids(b));
     } catch (e) {
       console.warn(`[landmarks] fallo al construir ${lm.name}`, e);
     }
   }
-  let solids: Solid[] = [], seats: Seat[] = [];
+  let solids: Solid[] = extra, seats: Seat[] = [];
   try {
     group.add(createPlaza(map));
     const mob = createMobiliario(PLAZA.monumento);
-    group.add(mob.group); solids = mob.solids; seats = mob.seats;
+    group.add(mob.group); solids = [...solids, ...mob.solids]; seats = mob.seats;
   } catch (e) { console.warn('[landmarks] fallo al construir la plaza', e); }
   let puestos: Puesto[] = [];
   try {

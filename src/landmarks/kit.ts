@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Building, Polygon } from '../map/MapData';
+import { Solid } from '../physics/CollisionWorld';
 
 export interface Ctx { plaza: Polygon; plazaCenter: [number, number] }
 export interface Landmark {
@@ -9,6 +10,8 @@ export interface Landmark {
   /** Altura (m) que se usa para la cámara/colisión de cámara. */
   height: number;
   build(b: Building, ctx: Ctx): THREE.Object3D;
+  /** Colisión extra (muros, etc.) que no forma parte de la huella OSM. */
+  solids?(b: Building): Solid[];
 }
 
 export const lambert = (color: THREE.ColorRepresentation, extra: THREE.MeshLambertMaterialParameters = {}) =>

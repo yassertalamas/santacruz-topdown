@@ -7,7 +7,6 @@ import { facadeBuilding } from './generic';
  * ocres/blancas con techo de teja). Sin foto libre específica → fachada procedural.
  */
 const cfg = [
-  { id: 288266786, name: 'Oficinas junto a la Catedral', height: 9, floors: 2, wall: '#efe6d3', trim: '#d8c9a8', windows: 'rect' as const, tile: '#b24a2d' },
   { id: 403710473, name: 'Edificio Dr. Rómulo Herrera Justiniano', height: 14, floors: 4, wall: '#e9dfc8', trim: '#cfc2a4', windows: 'strip' as const },
   { id: 405682398, name: 'Comercio este 1 (galería)', height: 8, floors: 2, wall: '#efe7d6', trim: '#fbf6ea', windows: 'arch' as const, arcade: 4.0, tile: '#b24a2d' },
   { id: 326798553, name: 'Comercio este 2 (galería)', height: 8, floors: 2, wall: '#e9a98c', trim: '#f4e8dc', windows: 'arch' as const, arcade: 4.0, tile: '#a8432a' },
