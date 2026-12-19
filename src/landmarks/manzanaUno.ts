@@ -1,23 +1,22 @@
 import * as THREE from 'three';
 import { Building } from '../map/MapData';
-import { Solid } from '../physics/CollisionWorld';
-import { rectSolid } from '../plaza/mobiliario';
 import { footprintPrism, gableRoof, lambert, Landmark, mergeByMaterial } from './kit';
 
 /**
  * Manzana Uno Espacio de Arte (OSM way 288266786), en Calle Independencia, detrás de la Catedral.
  * Referencia: fotos de Google Maps (solo para mirar): edificio colonial blanco de dos plantas en L, con galería de
- * columnas blancas altas y barandas de hierro negro hacia el patio, techo de teja, un tabebuia rosado en el patio y
- * muros ocres con murales (jaguar, rana, bloques de colores) hacia las calles. Todo con geometría de colores planos.
+ * columnas blancas altas y barandas de hierro negro hacia el patio, techo de teja y un tabebuia rosado en el patio.
+ * La manzana no tiene fachada sobre Calle Ingavi ni sobre Calle Independencia (al sur y oeste del patio): queda abierta.
+ * Todo con geometría de colores planos.
  *
  * Se modela en un marco local (a = largo del brazo norte, b = hacia el sur) con origen en la esquina noroeste de la huella.
  * Brazo norte: a 0–55.6, b −2.3–11.5 (con un bloque hasta b 18.2 en a 44–55.6). Brazo oeste: a 0–10.1, b 0–49.5.
- * El patio queda al sureste de la L; sus muros oeste (Calle Independencia) y sur (Calle Ballivián) llevan los murales.
+ * El patio queda al sureste de la L.
  */
 const H = 9;
 const C = {
   pared: '#f4f1ea', adorno: '#e4ded0', columna: '#fcfaf5', hierro: '#26231f', puerta: '#4a3428', vidrio: '#2b3640',
-  teja: '#b24a2d', ocre: '#d99a5b', ocreClaro: '#e9bd86', cemento: '#cfc8b8', maceta: '#f5f2ea', planta: '#3f8a48',
+  teja: '#b24a2d', cemento: '#cfc8b8', maceta: '#f5f2ea', planta: '#3f8a48',
   tronco: '#6b4a35', rosa: '#e58fc0', rosaOscuro: '#c96aa3',
 };
 
@@ -41,61 +40,10 @@ function cyl(g: THREE.Group, a: number, b: number, y0: number, y1: number, r: nu
   g.add(m);
 }
 
-/** Polígono plano 2D (s hacia la derecha, t hacia arriba) pegado a un muro; `rot` orienta la cara (0: mira +b, −π/2: mira −a). */
-function panel(g: THREE.Group, pts: [number, number][], color: string, ox: number, oz: number, y0: number, rot: number, capa: number): void {
-  const shape = new THREE.Shape(pts.map(([s, t]) => new THREE.Vector2(s, t)));
-  const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), lambert(color, { side: THREE.DoubleSide }));
-  m.position.set(ox, y0, oz + (rot === 0 ? capa : 0)); m.rotation.y = rot;
-  if (rot !== 0) m.position.x = ox + (rot < 0 ? -capa : capa);
-  g.add(m);
-}
-function elipse(cx: number, cy: number, rx: number, ry: number, n = 12): [number, number][] {
-  return Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry] as [number, number]; });
-}
-
-/** Murales de colores planos sobre un muro: jaguar, rana, hojas y bloques geométricos. rot −π/2: muro oeste (s crece al sur); 0: muro sur (s crece al este). */
-function murales(g: THREE.Group, ox: number, oz: number, rot: number, s0: number, largo: number, tipo: 'jaguar' | 'bloques'): void {
-  const at = (s: number, t: number, color: string, pts: [number, number][], capa: number) => {
-    const px = rot === 0 ? ox + s0 : ox, pz = rot === 0 ? oz : oz + s0;
-    panel(g, pts.map(([x, y]) => [x + s, y + t] as [number, number]), color, px, pz, 0, rot, capa);
-  };
-  if (tipo === 'jaguar') {
-    const c = largo / 2;
-    at(c, 0, C.ocreClaro, [[-largo / 2 + 1, 0.3], [largo / 2 - 1, 0.3], [largo / 2 - 1, 3.3], [-largo / 2 + 1, 3.3]], 0.03); // fondo claro
-    at(c + 3.2, 0, '#2f9a96', [[-2.6, 0.3], [2.6, 0.3], [1.2, 3.2], [-2.6, 2.4]], 0.05); // capa turquesa
-    at(c + 3.4, 1.7, '#e8b934', elipse(0, 0, 2.0, 1.25), 0.07); // cabeza del jaguar
-    at(c + 2.2, 2.85, '#e8b934', elipse(0, 0, 0.5, 0.45, 8), 0.07); at(c + 4.6, 2.85, '#e8b934', elipse(0, 0, 0.5, 0.45, 8), 0.07); // orejas
-    for (const [x, y] of [[-0.9, 0.5], [0.2, 0.75], [1.0, 0.1], [-0.4, -0.5], [0.8, -0.6], [-1.4, -0.2]]) at(c + 3.4 + x, 1.7 + y, '#4a3318', elipse(0, 0, 0.17, 0.17, 6), 0.09); // manchas
-    at(c + 2.6, 1.95, '#f5e27a', elipse(0, 0, 0.3, 0.2, 8), 0.09); at(c + 4.2, 1.95, '#f5e27a', elipse(0, 0, 0.3, 0.2, 8), 0.09); // ojos
-    at(c + 3.4, 1.2, '#c97a6a', [[-0.35, 0.2], [0.35, 0.2], [0, -0.2]], 0.09); // nariz
-    at(c - 3.0, 1.9, '#8a4a3a', elipse(0, 0, 1.3, 0.8), 0.05); at(c - 3.9, 2.0, '#e6c93a', elipse(0, 0, 0.28, 0.28, 8), 0.07); // rana/serpiente
-    at(c - 2.6, 2.1, '#2a1a14', elipse(0, 0, 0.12, 0.12, 6), 0.09);
-    for (const [x, h, col] of [[-6.2, 1.8, '#3f8f4a'], [-5.2, 2.3, '#2e7a3e'], [-1.2, 1.2, '#3f8f4a'], [6.6, 1.5, '#2e7a3e'], [7.4, 2.1, '#3f8f4a']] as const) at(c + x, 0.3, col, [[-0.5, 0], [0.5, 0], [0, h]], 0.04); // hojas
-  } else {
-    const cols = ['#e86a4a', '#2f9a96', '#e8b934', '#8d5fb5', '#3f8f4a', '#f0a0c0', '#2c4f8a'];
-    for (let i = 0, s = 1.2; s < largo - 3; i++, s += 3.4 + (i % 3) * 0.8) {
-      at(s, 0, cols[i % cols.length], [[0, 0.4], [2.4 + (i % 2), 0.4], [2.0 + (i % 2), 3.2], [0.3, 3.4]], 0.03);
-      at(s + 1.2, 0, cols[(i + 3) % cols.length], elipse(0, 1.8, 0.8, 0.8, 8), 0.05);
-    }
-  }
-}
-
-/** Dimensiones de los muros del patio (marco local). */
-const MURO_OESTE = { a: 0.9, b0: 49.5, b1: 104.6, esp: 0.5, alto: 3.6 };
-const MURO_SUR = { b: 104.4, a0: 0.9, a1: 40.6, esp: 0.5, alto: 3.6 };
-
 export const manzanaUno: Landmark = {
   id: 288266786,
   name: 'Manzana Uno Espacio de Arte',
   height: H + 2.8,
-  solids(b: Building): Solid[] {
-    const { ox, oz, th } = marco(b);
-    const w = MURO_OESTE, s = MURO_SUR;
-    return [
-      rectSolid(ox, oz, th, w.a, (w.b0 + w.b1) / 2, w.esp, w.b1 - w.b0, w.alto),
-      rectSolid(ox, oz, th, (s.a0 + s.a1) / 2, s.b, s.a1 - s.a0, s.esp, s.alto),
-    ];
-  },
   build(b: Building): THREE.Object3D {
     const root = new THREE.Group();
     const { ox, oz, th } = marco(b);
@@ -168,14 +116,7 @@ export const manzanaUno: Landmark = {
     // zócalo
     box(g, 0.0, 55.9, -2.5, 11.6, 0, 0.5, C.cemento);
 
-    // muros del patio (ocre) con murales hacia afuera
-    const w = MURO_OESTE, s = MURO_SUR;
-    box(g, w.a - w.esp / 2, w.a + w.esp / 2, w.b0, w.b1, 0, w.alto, C.ocre);
-    box(g, s.a0, s.a1, s.b - s.esp / 2, s.b + s.esp / 2, 0, s.alto, C.ocre);
-    box(g, w.a - 0.4, w.a + 0.4, w.b0, w.b1, w.alto, w.alto + 0.18, C.adorno); // remate
-    box(g, s.a0, s.a1, s.b - 0.4, s.b + 0.4, s.alto, s.alto + 0.18, C.adorno);
-    murales(g, w.a - w.esp / 2, 0, -Math.PI / 2, w.b0 + 1, w.b1 - w.b0 - 2, 'jaguar'); // hacia Calle Independencia
-    murales(g, 0, s.b + s.esp / 2, 0, s.a0 + 0.5, s.a1 - s.a0 - 1, 'bloques'); // hacia Calle Ballivián
+    // el patio queda abierto hacia Calle Ingavi (sur) y Calle Independencia (oeste): no hay fachada ni muro sobre esas calles
 
     // patio: tabebuia rosado (el de la foto) y uno más chico
     for (const [a, bb, k] of [[24, 30, 1], [32, 58, 0.7]] as const) {
