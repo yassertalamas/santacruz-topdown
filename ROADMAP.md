@@ -83,7 +83,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Sentarse en los bancos, comprar café y manejar un auto propio.
 - [ ] Pendiente: formas de ganar dinero, guardar la partida, sonido del auto (cuando haya grabaciones).
 
-## Encargos (feat/misiones)
+## Encargos (feat/misiones) — ELIMINADOS en `feat/correcciones-1` (Yasser los quitó; las misiones nuevas se revisan después)
 - [x] Paso 1: un vendedor ofrece un encargo (E) y hay que llevar el café a alguien sentado en un banco.
 - [x] Paso 2: marcador sobre el destino, punto en el minimapa (amarillo = encargo, verde = entrega) y objetivo en el HUD.
 - [x] Paso 3: pago de Bs 3 y propina de hasta Bs 3 mientras el café siga caliente.
@@ -115,9 +115,18 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] 6 bandadas (~24 palomas) en suelo libre de la plaza y el atrio de la Catedral: picotean y caminan; si te acercás salen volando (más lejos cuanto más rápido venís, también en patineta o auto) y aterrizan a 9–18 m. La bandada entera se asusta. De noche duermen (no se ven). Config en `src/config/palomas.ts`.
 - [ ] Ideas: que se asusten también de la gente y los autos, que se posen en bancos y en la Catedral, migas de salteña que las atraen, arrullo (si hay sonido).
 
+## Ronda de correcciones (`feat/correcciones-1`)
+- [x] Encargos de café eliminados (UI, marcador, minimapa, diálogos, pruebas). La compra a vendedores sigue igual.
+- [x] Energía: correr gasta la mitad (`ENERGIA.correr` = 2.5 por segundo en `src/config/energia.ts`; antes 5).
+- [x] Vendedores de somó (carrito redondo) y raspadillos (cajón con hielo y sombrilla): mismo sistema que el café (`src/config/vendedores.ts`, `src/npc/Carritos.ts`).
+- [x] Monopatín eléctrico (plataforma, dos ruedas, poste y manubrio) en lugar de la patineta; el camba va de pie con las manos en el manubrio; el botón de subir/bajar aparece solo cuando sirve.
+- [x] Subir a cualquier auto o moto del tráfico (`src/vehicles/TomaVehiculo.ts`): solo si va a menos de 4 m/s; el conductor baja con las manos arriba, se aleja a pie, y el vehículo se queda donde lo dejás (máximo 6 dejados).
+- [x] Feria en el patio de la Manzana Uno (`src/landmarks/feria.ts`, `src/ambiente/Feria.ts`, `src/config/feria.ts`): 10 kioscos (cuadros, plantas, artesanías), banderines, pista de baile, 26 personas. `npm run test:feria` comprueba que no bloquea el paso.
+- [x] Casa Municipal de Cultura rehecha con geometría (sin la foto pegada).
+
 ## Continuar desde aquí (para una sesión nueva)
 
-**Hecho y en `main` (todo mergeado, nada publicado: Yasser dijo «todavía no publicarlo»):** mapa 3D del centro (OSM), Catedral, plaza con mobiliario, NPCs, patineta, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio, encargos de café, puestos de comida (salteñas y jugos), controles táctiles, pantalla de inicio (Iniciar / Continuar), pausa (P o botón táctil), barra de energía (correr gasta; comer, caminar, parado y sentado recuperan), hablar con la gente (E, globos con frases en camba en `src/config/dialogos.ts`) y palomas.
+**Hecho y en `main` (todo mergeado, nada publicado: Yasser dijo «todavía no publicarlo»):** mapa 3D del centro (OSM), Catedral, plaza con mobiliario, NPCs, monopatín eléctrico, tráfico, ciclo día/noche, sonido (solo con grabaciones propias en `sounds/`), bancos, café, auto propio (y cualquier auto o moto del tráfico), vendedores de café, somó y raspadillos, feria de la Manzana Uno, puestos de comida (salteñas y jugos), controles táctiles, pantalla de inicio (Iniciar / Continuar), pausa (P o botón táctil), barra de energía (correr gasta; comer, caminar, parado y sentado recuperan), hablar con la gente (E, globos con frases en camba en `src/config/dialogos.ts`) y palomas.
 
 **Decisión de Yasser:** NADA fuera de la plaza (no ampliar el mapa). Próximo trabajo: mejorar la plaza y su entorno inmediato.
 
@@ -127,7 +136,7 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
    - Las fotos son SOLO referencia (color, proporciones, ventanas, galerías, techos); nunca textura. Estilo low-poly de colores planos (ver CLAUDE.md). Fuentes: `images/` (de Yasser; revisar primero `images/plaza24`) y fotos de internet para lo que falte (Wikimedia Commons, etc.; solo mirarlas, no copiarlas al repo).
    - Los landmarks se hacen con `facadeBuilding` (`src/landmarks/generic.ts`) y datos en `src/landmarks/minor.ts` o un archivo propio (ejemplo: `casaGobierno.ts`).
 
-**Por probar a mano (Yasser no pudo, está en remote-control):** el auto al doblar, encargos, y todo lo nuevo en un celular real (táctil, pausa, energía, diálogos, palomas).
+**Por probar a mano (Yasser no pudo, está en remote-control):** el auto al doblar, tomar autos y motos del tráfico, la feria, el monopatín y todo lo nuevo en un celular real (táctil, pausa, energía, diálogos, palomas).
 
 **Ideas para después (sin decidir; excluyen salir de la plaza):** álbum de fotos de lugares, migas para las palomas, perros callejeros, más tipos de encargo, lluvia y surazo, mejoras con la plata, logros, Carnaval, sonidos propios en `sounds/`, controles con mando, publicar en GitHub Pages.
 

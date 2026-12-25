@@ -1,6 +1,6 @@
 interface CreditImage { building: string; title: string; author: string; license: string; licenseUrl: string; url: string; changes: string }
 
-/** Pantalla de créditos (tecla C): fotos de Wikimedia Commons usadas como textura + OpenStreetMap. */
+/** Pantalla de créditos (tecla C): OpenStreetMap y, si hubiera, fotos de Wikimedia Commons usadas en el juego (hoy ninguna). */
 export class Credits {
   private el = document.createElement('div');
 
@@ -25,6 +25,6 @@ export class Credits {
     const rows = images
       .map((i) => `<li><b>${esc(i.building)}</b><br><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> — ${esc(i.author)} — <a href="${esc(i.licenseUrl)}" target="_blank" rel="noopener">${esc(i.license)}</a><br><small>Cambios: ${esc(i.changes)}</small></li>`)
       .join('');
-    this.el.innerHTML = `<div class="panel"><h2>Créditos</h2><p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p><h3>Fotos (Wikimedia Commons)</h3><ul>${rows}</ul><p><small>El resto de edificios, árboles y monumentos son modelos procedurales. Pulsa C o Esc para cerrar.</small></p></div>`;
+    this.el.innerHTML = `<div class="panel"><h2>Créditos</h2><p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>${rows ? `<h3>Fotos (Wikimedia Commons)</h3><ul>${rows}</ul>` : ''}<p><small>El resto de edificios, árboles y monumentos son modelos procedurales. Pulsa C o Esc para cerrar.</small></p></div>`;
   }
 }

@@ -4,16 +4,11 @@
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licencia [ODbL](https://opendatacommons.org/licenses/odbl/).
 
 ## Texturas fotográficas usadas en el juego
-La Casa de Cultura procede de Wikimedia Commons; la Catedral, de fotos del autor del proyecto. Al ser **CC BY-SA 4.0** (Commons), las versiones modificadas
-(`public/assets/facades/*.webp`) se redistribuyen bajo la misma licencia.
-
-| Edificio (OSM) | Archivo en el repo | Original | Autor | Licencia | Cambios |
-|---|---|---|---|---|---|
-| Casa Municipal de Cultura (`302936318`) | `public/assets/facades/302936318.webp` | [File:Casa de la Cultura 24 de Sep.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_la_Cultura_24_de_Sep.jpg) | AriomPardo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | Recorte, corrección de perspectiva, 1024 px, WebP |
+Ninguna: todo el juego es low-poly con colores planos y geometría. La foto de la Casa de Cultura que se usaba como textura se quitó; el edificio se modeló con volumen, ventanas y puertas (ver `src/landmarks/casaCultura.ts`).
 
 ## Fotos usadas solo como referencia de forma/color (no incluidas en el repo)
 Wikimedia Commons, licencias libres; se miraron para modelar volúmenes, colores y arcadas, sin copiar píxeles:
-Casa de Gobierno de Santa Cruz de la Sierra (CC BY 2.0), Club Social 24 de Septiembre (CC BY-SA 4.0),
+Casa Municipal de Cultura (File:Casa de la Cultura 24 de Sep.jpg, AriomPardo, CC BY-SA 4.0), Casa de Gobierno de Santa Cruz de la Sierra (CC BY 2.0), Club Social 24 de Septiembre (CC BY-SA 4.0),
 Alcaldiasczdls (dominio público), Plaza 24 de Septiembre – 2026 a1/b2 (CC BY 4.0),
 Santacruzdelasierra.JPG y SCZBolPlaza.JPG (CC BY-SA 3.0), monumento a Warnes (CC BY-SA 2.0/4.0),
 Mandela tribute at Plaza 24 de Septiembre (CC BY-SA 3.0) y otras de la categoría de la plaza.
