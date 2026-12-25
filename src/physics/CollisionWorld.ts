@@ -79,6 +79,17 @@ export class CollisionWorld {
     }
   }
 
+  /** Vuelve a poner un sólido estático que se había quitado con `quitar` (el kiosco que se rearma). */
+  agregar(s: Solid): void {
+    if (this.solids.includes(s)) return;
+    this.solids.push(s);
+    const x0 = this.cx(s.minX), x1 = this.cx(s.maxX), z0 = this.cz(s.minZ), z1 = this.cz(s.maxZ);
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+      const k = cz * this.cols + cx, l = this.cells.get(k);
+      if (l) l.push(s); else this.cells.set(k, [s]);
+    }
+  }
+
   /** Quita un sólido estático del mundo (algo que se destruye: un kiosco). */
   quitar(s: Solid): void {
     const i = this.solids.indexOf(s);

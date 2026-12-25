@@ -62,7 +62,10 @@ const sobre = world.collides(cx, cz, 0.1);
 world.quitar(k0.solido);
 if (world.solids.length !== antes - 1) fail('quitar no sacó el sólido de la lista');
 if (sobre && world.collides(cx, cz, 0.1)) fail('el mostrador roto sigue siendo sólido');
-console.log(`kioscos destructibles: ${f.kioscos.length}; mostrador sólido antes: ${sobre}, después: ${world.collides(cx, cz, 0.1)}`);
+world.agregar(k0.solido);
+if (!world.collides(cx, cz, 0.1) && sobre) fail('el kiosco rearmado no volvió a ser sólido');
+if (world.solids.length !== antes) fail('agregar no devolvió el sólido');
+console.log(`kioscos destructibles: ${f.kioscos.length}; mostrador sólido antes: ${sobre}, tras rearmar: ${world.collides(cx, cz, 0.1)}`);
 
 console.log(failed ? 'RESULTADO: FALLA' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);

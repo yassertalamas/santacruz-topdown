@@ -15,7 +15,7 @@ export const IMPACTO = {
   lanzar: { base: 2.5, k: 0.55, max: 13, vyBase: 3, vyK: 0.18, giro: 7 },
   pedazosKiosco: 34,
   /** Cuántos segundos tarda en rearmarse un kiosco roto (0 = no se rearma). */
-  rearmarEn: 0,
+  rearmarEn: 60,
 } as const;
 
 const FRASES = ['¡Aaay!', '¡Epa, epa!', '¡Ay, mi madre!', '¡Fijate por dónde vas!', '¡Cuidado, pues!'];
@@ -35,7 +35,8 @@ export class Impactos {
     private readonly decir: (n: Npc, texto: string) => void = () => {},
   ) {}
 
-  update(): void {
+  update(dt = 1 / 60): void {
+    this.rearmar(dt);
     for (const a of this.autos()) {
       if (!a.ridden) continue;
       const v = Math.max(Math.abs(a.speed), a.vImpacto);
@@ -44,6 +45,19 @@ export class Impactos {
       const circ = circulosAuto(a.x, a.z, a.heading, a.espec);
       if (v >= IMPACTO.vKiosco) for (const k of this.kioscos()) if (!k.roto && this.tocaKiosco(k, circ, a.radio)) this.romper(k, fx, fz, v);
       if (v >= IMPACTO.vGente) this.lanzarGente(circ, a.radio, fx, fz, v);
+    }
+  }
+
+  /** Pasado `rearmarEn` s el kiosco vuelve entero, salvo que haya un vehículo encima (entonces espera). */
+  private rearmar(dt: number): void {
+    if (IMPACTO.rearmarEn <= 0) return;
+    for (const k of this.kioscos()) {
+      if (!k.roto) continue;
+      k.rotoT += dt;
+      if (k.rotoT < IMPACTO.rearmarEn) continue;
+      if (this.autos().some((a) => this.tocaKiosco(k, circulosAuto(a.x, a.z, a.heading, a.espec), a.radio + 0.3))) continue;
+      k.roto = false; k.rotoT = 0; k.grupo.visible = true;
+      this.world.agregar(k.solido);
     }
   }
 
@@ -58,7 +72,7 @@ export class Impactos {
 
   /** Rompe el kiosco: desaparece su malla y su mostrador, salen pedazos y quien lo atendía sale despedido. */
   romper(k: Kiosco, fx: number, fz: number, v: number): void {
-    k.roto = true;
+    k.roto = true; k.rotoT = 0;
     k.grupo.visible = false;
     this.world.quitar(k.solido);
     this.escombros.romper(k.x, k.z, k.colores, IMPACTO.pedazosKiosco, fx, fz, Math.min(8, 2 + v * 0.5));

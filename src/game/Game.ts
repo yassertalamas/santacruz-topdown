@@ -411,7 +411,7 @@ export class Game {
     this.audio.niveles.grillos = A.grillosNoche * est.noche;
     this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
-    if (!enMenu) { this.toma.update(Math.min(dt, 0.05)); this.impactos.update(); }
+    if (!enMenu) { this.toma.update(Math.min(dt, 0.05)); this.impactos.update(Math.min(dt, 0.05)); }
     this.escombros.update(Math.min(dt, 0.05));
 
     // El sol (y su frustum de sombras) sigue al jugador (o a lo que muestra el menú).
