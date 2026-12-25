@@ -38,8 +38,6 @@ import { torresCatedral } from '../landmarks/Catedral';
 import { Surface } from '../vehicles/Surface';
 import { VehicleManager } from '../vehicles/VehicleManager';
 import { Interacciones } from '../interaccion/Interacciones';
-import { Encargos } from '../misiones/Encargos';
-import { Marcador } from '../misiones/Marcador';
 import { cargar, guardar } from './guardado';
 import { INTERACCION } from '../config/interaccion';
 import { Energia } from './Energia';
@@ -69,9 +67,6 @@ export class Game {
   menu!: MenuInicio;
   vehicles!: VehicleManager;
   interacciones!: Interacciones;
-  encargos!: Encargos;
-  private readonly marcador = new Marcador();
-  private encargoEl = document.getElementById('encargo')!;
   private dineroEl = document.getElementById('dinero')!;
   private accionEl = document.getElementById('accion')!;
   surface!: Surface;
@@ -156,20 +151,17 @@ export class Game {
     // Patineta eléctrica aparcada en la calle junto a la plaza, orientada a lo largo de la calle.
     this.surface = new Surface(map);
     const spawn = this.findBoardSpawn(map);
-    this.encargos = new Encargos(() => this.npcs.npcs);
-    this.scene.add(this.marcador.mesh);
     // antes que los vehículos: al bajar de uno, la misma pulsación de E no debe sentar al jugador
     this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
-      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), this.encargos, lm.puestos, () => this.npcs.npcs);
+      () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), lm.puestos, () => this.npcs.npcs);
     this.interacciones.alHablar = (n, tema) => {
-      this.ultimaFrase = elegirFrase({ tipo: n.tipo, hora: this.reloj.hora, energia: this.energia.valor, llevandoPedido: this.encargos.estado === 'llevando', tema }, Math.random, this.ultimaFrase);
+      this.ultimaFrase = elegirFrase({ tipo: n.tipo, hora: this.reloj.hora, energia: this.energia.valor, tema }, Math.random, this.ultimaFrase);
       this.globos.mostrar(n, this.ultimaFrase);
     };
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
     this.debug.addExtra(() => this.interacciones.debugText());
-    this.debug.addExtra(() => this.encargos.debugText());
     this.interacciones.alSorbo = (c, n) => this.energia.comer(c === 'jugo' || c === 'salteña' ? c : 'café', n);
     // sólo se guarda con la partida en marcha: en la pantalla de inicio todavía no se eligió entre Continuar e Iniciar
     const salvar = () => { if (!this.menu?.abierto || !this.menu.titulo) guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora, energia: this.energia.valor }); };
@@ -364,7 +356,7 @@ export class Game {
     const portada = enMenu && this.menu.titulo;
     if (!enMenu) this.vehicles.update(dt, this.debug.enabled);
     this.world.setExtra([this.auto.solido()]);
-    if (!enMenu) { this.encargos.update(Math.min(dt, 0.05)); this.interacciones.update(Math.min(dt, 0.05)); }
+    if (!enMenu) { this.interacciones.update(Math.min(dt, 0.05)); }
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
     if (this.tactil) {
@@ -413,12 +405,7 @@ export class Game {
       this.streetEl.textContent = this.street.nearest(x, z, 40) ?? '—';
     }
 
-    const objetivo = this.encargos.objetivo;
-    this.marcador.update(dt, objetivo);
-    const texto = this.encargos.texto(x, z);
-    if (this.encargoEl.textContent !== texto) this.encargoEl.textContent = texto;
-    this.encargoEl.classList.toggle('hidden', !texto);
-    this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers(), objetivo);
+    this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers());
     this.debug.update(dt, x, z, this.player.speed, this.renderer);
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(() => this.frame());

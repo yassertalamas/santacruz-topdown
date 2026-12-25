@@ -15,7 +15,7 @@ Juego ambientado en el **casco viejo de Santa Cruz de la Sierra, Bolivia** (dent
 | Clic + ratón | Capturar el ratón (pointer lock) y girar la cámara; Esc lo libera |
 | Rueda | Acercar / alejar la cámara |
 | Q / E | Girar la cámara con el teclado |
-| E | Subir o bajar (patineta, auto), sentarse en un banco, comprar café, salteñas y jugos, aceptar y entregar encargos (el dinero y la hora se guardan en el navegador) |
+| E | Subir o bajar (patineta, auto), sentarse en un banco, comprar café, salteñas y jugos (el dinero y la hora se guardan en el navegador) |
 | N | Minimapa: zona cercana → mapa completo (con la plaza marcada) → oculto |
 | M | Silenciar el sonido |
 | T | Adelantar el reloj una hora |

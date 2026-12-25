@@ -19,8 +19,6 @@ export const DIALOGOS = {
   },
   /** Cuando andás con poca energía. */
   cansado: ['Estás pálido, hermano. Comé algo, pues.', 'Parecés recién levantado. Tomate un jugo, nomás.', 'No corrás tanto, pues. Despacito se llega.', 'Una salteñita te hace falta, chango.'],
-  /** Cuando llevás un pedido en la mano. */
-  pedido: ['Apurate, pues, que se enfría.', '¡Ya mismito! Andá nomás.', 'Ahí te espera alguien con el cafecito, ¿no?', 'Con cuidado, que no se derrame, mi vida.'],
   /** Por tipo de persona. */
   paseante: [
     'Aquí se está bien tranquilo, pues.',
@@ -41,7 +39,7 @@ export const DIALOGOS = {
     'Para el frío, para el calor… ¡para todo!',
     'Aquí te atiendo rapidito, mi vida.',
   ],
-  /** Lo que dice el vendedor cuando le comprás o aceptás su encargo. */
+  /** Lo que dice el vendedor cuando le comprás. */
   venta: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Con cuidado, que quema.', '¡Gracias, mi vida! Volvé cuando quieras.', 'Para vos, calentito, nomás.'],
   lustrabotas: [
     'Un brillito a esos zapatos, ¿qué dice?',

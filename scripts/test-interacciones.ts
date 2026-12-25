@@ -91,7 +91,7 @@ if (!it.aviso?.startsWith('No te alcanza') || (it.estado as string) !== 'libre' 
 console.log(`café: ${compras} compras con Bs 20`);
 
 // puestos de salteñas y jugos: el sitio del cliente está libre, se cobra y queda en la mano
-const q = new Interacciones(player as unknown as PlayerController, () => veh as unknown as VehicleManager, world, [], () => [], null, lm.puestos);
+const q = new Interacciones(player as unknown as PlayerController, () => veh as unknown as VehicleManager, world, [], () => [], lm.puestos);
 if (lm.puestos.length !== 2) fail(`puestos: ${lm.puestos.length}`);
 for (const puesto of lm.puestos) {
   player.x = puesto.x; player.z = puesto.z; q.sorbos = 0; q.dinero = 20;

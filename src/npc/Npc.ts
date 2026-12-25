@@ -166,12 +166,6 @@ export class Npc {
     return true;
   }
 
-  /** Sentado, se queda en el asiento hasta que le traigan su pedido. */
-  esperarPedido(): void { this.timer = Infinity; this.socio = null; this.gesticula = false; this.nota = 'esperando su café'; }
-
-  /** Recibe el pedido: bebe un rato sentado antes de levantarse. */
-  recibirPedido(): void { this.darTaza(); this.timer = 20; this.nota = 'con café'; }
-
   levantarse(): void {
     if (this.estado !== 'sentado' && this.estado !== 'sentarse') return;
     this.estado = 'levantarse'; this.gesticula = false; this.lustrando = false; this.nota = 'levantándose';
