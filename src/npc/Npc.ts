@@ -67,6 +67,9 @@ export class Npc {
   private sorboVista = 0;
   private reaccion = 0; private reaccionX = 0; private reaccionZ = 0;
   private atascado = 0; private ultimoX = 0; private ultimoZ = 0;
+  private reintentos = 0;
+  /** Lo más cerca que estuvo del punto de ruta actual y cuánto lleva sin mejorarlo. */
+  private mejorD = Infinity; private sinAvance = 0; private puntoI = -1;
   private cabezaBarrido = 0;
   private alTerminarParada: (() => void) | null = null;
   private esperaT = 3; private juegoT = 4; private jugandoT = 0;
@@ -176,7 +179,7 @@ export class Npc {
   irA(x: number, z: number, m: Mundo, alLlegar?: () => void): boolean {
     const r = m.navPara(this).ruta(this.x, this.z, x, z);
     if (!r || r.length === 0) return false;
-    this.ruta = r; this.rutaI = 0; this.alLlegar = alLlegar ?? null; this.atascado = 0;
+    this.ruta = r; this.rutaI = 0; this.alLlegar = alLlegar ?? null; this.atascado = 0; this.reintentos = 0; this.puntoI = -1;
     this.estado = this.patrulla ? 'patrullar' : 'caminar';
     return true;
   }
@@ -404,6 +407,7 @@ export class Npc {
     this.girar(Math.atan2(c.ex * dir, c.ez * dir), dt, 6);
     this.cabeza = Math.sin(this.gestoT * 1.7) * 0.9;
     this.cruceT += dt; this.cruceChequeo -= dt;
+    if (this.cruceT > C.cruces.paciencia) { this.cruce = null; this.cruceFin = null; this.irse = false; this.cabeza = 0; this.parado(0.5); this.nota = 'desiste de cruzar'; return; }
     if (this.cruceT > 1.2 && this.cruceChequeo <= 0) {
       this.cruceChequeo = 0.25;
       if (m.cruceLibre(c)) { m.cruceReservar(c); this.cruceReservado = true; this.estado = 'cruzar'; this.cruceT = 0; this.nota = 'cruzando la calle'; }
@@ -419,7 +423,7 @@ export class Npc {
     if (this.cruceReservado && lateral > c.semiCalzada + 0.3) { m.cruceLiberar(c); this.cruceReservado = false; }
     if (d < 0.5 || this.cruceT > 25) { this.terminarCruce(m); return; }
     const v = this.velocidad * 1.15, hx = dx / d, hz = dz / d;
-    const p = m.world.move(this.x, this.z, hx * v * dt, hz * v * dt, this.radio);
+    const p = this.paso(m, hx * v * dt, hz * v * dt, this.atascado > 1);
     this.x = p.x; this.z = p.z;
     this.girar(Math.atan2(hx, hz), dt, 9);
     this.cabeza *= 1 - Math.min(1, dt * 4);
@@ -427,8 +431,8 @@ export class Npc {
     this.amp += (Math.min(1, real / 1.2) - this.amp) * Math.min(1, dt * 8);
     this.fase += real * dt * 5.2;
     this.ultimoX = this.x; this.ultimoZ = this.z;
-    this.atascado = real < 0.12 ? this.atascado + dt : 0;
-    if (this.atascado > 2 && lateral > c.semiCalzada + 0.3) this.terminarCruce(m); // el resto del camino está bloqueado: se queda donde está
+    this.atascado = real < 0.12 ? this.atascado + dt : this.atascado > 1 ? this.atascado : 0;
+    if (this.atascado > 6 && lateral > c.semiCalzada + 0.3) this.terminarCruce(m); // el resto del camino está bloqueado: se queda donde está
   }
 
   private terminarCruce(m: Mundo): void {
@@ -444,7 +448,7 @@ export class Npc {
   }
 
   /** Esquiva al jugador y a otros NPCs (empuja suavemente). */
-  private apartarse(dt: number, m: Mundo): void {
+  private apartarse(dt: number, m: Mundo, soloJugador = false): void {
     if (sentado(this.estado)) return;
     let ax = 0, az = 0;
     const j = m.jugador;
@@ -462,7 +466,7 @@ export class Npc {
     }
     if (this.reaccion > 0) { this.reaccion -= dt; ax += this.reaccionX * C.patineta.empuje; az += this.reaccionZ * C.patineta.empuje; }
     // separación entre NPCs (los sentados no se apartan; el que vende no se mueve por el cliente)
-    for (const o of m.npcs) {
+    if (!soloJugador) for (const o of m.npcs) {
       if (o === this || !o.activo || sentado(o.estado)) continue;
       const ex = this.x - o.x, ez = this.z - o.z, e2 = ex * ex + ez * ez;
       if (e2 < C.separacion * C.separacion && e2 > 1e-6) { const e = Math.sqrt(e2), f = (1 - e / C.separacion) * 1.2; ax += (ex / e) * f; az += (ez / e) * f; }
@@ -478,18 +482,27 @@ export class Npc {
     let dx = wp[0] - this.x, dz = wp[1] - this.z;
     let d = Math.hypot(dx, dz);
     if (d < 0.4) { this.rutaI++; if (this.rutaI >= this.ruta.length) { this.finRuta(); return; } dx = this.ruta[this.rutaI][0] - this.x; dz = this.ruta[this.rutaI][1] - this.z; d = Math.hypot(dx, dz); }
+    // sin avanzar hacia el punto aunque se mueva (varios peleando por el mismo sitio, o dando vueltas contra algo)
+    if (this.puntoI !== this.rutaI) { this.puntoI = this.rutaI; this.mejorD = d; this.sinAvance = 0; }
+    else if (d < this.mejorD - 0.2) { this.mejorD = d; this.sinAvance = 0; }
+    else if ((this.sinAvance += dt) > C.sinAvanceSegundos) {
+      this.sinAvance = 0;
+      if (this.rutaI === this.ruta.length - 1 && d < 2) { this.finRuta(); return; } // está al lado: con eso llegó
+      this.atascado = C.atascoSegundos + 1;
+    }
     // frena si hay alguien delante muy cerca (se esquivan entre ellos)
     let v = this.velocidad * this.ritmoPareja();
     const hx = dx / (d || 1), hz = dz / (d || 1);
-    for (const o of m.npcs) {
+    const encerrado = this.reintentos > 0; // ya se trabó: pasa entre la gente y los vehículos parados
+    if (!encerrado) for (const o of m.npcs) {
       if (o === this || !o.activo || o === this.companero) continue;
       const ex = o.x - this.x, ez = o.z - this.z, e = Math.hypot(ex, ez);
       if (e < 1.1 && ex * hx + ez * hz > 0.4 * e) v *= 0.45;
     }
     if (this.reaccion > 0) v *= 0.2; // se detiene al apartarse de la patineta
-    const p = m.world.move(this.x, this.z, hx * v * dt, hz * v * dt, this.radio);
+    const p = this.paso(m, hx * v * dt, hz * v * dt, encerrado);
     this.x = p.x; this.z = p.z;
-    this.apartarse(dt, m);
+    this.apartarse(dt, m, encerrado);
     this.girar(Math.atan2(hx, hz), dt, 8);
     this.cabeza *= 1 - Math.min(1, dt * 4);
     const real = Math.hypot(this.x - this.ultimoX, this.z - this.ultimoZ) / Math.max(dt, 1e-3);
@@ -497,13 +510,21 @@ export class Npc {
     this.fase += real * dt * 5.2;
     this.ultimoX = this.x; this.ultimoZ = this.z;
     // atasco: si apenas avanza varios segundos, reintenta la ruta o se da por vencido
-    this.atascado = real < 0.12 ? this.atascado + dt : 0;
+    this.atascado = real < 0.12 || this.atascado > C.atascoSegundos ? this.atascado + dt : 0;
     if (this.atascado > C.atascoSegundos) {
       this.atascado = 0;
       const fin = this.ruta[this.ruta.length - 1];
       const r = m.navPara(this).ruta(this.x, this.z, fin[0], fin[1]);
-      if (r && r.length) { this.ruta = r; this.rutaI = 0; } else { this.ruta = []; this.alLlegar = null; this.cancelarAsiento(m); this.parado(1); }
+      // la navegación no ve los vehículos: tras varios intentos sin avanzar se rinde y decide otra cosa
+      if (r && r.length && ++this.reintentos <= C.reintentosRuta) { this.ruta = r; this.rutaI = 0; this.puntoI = -1; }
+      else { this.ruta = []; this.alLlegar = null; this.cancelarAsiento(m); this.cruce = null; this.cruceFin = null; this.irse = false; this.parado(1); }
     }
+  }
+
+  /** Un paso; quien ya se atascó una vez pasa entre los vehículos parados para no quedar encerrado en la calzada. */
+  private paso(m: Mundo, dx: number, dz: number, encerrado: boolean): { x: number; z: number } {
+    const mover = () => m.world.move(this.x, this.z, dx, dz, this.radio);
+    return encerrado ? m.world.sinVehiculos(mover) : mover();
   }
 
   private cancelarAsiento(m: Mundo): void { if (this.seat && this.estado !== 'sentado') { m.liberar(this.seat, this.id); this.seat = null; } }

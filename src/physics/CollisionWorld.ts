@@ -58,6 +58,7 @@ export class CollisionWorld {
   private readonly extra: Solid[] = [];
   private nExtra = 0;
   private conExtra = true;
+  private conMoviles = true;
   private readonly width: number;
   private readonly height: number;
 
@@ -123,6 +124,12 @@ export class CollisionWorld {
     try { f(); } finally { this.conExtra = true; }
   }
 
+  /** Ejecuta `f` sin ningún vehículo: para quien quedó encerrado entre ellos y tiene que salir (las paredes siguen valiendo). */
+  sinVehiculos<T>(f: () => T): T {
+    this.conMoviles = false;
+    try { return f(); } finally { this.conMoviles = true; }
+  }
+
   /** Sólidos cuyas celdas intersectan el cuadrado [x±r, z±r] (sin duplicados); con `moviles` incluye los vehículos. */
   private nearby(x: number, z: number, r: number, moviles = true): Solid[] {
     const out: Solid[] = [];
@@ -140,7 +147,7 @@ export class CollisionWorld {
         }
       }
     }
-    if (moviles) {
+    if (moviles && this.conMoviles) {
       for (let i = 0; i < this.nDyn; i++) if (toca(this.dyn[i], x, z, r)) out.push(this.dyn[i]);
       if (this.conExtra) for (let i = 0; i < this.nExtra; i++) if (toca(this.extra[i], x, z, r)) out.push(this.extra[i]);
     }

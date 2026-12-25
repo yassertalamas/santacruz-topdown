@@ -17,7 +17,7 @@ const rng = crearRng(1);
 const seats: Seat[] = [{ id: 0, kind: 'banco', x: 10, z: 10, yaw: 0, y: 0.52, acceso: [10, 11], furniture: 0, ocupadoPor: null }];
 let cruceLibre = false;
 const mundo: Mundo = {
-  world: { move: (x: number, z: number, dx: number, dz: number) => ({ x: x + dx, z: z + dz }), resolve: (x: number, z: number) => ({ x, z }) } as never,
+  world: { move: (x: number, z: number, dx: number, dz: number) => ({ x: x + dx, z: z + dz }), sinVehiculos: <T>(f: () => T) => f(), resolve: (x: number, z: number) => ({ x, z }) } as never,
   navPara: () => ({ ruta: (_ax: number, _az: number, bx: number, bz: number) => [[bx, bz]] }) as never,
   rng,
   npcs: [],

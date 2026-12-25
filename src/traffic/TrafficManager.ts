@@ -317,7 +317,9 @@ export class TrafficManager {
           if (!c.ocupado || c.calle !== v.carril.calle) continue;
           const dBorde = c.s[v.carril.indice] - c.semiLargo - (v.s + v.largo / 2);
           if (dBorde > 60 || dBorde < -c.semiLargo * 2 - v.largo) continue; // lejos o ya lo cruzó
-          if (dBorde < -0.5 && v.v > 1) continue; // ya está sobre el cruce: no puede frenar a tiempo
+          // ya pasó la línea: termina de cruzar (si frenara encima, taparía el cruce para siempre); a quien tenga delante
+          // en su pasillo igual lo respeta por `huecoObs`
+          if (dBorde < -0.5) continue;
           const h = dBorde - TRAFICO.cruce.lineaPare + C.huecoMinimo;
           if (h < hueco) { hueco = h; vl = 0; motivo = 'cede el paso en cruce peatonal'; tipo = 'cruce'; }
         }

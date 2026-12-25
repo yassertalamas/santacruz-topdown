@@ -22,7 +22,8 @@
     "test:dialogos": "tsx scripts/test-dialogos.ts",
     "test:palomas": "tsx scripts/test-palomas.ts",
     "test:feria": "tsx scripts/test-feria.ts",
-    "test:fachadas": "tsx scripts/test-fachadas.ts"
+    "test:fachadas": "tsx scripts/test-fachadas.ts",
+    "test:atascos": "tsx scripts/test-atascos.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",

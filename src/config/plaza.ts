@@ -35,6 +35,10 @@ export const PLAZA = {
     separacion: 0.9,
     /** Segundos casi sin avanzar antes de reintentar la ruta. */
     atascoSegundos: 2.5,
+    /** Cuántas veces vuelve a buscar ruta quien no avanza antes de desistir. */
+    reintentosRuta: 3,
+    /** Segundos sin acercarse al siguiente punto de la ruta (aunque se mueva) antes de darlo por atasco. */
+    sinAvanceSegundos: 6,
     /** Si el jugador se acerca caminando: radio (m) y fuerza con la que se apartan. */
     jugador: { radio: 2.4, empuje: 2.6 },
     /** Si el jugador pasa rápido en patineta: velocidad mínima (m/s), radio de reacción, duración (s) y fuerza del paso atrás. */
@@ -53,7 +57,7 @@ export const PLAZA = {
     ajedrezIniciales: 3,
     /** Comportamiento de la gente: pesos relativos de cada actividad y tiempos sentados (s). */
     /** Cruces peatonales: probabilidad de que quien sale/entra lo haga cruzando la calle con tráfico. */
-    cruces: { salir: 0.4, entrar: 0.35, extra: 3.5 },
+    cruces: { salir: 0.4, entrar: 0.35, extra: 3.5, /** Segundos esperando en el borde antes de desistir. */ paciencia: 45 },
     paseante: { pasear: 0.3, sentarse: 0.24, cafe: 0.14, ajedrez: 0.07, espectar: 0.06, lustrar: 0.04, gesticular: 0.08, cruzar: 0.05, sentadoMin: 18, sentadoMax: 45 },
     /** Segundos que pasa una persona en la plaza antes de irse por un borde (y entra otra). */
     vida: { min: 150, max: 420 },

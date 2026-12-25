@@ -446,7 +446,9 @@ export class NpcManager implements Mundo {
       if (!n.activo || (n.estado !== 'idle' && n.estado !== 'conversar')) continue;
       const r = this.trafico.calzada(n.x, n.z);
       if (!r) continue;
-      const q = this.nav.puntoTransitable(r.x + r.nx * (TRAFICO.cruce.semiCalzada + 1.6), r.z + r.nz * (TRAFICO.cruce.semiCalzada + 1.6));
+      // hacia la acera que le queda más cerca, así no tiene que atravesar el otro carril
+      const lado = (n.x - r.x) * r.nx + (n.z - r.z) * r.nz < 0 ? -1 : 1, d = lado * (TRAFICO.cruce.semiCalzada + 1.6);
+      const q = this.nav.puntoTransitable(r.x + r.nx * d, r.z + r.nz * d);
       if (q && n.irA(q[0], q[1], this)) n.nota = 'saliendo de la calzada';
     }
   }
