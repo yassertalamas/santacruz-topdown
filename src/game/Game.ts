@@ -155,14 +155,14 @@ export class Game {
     this.interacciones = new Interacciones(this.player, () => this.vehicles, this.world, this.seats,
       () => (this.npcs.cerrado ? [] : this.npcs.npcs.filter((n) => n.tipo === 'vendedor')), lm.puestos, () => this.npcs.npcs);
     this.interacciones.alHablar = (n, tema) => {
-      this.ultimaFrase = elegirFrase({ tipo: n.tipo, hora: this.reloj.hora, energia: this.energia.valor, tema }, Math.random, this.ultimaFrase);
+      this.ultimaFrase = elegirFrase({ tipo: n.tipo, producto: n.producto, hora: this.reloj.hora, energia: this.energia.valor, tema }, Math.random, this.ultimaFrase);
       this.globos.mostrar(n, this.ultimaFrase);
     };
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) this.interacciones.usar(); });
     this.vehicles = new VehicleManager(this.scene, this.player, this.world, [new Skateboard(this.world, this.surface, spawn.x, spawn.z, spawn.heading)]);
     this.debug.addExtra(() => this.vehicles.debugText());
     this.debug.addExtra(() => this.interacciones.debugText());
-    this.interacciones.alSorbo = (c, n) => this.energia.comer(c === 'jugo' || c === 'salteña' ? c : 'café', n);
+    this.interacciones.alSorbo = (c, n) => this.energia.comer(c, n);
     // sólo se guarda con la partida en marcha: en la pantalla de inicio todavía no se eligió entre Continuar e Iniciar
     const salvar = () => { if (!this.menu?.abierto || !this.menu.titulo) guardar({ dinero: this.interacciones.dinero, hora: this.reloj.hora, energia: this.energia.valor }); };
     setInterval(salvar, 5000);

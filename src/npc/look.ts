@@ -3,6 +3,8 @@
  * Los personajes son genéricos y low-poly; la ropa se inspira en los tipos de las fotos, no en personas concretas.
  */
 export type Ropa = 'camiseta' | 'camisa' | 'vestido' | 'chaleco' | 'uniforme';
+import { Producto } from '../config/vendedores';
+
 export type Sombrero = 'ninguno' | 'gorra' | 'sombrero' | 'marinero' | 'kepi' | 'casco';
 export type Pelo = 'corto' | 'largo' | 'calvo';
 
@@ -84,7 +86,9 @@ export function lookLustrabotas(rng: Rng): NpcLook {
 }
 
 /** Vendedor de café (fotos): chaqueta crema, pantalón y zapatos negros, gorra de plato blanca tipo marinero. */
-export function lookVendedor(rng: Rng): NpcLook {
+export function lookVendedor(rng: Rng, producto: Producto = 'café'): NpcLook {
+  if (producto === 'somó') return { ...lookVendedor(rng), colorTop: '#f4f4f0', colorBajo: '#3a3a3e', sombrero: 'gorra', colorSombrero: '#e7c14a' }; // delantal claro y gorra amarilla
+  if (producto === 'raspadillo') return { ...lookVendedor(rng), colorTop: '#4f8fc7', colorBajo: '#2b3a52', sombrero: 'gorra', colorSombrero: '#d6453d' };
   return {
     altura: 1.62 + rng() * 0.12, complexion: 0.95 + rng() * 0.2, piel: pick(rng, PALETA.piel.slice(1, 4)), pelo: 'calvo', colorPelo: '#b9b9b6',
     ropa: 'camisa', mangas: 'larga', falda: false, corto: false, colorTop: rng() < 0.5 ? '#f1e6c4' : '#f4e27a', colorBajo: '#1d1d20', colorZapato: '#1d1d20',

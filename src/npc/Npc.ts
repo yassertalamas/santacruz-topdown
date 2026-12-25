@@ -1,3 +1,4 @@
+import { Producto } from '../config/vendedores';
 import { CollisionWorld } from '../physics/CollisionWorld';
 import { Seat } from '../plaza/layout';
 import { PLAZA } from '../config/plaza';
@@ -72,6 +73,8 @@ export class Npc {
   // ── comportamiento de alto nivel (lo usa NpcManager) ──
   /** Vendedor: parado vendiendo; cliente atendido ahora. */
   vendiendo = false; cliente: Npc | null = null; clienteT = 0;
+  /** Lo que vende (solo vendedores). */
+  producto: Producto = 'café';
   /** Compañero de paseo (pareja) y si este es quien decide. */
   companero: Npc | null = null; lider = true;
   /** Segundos de vida en la plaza antes de irse por un borde (solo paseantes). */

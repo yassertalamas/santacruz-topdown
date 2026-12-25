@@ -8,7 +8,7 @@ export const ENERGIA = {
   quieto: 1.2,
   sentado: 2.5,
   /** Total que da cada comida (se reparte entre sus bocados). */
-  comida: { salteña: 35, jugo: 20, café: 10 },
+  comida: { salteña: 35, jugo: 20, café: 10, somó: 18, raspadillo: 12 },
   /** Con menos de esto no se puede correr; vuelve a poder al pasar `recupera`. */
   agotada: 0,
   recupera: 8,

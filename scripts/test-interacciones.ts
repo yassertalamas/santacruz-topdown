@@ -90,6 +90,20 @@ it.update(1 / 60); it.usar();
 if (!it.aviso?.startsWith('No te alcanza') || (it.estado as string) !== 'libre' || it.dinero !== 0) fail('sin dinero debe avisar y no vender');
 console.log(`café: ${compras} compras con Bs 20`);
 
+// somó y raspadillo: mismo mecanismo, otro precio y otro objeto en la mano
+for (const [producto, aviso, precio] of [['somó', 'Comprar somó (Bs 3)', 3], ['raspadillo', 'Comprar raspadillo (Bs 3)', 3]] as const) {
+  const v2 = new Npc(2, 'vendedor', lookVendedor(crearRng(4), producto), 600, 600);
+  v2.producto = producto; vendedores.length = 0; vendedores.push(v2);
+  it.dinero = 10; it.sorbos = 0; player.x = 601.5; player.z = 600;
+  it.update(1 / 60);
+  if (it.aviso !== aviso) fail(`sin aviso de ${producto}: ${it.aviso}`);
+  it.usar(); correr(3);
+  if (it.dinero !== 10 - precio || it.comida !== producto || it.sorbos <= 0) fail(`${producto}: dinero ${it.dinero}, en mano ${it.comida}, sorbos ${it.sorbos}`);
+  correr(60); if (it.sorbos !== 0) fail(`${producto} no se termina`);
+}
+console.log('somó y raspadillo: compra OK');
+it.dinero = 0; it.sorbos = 0;
+
 // puestos de salteñas y jugos: el sitio del cliente está libre, se cobra y queda en la mano
 const q = new Interacciones(player as unknown as PlayerController, () => veh as unknown as VehicleManager, world, [], () => [], lm.puestos);
 if (lm.puestos.length !== 2) fail(`puestos: ${lm.puestos.length}`);

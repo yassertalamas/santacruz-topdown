@@ -39,8 +39,22 @@ export const DIALOGOS = {
     'Para el frío, para el calor… ¡para todo!',
     'Aquí te atiendo rapidito, mi vida.',
   ],
+  vendedorSomo: [
+    '¡Somó fresquito, mi vida! Bs 3 nomás.',
+    'Llevá tu somó bien heladito, pues.',
+    'Con este calor, un somó es la gloria, hermano.',
+    '¡Somó, somó! Dulce y refrescante.',
+  ],
+  vendedorRaspadillo: [
+    '¡Raspadillo, raspadillo! De frutilla, limón y tamarindo.',
+    'Un raspadillo para el calor, ¿qué dice?',
+    'Con jarabe de colores, bien helado, Bs 3 nomás.',
+    'Hielo recién raspado, mi vida.',
+  ],
   /** Lo que dice el vendedor cuando le comprás. */
   venta: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Con cuidado, que quema.', '¡Gracias, mi vida! Volvé cuando quieras.', 'Para vos, calentito, nomás.'],
+  /** Venta de somó o raspadillo (bebida fría). */
+  ventaFria: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Bien heladito.', '¡Gracias, mi vida! Volvé cuando quieras.', 'Para vos, fresquito, nomás.'],
   lustrabotas: [
     'Un brillito a esos zapatos, ¿qué dice?',
     'Con esta lustrada vas a salir de gala, hermano.',

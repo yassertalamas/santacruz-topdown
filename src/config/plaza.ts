@@ -44,6 +44,9 @@ export const PLAZA = {
     gente: 26,
     parejasDeGente: 5,
     vendedores: 5,
+    /** Vendedores de somó (carrito redondo) y de raspadillos (carrito de hielo con sombrilla). */
+    somoseros: 2,
+    raspadilleros: 2,
     gendarmesParejas: 2,
     lustrabotas: 1,
     /** Mesas de ajedrez que empiezan con sus 2 jugadores sentados. */

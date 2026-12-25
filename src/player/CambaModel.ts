@@ -34,6 +34,8 @@ export class CambaModel {
   private seatY = 0.45;
   private readonly vaso = new THREE.Group();
   private readonly salteña = new THREE.Group();
+  private readonly somo = new THREE.Group();
+  private readonly raspa = new THREE.Group();
   private sip = 0; // 0 = vaso abajo, 1 = en la boca
   private sitTarget = 0;
   private ridePose = 0; // 0 = a pie, 1 = montado
@@ -85,7 +87,14 @@ export class CambaModel {
     add(this.vaso, cyl(0.04, 0.038, 0.025), C.hatBand, 0, 0.005, 0); // banda del vasito
     const masa = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshLambertMaterial({ color: '#e0a23f' }));
     masa.scale.set(1.25, 0.8, 0.8); this.salteña.add(masa); this.salteña.visible = false;
-    this.cup.add(this.vaso, this.salteña);
+    // somó: vaso alto con la bebida cremosa; raspadillo: vasito con un montículo de hielo de colores
+    add(this.somo, cyl(0.045, 0.035, 0.12), '#f3ead0', 0, 0.01, 0);
+    add(this.somo, cyl(0.047, 0.047, 0.012), C.white, 0, 0.07, 0);
+    add(this.raspa, cyl(0.04, 0.028, 0.07), C.white, 0, -0.005, 0);
+    const hielo = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.09, 7), new THREE.MeshLambertMaterial({ color: '#e0394f', flatShading: true }));
+    hielo.position.set(0, 0.07, 0); this.raspa.add(hielo);
+    this.somo.visible = this.raspa.visible = false;
+    this.cup.add(this.vaso, this.salteña, this.somo, this.raspa);
     this.cup.position.set(0, -0.3, 0.05);
     this.cup.visible = false;
     this.elbowR.add(this.cup);
@@ -123,8 +132,9 @@ export class CambaModel {
   }
 
   /** Vaso (o salteña) en la mano; `sip` 0..1 lo lleva a la boca. */
-  setCup(visible: boolean, sip = 0, salteña = false): void {
-    this.cup.visible = visible; this.sip = sip; this.vaso.visible = !salteña; this.salteña.visible = salteña;
+  setCup(visible: boolean, sip = 0, tipo: string = 'café'): void {
+    this.cup.visible = visible; this.sip = sip;
+    this.vaso.visible = tipo === 'café' || tipo === 'jugo'; this.salteña.visible = tipo === 'salteña'; this.somo.visible = tipo === 'somó'; this.raspa.visible = tipo === 'raspadillo';
   }
 
   get riding(): boolean { return this.rideTarget === 1; }

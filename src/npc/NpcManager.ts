@@ -1,3 +1,4 @@
+import { Producto } from '../config/vendedores';
 import * as THREE from 'three';
 import { CollisionWorld } from '../physics/CollisionWorld';
 import { MapData } from '../map/MapData';
@@ -56,7 +57,7 @@ export class NpcManager implements Mundo {
     this.navAncha = new Navigation(map, world, surface, RADIO_NAV * 2.1);
     this.render = new NpcRenderer(capacidad);
     this.carritos = new Carritos(8);
-    scene.add(this.render.mesh, this.carritos.mesh);
+    scene.add(this.render.mesh, this.carritos.grupo);
     this.calcularSalidas();
     this.debug = new DebugNpc(this);
   }
@@ -93,11 +94,14 @@ export class NpcManager implements Mundo {
       const n = this.crear('lustrabotas', lookLustrabotas(this.rng), seat.x, seat.z, seat.yaw);
       if (n) n.sentarInstantaneo(seat, this, Infinity);
     }
-    // vendedores de café
-    for (let i = 0; i < P.vendedores; i++) {
-      const [x, z] = sitio(this.navAncha);
-      const n = this.crear('vendedor', lookVendedor(this.rng), x, z, this.rng() * 6.28);
-      if (n) { n.ancho = true; n.empujaCarrito = true; n.parado(1 + this.rng() * 4); }
+    // vendedores con carrito: café, somó y raspadillos
+    const vendedores: [Producto, number][] = [['café', P.vendedores], ['somó', P.somoseros], ['raspadillo', P.raspadilleros]];
+    for (const [producto, cantidad] of vendedores) {
+      for (let i = 0; i < cantidad; i++) {
+        const [x, z] = sitio(this.navAncha);
+        const n = this.crear('vendedor', lookVendedor(this.rng, producto), x, z, this.rng() * 6.28);
+        if (n) { n.producto = producto; n.ancho = true; n.empujaCarrito = true; n.parado(1 + this.rng() * 4); }
+      }
     }
     // gendarmes en pareja, cada una con su ruta
     this.crearGendarmes();

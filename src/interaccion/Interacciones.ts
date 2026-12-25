@@ -4,6 +4,7 @@ import { PLAYER_RADIUS, PlayerController } from '../player/PlayerController';
 import { Seat } from '../plaza/layout';
 import { Npc } from '../npc/Npc';
 import { COMERCIOS, Comida } from '../config/comercios';
+import { PRODUCTOS, Producto } from '../config/vendedores';
 import { Puesto } from '../landmarks/comercios';
 import { DIALOGOS } from '../config/dialogos';
 import { VehicleManager } from '../vehicles/VehicleManager';
@@ -32,10 +33,10 @@ export class Interacciones {
   private conversador: Npc | null = null;
   private hablaT = 0;
   /** Avisa cada vez que se traga un bocado: qué comida y de cuántos bocados era. */
-  alSorbo?: (comida: Comida | 'café', total: number) => void;
+  alSorbo?: (comida: Comida | Producto, total: number) => void;
   private sorboT = 0;
   /** Lo que tiene en la mano mientras `sorbos` > 0. */
-  comida: Comida | 'café' = 'café';
+  comida: Comida | Producto = 'café';
   private puesto: Puesto | null = null;
   private t = 0;
   private desde = { x: 0, z: 0, yaw: 0 };
@@ -58,7 +59,7 @@ export class Interacciones {
     if (v.state !== 'foot') return;
     if (this.estado === 'sentado') { this.levantarse(); return; }
     if (this.estado !== 'libre' || v.nearby) return;
-    if (this.vendedor) { if (this.dinero >= C.cafe.precio) this.comprar(this.vendedor); } else if (this.puesto) this.comprarEnPuesto(this.puesto); else if (this.conversador) this.hablar(this.conversador); else if (this.cercano) this.sentarse(this.cercano);
+    if (this.vendedor) { if (this.dinero >= PRODUCTOS[this.vendedor.producto].precio) this.comprar(this.vendedor); } else if (this.puesto) this.comprarEnPuesto(this.puesto); else if (this.conversador) this.hablar(this.conversador); else if (this.cercano) this.sentarse(this.cercano);
   }
 
   private hablar(n: Npc): void {
@@ -87,7 +88,7 @@ export class Interacciones {
     this.enMano();
   }
 
-  private enMano(sip = 0): void { this.player.model.setCup(this.sorbos > 0, sip, this.comida === 'salteña'); }
+  private enMano(sip = 0): void { this.player.model.setCup(this.sorbos > 0, sip, this.comida); }
 
   private comprar(n: Npc): void {
     const p = this.player;
@@ -110,7 +111,7 @@ export class Interacciones {
     p.heading = Math.atan2(n.x - p.x, n.z - p.z);
     this.colocar(p.x, p.z, p.heading);
     if (!n.activo || this.t >= C.cafe.atencion) {
-      if (n.activo) { this.dinero -= C.cafe.precio; this.comida = 'café'; this.sorbos = C.cafe.sorbos; this.sorboT = 0; }
+      if (n.activo) { const pr = PRODUCTOS[n.producto]; this.dinero -= pr.precio; this.comida = n.producto; this.sorbos = pr.sorbos; this.sorboT = 0; }
       this.liberar();
     }
   }
@@ -122,7 +123,7 @@ export class Interacciones {
     const f = (this.sorboT - C.cafe.entreSorbos) / C.cafe.duracionSorbo;
     if (f >= 1) {
       this.sorbos--; this.sorboT = 0;
-      this.alSorbo?.(this.comida, this.comida === 'café' ? C.cafe.sorbos : COMERCIOS.puestos.find((p) => p.tipo === this.comida)!.bocados);
+      this.alSorbo?.(this.comida, this.comida in PRODUCTOS ? PRODUCTOS[this.comida as Producto].sorbos : COMERCIOS.puestos.find((p) => p.tipo === this.comida)!.bocados);
     }
     this.enMano(f > 0 && f < 1 ? Math.sin(f * Math.PI) : 0);
   }
@@ -155,7 +156,7 @@ export class Interacciones {
         ? this.puestos.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < COMERCIOS.alcance) ?? null : null;
       this.conversador = libre && !this.vendedor && !this.puesto ? this.personaCercana(this.asientoLibre() ? DIALOGOS.alcanceCerca : DIALOGOS.alcance) : null; // junto a un banco libre, sólo si la persona está pegada a vos
       this.cercano = libre && !this.vendedor && !this.puesto && !this.conversador ? this.asientoLibre() : null;
-      if (this.vendedor) this.aviso = this.dinero >= C.cafe.precio ? `Comprar café (Bs ${C.cafe.precio})` : `No te alcanza para el café (Bs ${C.cafe.precio})`;
+      if (this.vendedor) { const pr = PRODUCTOS[this.vendedor.producto]; this.aviso = this.dinero >= pr.precio ? `${pr.comprar} (Bs ${pr.precio})` : `No te alcanza (Bs ${pr.precio})`; }
       else if (this.puesto) { const i = this.puesto.info; this.aviso = this.dinero >= i.precio ? `${i.comprar} (Bs ${i.precio})` : `No te alcanza (Bs ${i.precio})`; }
       else if (this.conversador) this.aviso = 'Hablar';
       else if (this.cercano) this.aviso = 'Sentarte';
