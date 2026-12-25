@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AUTO as C } from '../config/auto';
 import { CollisionWorld, Dinamico } from '../physics/CollisionWorld';
 import { CambaModel } from '../player/CambaModel';
-import { Peatonal } from '../plaza/layout';
+import { Peatonal, getPlazaLayout } from '../plaza/layout';
 import { modeloGeo, ruedaGeo } from '../traffic/modelos';
 import { CameraRig, RideInput, Rideable, VehicleHud } from './Rideable';
 import { Surface } from './Surface';
@@ -18,13 +18,19 @@ const circulosDe = (e: EspecAuto) => { const r = radioDe(e); return [-(e.largo /
 const PASO = 0.25;
 const DESVIOS = [0.05, -0.05, 0.1, -0.1, 0.17, -0.17];
 /** Una moto es más ágil que un auto: cierra más, acelera más y llega más rápido. */
-const MOTO = { batalla: 1.25, giroMax: 0.75, accel: 5.5, turboAccel: 8, maxSpeed: 13, turboSpeed: 18, interactRadius: 2.4 } as const;
+/** Moto: giro más suave que antes (giroMax 0.75 → 0.5, se cierra más con la velocidad y el volante responde más lento). */
+const MOTO = { batalla: 1.25, giroMax: 0.5, giroPorVelocidad: 0.2, respuestaGiro: 4, accel: 5.5, turboAccel: 8, maxSpeed: 13, turboSpeed: 18, interactRadius: 2.4 } as const;
 
 /** Centros de los círculos de un auto en (x, z) con rumbo `h`. */
 export function circulosAuto(x: number, z: number, h: number, e: EspecAuto = ESPEC_PROPIO): [number, number][] {
   return circulosDe(e).map((o) => [x + Math.sin(h) * o, z + Math.cos(h) * o]);
 }
 export const RADIO_AUTO = radioDe(ESPEC_PROPIO);
+
+/** ¿(x, z) está dentro de la plaza? Ahí los vehículos pueden entrar (siguen chocando con edificios, árboles y mobiliario). */
+function enPlaza(x: number, z: number): boolean {
+  try { return getPlazaLayout().inPlaza(x, z); } catch { return false; }
+}
 
 /** ¿(x, z) está en una calle peatonal? */
 export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number, margen = 0): boolean {
@@ -39,7 +45,7 @@ export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number
 }
 
 /**
- * Sedán conducible: modelo de bicicleta (gira según avanza), solo circula por calzada no peatonal, choca con edificios,
+ * Sedán conducible: modelo de bicicleta (gira según avanza), circula por calzada no peatonal o por la plaza, choca con edificios,
  * bolardos y vehículos, y frena solo ante las personas (no atropella).
  */
 export class Auto implements Rideable {
@@ -73,7 +79,7 @@ export class Auto implements Rideable {
   private readonly rect: Dinamico;
   readonly radio: number;
   private readonly batalla: number;
-  private readonly P: { giroMax: number; accel: number; turboAccel: number; maxSpeed: number; turboSpeed: number };
+  private readonly P: { giroMax: number; giroPorVelocidad: number; respuestaGiro: number; accel: number; turboAccel: number; maxSpeed: number; turboSpeed: number };
   /** Altura del asiento (m) donde se sienta el conductor. */
   private readonly asientoY: number;
 
@@ -83,7 +89,7 @@ export class Auto implements Rideable {
     this.id = moto ? 'moto' : 'auto'; this.name = this.id;
     this.radio = radioDe(espec);
     this.batalla = moto ? MOTO.batalla : espec.largo * (C.batalla / C.largo);
-    this.P = moto ? MOTO : { giroMax: C.giroMax, accel: C.accel, turboAccel: C.turboAccel, maxSpeed: C.maxSpeed, turboSpeed: C.turboSpeed };
+    this.P = moto ? MOTO : { giroMax: C.giroMax, giroPorVelocidad: C.giroPorVelocidad, respuestaGiro: 6, accel: C.accel, turboAccel: C.turboAccel, maxSpeed: C.maxSpeed, turboSpeed: C.turboSpeed };
     this.interactRadius = moto ? MOTO.interactRadius : C.interactRadius;
     this.prompts = moto ? { mount: 'Subir a la moto', dismount: 'Bajar de la moto' } : { mount: 'Subir al auto', dismount: 'Bajar del auto' };
     this.rect = { x: 0, z: 0, yaw: 0, hw: this.radio, hl: espec.largo / 2 };
@@ -137,7 +143,7 @@ export class Auto implements Rideable {
       this.speed = this.speed < cap ? Math.min(cap, this.speed + a * dt) : Math.max(cap, this.speed - C.coastDecel * 2 * dt);
     } else this.speed = acercar(this.speed, 0, C.coastDecel * dt);
 
-    this.steer += (inp.steer - this.steer) * Math.min(1, dt * 8);
+    this.steer += (inp.steer - this.steer) * Math.min(1, dt * this.P.respuestaGiro);
     this.mover(dt);
 
     this.rueda += (this.speed / 0.31) * dt;
@@ -147,7 +153,7 @@ export class Auto implements Rideable {
     this.syncObject();
   }
 
-  private anguloMax(): number { return this.P.giroMax / (1 + C.giroPorVelocidad * Math.abs(this.speed)); }
+  private anguloMax(): number { return this.P.giroMax / (1 + this.P.giroPorVelocidad * Math.abs(this.speed)); }
 
   /** Hueco (m) hasta la persona más próxima en la dirección de la marcha. */
   private huecoPersona(dir: number): number {
@@ -202,7 +208,7 @@ export class Auto implements Rideable {
   estorbos(x: number, z: number, h: number): number {
     let n = 0;
     for (const [cx, cz] of circulosAuto(x, z, h, this.espec)) if (this.world.collides(cx, cz, this.radio)) n++;
-    if (!this.surface.isRoad(x, z) || enPeatonal(this.peatonales, x, z, 0.5)) n++;
+    if (!enPlaza(x, z) && (!this.surface.isRoad(x, z) || enPeatonal(this.peatonales, x, z, 0.5))) n++;
     return n;
   }
 
