@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AUTO as C } from '../config/auto';
 import { CollisionWorld, Dinamico } from '../physics/CollisionWorld';
 import { CambaModel } from '../player/CambaModel';
-import { Peatonal, getPlazaLayout } from '../plaza/layout';
+import { Peatonal } from '../plaza/layout';
 import { modeloGeo, ruedaGeo } from '../traffic/modelos';
 import { CameraRig, RideInput, Rideable, VehicleHud } from './Rideable';
 import { Surface } from './Surface';
@@ -27,18 +27,6 @@ export function circulosAuto(x: number, z: number, h: number, e: EspecAuto = ESP
 }
 export const RADIO_AUTO = radioDe(ESPEC_PROPIO);
 
-/** ¿(x, z) está dentro de la plaza? Ahí los vehículos pueden entrar (siguen chocando con edificios, árboles y mobiliario). */
-function enPlaza(x: number, z: number): boolean {
-  try {
-    const L = getPlazaLayout();
-    if (L.inPlaza(x, z)) return true;
-    // franja de acera pegada a la plaza (unos 7 m): es el paso entre la calzada y la plaza
-    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; if (L.inPlaza(x + Math.cos(a) * ACERA_PLAZA, z + Math.sin(a) * ACERA_PLAZA)) return true; }
-    return false;
-  } catch { return false; }
-}
-const ACERA_PLAZA = 7;
-
 /** ¿(x, z) está en una calle peatonal? */
 export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number, margen = 0): boolean {
   for (const p of peatonales) {
@@ -52,7 +40,7 @@ export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number
 }
 
 /**
- * Sedán conducible: modelo de bicicleta (gira según avanza), circula por calzada no peatonal o por la plaza, choca con edificios,
+ * Sedán conducible: modelo de bicicleta (gira según avanza), circula por cualquier suelo (calzada, acera, plaza, Manzana Uno), choca con edificios,
  * bolardos y vehículos, y frena solo ante las personas (no atropella).
  */
 export class Auto implements Rideable {
@@ -90,7 +78,7 @@ export class Auto implements Rideable {
   /** Altura del asiento (m) donde se sienta el conductor. */
   private readonly asientoY: number;
 
-  constructor(private readonly world: CollisionWorld, private readonly surface: Surface, private readonly peatonales: readonly Peatonal[], x: number, z: number, heading: number, readonly espec: EspecAuto = ESPEC_PROPIO) {
+  constructor(private readonly world: CollisionWorld, _surface: Surface, _peatonales: readonly Peatonal[], x: number, z: number, heading: number, readonly espec: EspecAuto = ESPEC_PROPIO) {
     this.x = x; this.z = z; this.heading = heading;
     const moto = espec.tipo === 'moto';
     this.id = moto ? 'moto' : 'auto'; this.name = this.id;
@@ -211,11 +199,10 @@ export class Auto implements Rideable {
     return n === 0 || (antes > 0 && n <= antes); // si ya estaba atascado, puede salir
   }
 
-  /** Cuántas cosas estorban en esa pose: círculos que tocan algo, más salirse de la calzada o entrar a una peatonal. */
+  /** Cuántas cosas estorban en esa pose: círculos que tocan algo (edificios, árboles, mobiliario, gente). Puede ir por cualquier suelo: calzada, acera, plaza o Manzana Uno. */
   estorbos(x: number, z: number, h: number): number {
     let n = 0;
     for (const [cx, cz] of circulosAuto(x, z, h, this.espec)) if (this.world.collides(cx, cz, this.radio)) n++;
-    if (!enPlaza(x, z) && (!this.surface.isRoad(x, z) || enPeatonal(this.peatonales, x, z, 0.5))) n++;
     return n;
   }
 
