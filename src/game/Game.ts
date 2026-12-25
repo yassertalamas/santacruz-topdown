@@ -25,6 +25,7 @@ import { MenuInicio } from './MenuInicio';
 import { esTactil, TouchControls } from './TouchControls';
 import { Auto, circulosAuto, enPeatonal, RADIO_AUTO } from '../vehicles/Auto';
 import { TomaVehiculo } from '../vehicles/TomaVehiculo';
+import { Feria } from '../ambiente/Feria';
 import { getPeatonales } from '../plaza/layout';
 import { Skateboard } from '../vehicles/Skateboard';
 import { Ciclo } from '../ambiente/Ciclo';
@@ -64,6 +65,7 @@ export class Game {
   /** El auto del jugador más los autos y motos que tomó del tráfico (los que dejó en la calle siguen siendo sólidos). */
   autos: Auto[] = [];
   toma!: TomaVehiculo;
+  feria: Feria | null = null;
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
@@ -179,6 +181,7 @@ export class Game {
     });
     this.npcs = new NpcManager(map, this.world, this.surface, this.seats, this.scene);
     this.npcs.poblar();
+    if (lm.feria) { this.feria = new Feria(this.npcs, lm.feria, crearRng(555)); this.debug.addExtra(() => `feria: ${this.feria!.total} personas`); }
     this.debug.addExtra(() => this.npcs.debugText(this.camera));
     for (const v of this.npcs.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     this.traffic = new TrafficManager(red, this.scene, calles.cruces, calles.peatonales);

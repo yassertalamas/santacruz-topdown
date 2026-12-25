@@ -75,6 +75,10 @@ export class Npc {
   vendiendo = false; cliente: Npc | null = null; clienteT = 0;
   /** Lo que vende (solo vendedores). */
   producto: Producto = 'café';
+  /** Si no es null, este NPC no piensa ni camina solo: lo anima otro sistema (la feria) cada frame. */
+  animador: ((dt: number) => void) | null = null;
+  /** 0..1: baila (brazos en alto y balanceo). */
+  baila = 0;
   /** Compañero de paseo (pareja) y si este es quien decide. */
   companero: Npc | null = null; lider = true;
   /** Segundos de vida en la plaza antes de irse por un borde (solo paseantes). */

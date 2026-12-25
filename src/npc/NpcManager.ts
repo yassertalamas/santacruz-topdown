@@ -52,7 +52,7 @@ export class NpcManager implements Mundo {
   /** NPCs actualizados este frame (el resto espera por el LOD). */
   actualizados = 0;
 
-  constructor(private readonly map: MapData, readonly world: CollisionWorld, surface: Surface, readonly seats: Seat[], scene: THREE.Scene, capacidad = 64) {
+  constructor(private readonly map: MapData, readonly world: CollisionWorld, surface: Surface, readonly seats: Seat[], scene: THREE.Scene, capacidad = 96) {
     this.nav = new Navigation(map, world, surface);
     this.navAncha = new Navigation(map, world, surface, RADIO_NAV * 2.1);
     this.render = new NpcRenderer(capacidad);
@@ -192,6 +192,14 @@ export class NpcManager implements Mundo {
       case 'gendarme': if (n.patrulla) n.reanudarPatrulla(this); else n.parado(3); break;
       default: if (!n.lider && n.companero?.activo) this.seguirLider(n); else this.pensarPaseante(n);
     }
+  }
+
+  /** Crea una persona que no piensa sola: la anima `animador` cada frame (la gente de la feria). */
+  crearAnimada(look: NpcLook, x: number, z: number, yaw: number, animador: (dt: number) => void): Npc | null {
+    const n = this.crear('paseante', look, x, z, yaw);
+    if (!n) return null;
+    n.vida = Infinity; n.animador = animador; n.nota = 'gente de la feria';
+    return n;
   }
 
   /** Crea al conductor de un vehículo que el jugador va a tomar: sentado dentro, quieto hasta que `soltarConductor` lo deja ir. */
@@ -397,7 +405,7 @@ export class NpcManager implements Mundo {
 
   /** Ajusta la plaza a la hora: si sobra gente se va; los puestos cierran y abren. */
   private ajustarHorario(): void {
-    const activos = this.npcs.filter((n) => n.tipo === 'paseante' && n.activo && !n.irse);
+    const activos = this.npcs.filter((n) => n.tipo === 'paseante' && n.activo && !n.irse && !n.animador);
     let exceso = activos.length - this.objetivoGente();
     // los que se van se eligen al azar; se marcan para salir en su próxima decisión
     for (let i = activos.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [activos[i], activos[j]] = [activos[j], activos[i]]; }
@@ -476,6 +484,7 @@ export class NpcManager implements Mundo {
     this.frame++; this.actualizados = 0;
     for (const n of this.npcs) {
       if (!n.activo) continue;
+      if (n.animador) { n.animador(dt); this.render.escribir(n); this.actualizados++; continue; } // gente de la feria: la anima `Feria`
       const d = Math.hypot(n.x - J.x, n.z - J.z), paso = d < L.cerca ? 1 : d < L.media ? L.pasoMedio : L.pasoLejos;
       n.dtAcum += dt;
       if (paso > 1 && (this.frame + n.id) % paso !== 0) continue;

@@ -5,6 +5,7 @@ import { casaCultura } from './casaCultura';
 import { casaGobierno } from './casaGobierno';
 import { clubSocial } from './clubSocial';
 import { createComercios, Puesto } from './comercios';
+import { createFeria, FeriaInfo } from './feria';
 import { edificioArgentina } from './edificioArgentina';
 import { Ctx, Landmark } from './kit';
 import { minorLandmarks } from './minor';
@@ -31,6 +32,8 @@ export interface LandmarkSet {
   seats: Seat[];
   /** Puestos de comida donde se puede comprar. */
   puestos: Puesto[];
+  /** Feria del patio de la Manzana Uno (null si falla): puntos donde se ponen vendedores, curiosos y bailarines. */
+  feria: FeriaInfo | null;
 }
 
 export function createLandmarks(map: MapData): LandmarkSet {
@@ -62,5 +65,10 @@ export function createLandmarks(map: MapData): LandmarkSet {
     const c = createComercios(map);
     group.add(c.group); solids = [...solids, ...c.solids]; puestos = c.puestos;
   } catch (e) { console.warn('[landmarks] fallo al construir los puestos', e); }
-  return { group, replaced, heights, solids, seats, puestos };
+  let feria: FeriaInfo | null = null;
+  try {
+    feria = createFeria(map);
+    if (feria) { group.add(feria.group); solids = [...solids, ...feria.solids]; }
+  } catch (e) { console.warn('[landmarks] fallo al construir la feria', e); }
+  return { group, replaced, heights, solids, seats, puestos, feria };
 }

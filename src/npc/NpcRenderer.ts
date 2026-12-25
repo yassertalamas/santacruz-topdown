@@ -107,6 +107,7 @@ export class NpcRenderer {
         if (alzar > 0) { up = up + (0.95 - up) * alzar; el = el + (2.05 - el) * alzar; } // sorbo: la taza sube a la boca
       } else if (npc.gesticula) { up = 0.5 + 0.2 * Math.sin(npc.gestoT * 4 + 1); el = 1.0; }
       if (npc.empujaCarrito && !npc.gesticula && !(lado === 1 && npc.taza)) { up = 1.1; el = 0.35; } // manos en el mango del carrito
+      if (npc.baila > 0) { const o = lado * Math.PI; up = up * (1 - npc.baila) + (1.7 + 0.5 * Math.sin(npc.gestoT * 5 + o)) * npc.baila; el = el * (1 - npc.baila) + (0.6 + 0.3 * Math.sin(npc.gestoT * 5 + o + 1)) * npc.baila; } // baila: brazos en alto
       if (npc.lustrando) { up = 1.05 + 0.3 * Math.sin(npc.gestoT * 13 + lado * Math.PI); el = 0.95; } // frota el zapato con el trapo
       if (lado === 1 && npc.jugando > 0) { up = up * (1 - npc.jugando) + (0.9 + 0.1 * Math.sin(npc.gestoT * 3)) * npc.jugando; el = el * (1 - npc.jugando) + 0.8 * npc.jugando; } // mueve una pieza
       const shoulder = J1.copy(RU).multiply(T.makeTranslation(sgn * (tw / 2 + 0.05), sh, 0)).multiply(M.makeRotationX(-up));
