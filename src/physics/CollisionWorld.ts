@@ -79,6 +79,19 @@ export class CollisionWorld {
     }
   }
 
+  /** Quita un sólido estático del mundo (algo que se destruye: un kiosco). */
+  quitar(s: Solid): void {
+    const i = this.solids.indexOf(s);
+    if (i >= 0) this.solids.splice(i, 1);
+    const x0 = this.cx(s.minX), x1 = this.cx(s.maxX), z0 = this.cz(s.minZ), z1 = this.cz(s.maxZ);
+    for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+      const l = this.cells.get(cz * this.cols + cx);
+      if (!l) continue;
+      const j = l.indexOf(s);
+      if (j >= 0) l.splice(j, 1);
+    }
+  }
+
   private cx(x: number): number { return Math.min(this.cols - 1, Math.max(0, Math.floor(x / CELL))); }
   private cz(z: number): number { return Math.min(this.rows - 1, Math.max(0, Math.floor(z / CELL))); }
 

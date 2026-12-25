@@ -53,5 +53,16 @@ if (alcanzables !== f.mirar.length) fail('hay puestos a los que no se llega: los
 const sA = f.mirar[0], sB = f.mirar[f.mirar.length - 1];
 if (!visto[celda(sA.x, sA.z)] || !visto[celda(sB.x, sB.z)]) fail('no se comunican las dos filas');
 
+// kioscos destructibles: cada uno tiene su malla y su mostrador; al romperlo el mostrador deja de ser sólido
+if (f.kioscos.length !== n) fail(`kioscos destructibles: ${f.kioscos.length} (esperados ${n})`);
+const k0 = f.kioscos[0];
+const antes = world.solids.length, c0 = Math.cos(k0.th), s0 = Math.sin(k0.th);
+const cx = k0.ox + k0.a * c0 + (k0.b + (k0.b > 30 ? -1 : 1) * 0.9) * s0, cz = k0.oz - k0.a * s0 + (k0.b + (k0.b > 30 ? -1 : 1) * 0.9) * c0; // sobre el mostrador
+const sobre = world.collides(cx, cz, 0.1);
+world.quitar(k0.solido);
+if (world.solids.length !== antes - 1) fail('quitar no sacó el sólido de la lista');
+if (sobre && world.collides(cx, cz, 0.1)) fail('el mostrador roto sigue siendo sólido');
+console.log(`kioscos destructibles: ${f.kioscos.length}; mostrador sólido antes: ${sobre}, después: ${world.collides(cx, cz, 0.1)}`);
+
 console.log(failed ? 'RESULTADO: FALLA' : 'RESULTADO: OK');
 process.exit(failed ? 1 : 0);

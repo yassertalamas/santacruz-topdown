@@ -62,7 +62,7 @@ export class NpcRenderer {
     const seatY = npc.seat?.y ?? 0.5;
     const dy = sit * (seatY + 0.06 - HIP_Y * s), back = -0.1 * s * sit;
     V.set(npc.x + Math.sin(npc.yaw) * back, dy + npc.y, npc.z + Math.cos(npc.yaw) * back);
-    E.set(0, npc.yaw, 0); Q.setFromEuler(E);
+    E.set(npc.tumba, npc.yaw, 0, 'YXZ'); Q.setFromEuler(E); // tumba: giro hacia delante/atrás (lanzado por un vehículo)
     R.compose(V, Q, SC.set(s, s, s));
 
     // tronco hacia delante (lustrando): giro alrededor de la cadera

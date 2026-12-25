@@ -79,6 +79,10 @@ export class Npc {
   animador: ((dt: number) => void) | null = null;
   /** 0..1: baila (brazos en alto y balanceo). */
   baila = 0;
+  /** Lanzado por un vehículo: vuela, queda un rato en el suelo y se levanta. null = normal. */
+  lanzado: { vx: number; vy: number; vz: number; giro: number; fase: 'aire' | 'suelo' | 'levanta'; t: number; boca: number } | null = null;
+  /** Giro del cuerpo hacia delante/atrás (rad): 0 de pie, ±1.5 tendido. */
+  tumba = 0;
   /** Compañero de paseo (pareja) y si este es quien decide. */
   companero: Npc | null = null; lider = true;
   /** Segundos de vida en la plaza antes de irse por un borde (solo paseantes). */
@@ -117,6 +121,54 @@ export class Npc {
     this.irse = false; this.vida = Infinity; this.nota = ''; this.activo = true; this.atascado = 0; this.ultimoX = x; this.ultimoZ = z;
     this.reaccion = 0; this.alTerminarParada = null; this.cabezaBarrido = 0; this.mirarA = null;
     this.cruce = null; this.cruceFin = null; this.cruceReservado = false;
+  }
+
+  /** Un vehículo lo golpea: sale despedido (cartoon: vuela, cae, queda tendido un momento y se levanta). */
+  lanzar(vx: number, vz: number, vy: number, giro: number, m: Mundo): void {
+    if (this.lanzado) return;
+    if (this.seat) m.liberar(this.seat, this.id);
+    this.seat = null; this.sit = 0; this.estado = 'idle'; this.ruta = []; this.alLlegar = null; this.cruce = null; this.cruceFin = null; this.cruceReservado = false;
+    this.vendiendo = false; this.cliente = null; this.lustrando = false; this.taza = false; this.jugando = 0; this.inclina = 0; this.cabezaX = 0;
+    this.gesticula = false; this.baila = 0; this.amp = 0; this.timer = 1; this.irse = false;
+    this.lanzado = { vx, vy: vy, vz, giro, fase: 'aire', t: 0, boca: this.id % 2 ? 1 : -1 };
+  }
+
+  /** Mientras está lanzado (lo llama NpcManager en lugar de `update`). */
+  volar(dt: number, m: Mundo): void {
+    const L = this.lanzado;
+    if (!L) return;
+    L.t += dt;
+    if (L.fase === 'aire') {
+      L.vy -= 9.8 * dt;
+      const nx = this.x + L.vx * dt, nz = this.z + L.vz * dt;
+      if (!m.world.collides(nx, this.z, 0.3)) this.x = nx; else L.vx *= -0.2;
+      if (!m.world.collides(this.x, nz, 0.3)) this.z = nz; else L.vz *= -0.2;
+      this.y = Math.max(0, this.y + L.vy * dt);
+      this.tumba += L.giro * dt;
+      this.yaw += L.giro * 0.15 * dt;
+      this.fase += dt * 14; this.amp = 1; // piernas y brazos patalean
+      if (this.y <= 0 && L.vy < 0) {
+        // cae: queda tendido (boca arriba o boca abajo)
+        L.fase = 'suelo'; L.t = 0; this.y = 0; this.amp = 0;
+        this.tumba = Math.atan2(Math.sin(this.tumba), Math.cos(this.tumba));
+        L.vx *= 0.3; L.vz *= 0.3;
+      }
+    } else if (L.fase === 'suelo') {
+      // resbala un poco y se acomoda tendido
+      const f = Math.max(0, 1 - dt * 4);
+      L.vx *= f; L.vz *= f;
+      const nx = this.x + L.vx * dt, nz = this.z + L.vz * dt;
+      if (!m.world.collides(nx, nz, 0.3)) { this.x = nx; this.z = nz; }
+      this.tumba += (L.boca * 1.5 - this.tumba) * Math.min(1, dt * 10);
+      this.y += (0.1 - this.y) * Math.min(1, dt * 10);
+      if (L.t > 2.6) { L.fase = 'levanta'; L.t = 0; }
+    } else {
+      const k = Math.min(1, L.t / 0.9);
+      this.tumba = L.boca * 1.5 * (1 - k);
+      this.y = 0.1 * (1 - k);
+      if (k >= 1) { this.lanzado = null; this.tumba = 0; this.y = 0; this.timer = 0.5; this.estado = 'idle'; }
+    }
+    this.cabeza *= 1 - Math.min(1, dt * 4);
   }
 
   // ── órdenes ──

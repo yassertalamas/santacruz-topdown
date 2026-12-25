@@ -7,8 +7,22 @@ import { lambert, mergeByMaterial } from './kit';
 
 /** Punto de la feria en el mundo, con hacia dónde mira (yaw del mundo). */
 export interface PuntoFeria { x: number; z: number; yaw: number }
+/** Un kiosco que se puede destruir: su malla propia, su mostrador sólido y su huella (marco local de la manzana). */
+export interface Kiosco {
+  grupo: THREE.Group;
+  solido: Solid;
+  /** Centro en el mundo. */
+  x: number; z: number;
+  /** Huella en el marco local de la Manzana Uno: centro (a, b), medias dimensiones, y el marco (origen, giro). */
+  a: number; b: number; mediaAncho: number; mediaFondo: number;
+  ox: number; oz: number; th: number;
+  /** Colores para los pedazos cuando se rompe. */
+  colores: string[];
+  roto: boolean;
+}
 export interface FeriaInfo {
   group: THREE.Group;
+  kioscos: Kiosco[];
   solids: Solid[];
   /** Quien atiende cada kiosco (detrás del mostrador, mirando al pasillo). */
   vendedores: PuntoFeria[];
@@ -139,16 +153,22 @@ export function createFeria(map: MapData): FeriaInfo | null {
 
   const root = new THREE.Group(), g = new THREE.Group();
   g.position.set(ox, 0, oz); g.rotation.y = th; root.add(g);
-  const solids: Solid[] = [], vendedores: PuntoFeria[] = [], mirar: PuntoFeria[] = [];
+  const solids: Solid[] = [], vendedores: PuntoFeria[] = [], mirar: PuntoFeria[] = [], kioscos: Kiosco[] = [];
+  const aparte = new THREE.Group(); // cada kiosco se funde por separado (para poder romperlo)
 
   let k = 0;
   for (const fila of F.filas) {
     fila.a.forEach((a, i) => {
       const ki = kiosco(fila.tipos[i], k++);
-      ki.position.set(a, 0, fila.b); ki.rotation.y = fila.mira > 0 ? 0 : Math.PI; g.add(ki);
+      ki.position.set(a, 0, fila.b); ki.rotation.y = fila.mira > 0 ? 0 : Math.PI;
+      const sostén = new THREE.Group(); sostén.position.set(ox, 0, oz); sostén.rotation.y = th; sostén.add(ki);
       // el mostrador es lo único sólido: entre kioscos quedan pasos libres
       const zc = F.kiosco.fondo / 2 - 0.55, bz = fila.b + fila.mira * zc;
-      solids.push(rectSolid(ox, oz, th, a, bz, F.kiosco.ancho - 0.1, 0.62, 1));
+      const solido = rectSolid(ox, oz, th, a, bz, F.kiosco.ancho - 0.1, 0.62, 1);
+      solids.push(solido);
+      const [kx, kz] = mundo(a, fila.b), [c1, c2] = TELAS[(k - 1) % TELAS.length];
+      kioscos.push({ grupo: mergeByMaterial(sostén), solido, x: kx, z: kz, a, b: fila.b, mediaAncho: F.kiosco.ancho / 2, mediaFondo: F.kiosco.fondo / 2, ox, oz, th, colores: [c1, c2, c1, c2, MADERA, MADERA, TABLA, POSTE, '#efe6cf', '#c9a24a', '#3f8a48', '#2f6fb0'], roto: false });
+      aparte.add(kioscos[kioscos.length - 1].grupo);
       const [vx, vz] = mundo(a, fila.b - fila.mira * 0.1);
       vendedores.push({ x: vx, z: vz, yaw: yawDe(0, fila.mira) });
       for (const dx of [-0.9, 0.9]) { const [mx, mz] = mundo(a + dx, fila.b + fila.mira * (F.kiosco.fondo / 2 + 0.75)); mirar.push({ x: mx, z: mz, yaw: yawDe(0, -fila.mira) }); }
@@ -183,6 +203,6 @@ export function createFeria(map: MapData): FeriaInfo | null {
 
   const [bx, bz] = mundo(cp.a, cp.b);
   const group = mergeByMaterial(root);
-  group.add(cartel);
-  return { group, solids, vendedores, mirar, baile: { x: bx, z: bz, radio: cp.radio } };
+  group.add(cartel, aparte);
+  return { group, kioscos, solids, vendedores, mirar, baile: { x: bx, z: bz, radio: cp.radio } };
 }

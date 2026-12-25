@@ -123,6 +123,8 @@ Estos puntos pertenecen a la capa de **colisión específica de Phaser** (`src/m
 - [x] Subir a cualquier auto o moto del tráfico (`src/vehicles/TomaVehiculo.ts`): solo si va a menos de 4 m/s; el conductor baja con las manos arriba, se aleja a pie, y el vehículo se queda donde lo dejás (máximo 6 dejados).
 - [x] Feria en el patio de la Manzana Uno (`src/landmarks/feria.ts`, `src/ambiente/Feria.ts`, `src/config/feria.ts`): 10 kioscos (cuadros, plantas, artesanías), banderines, pista de baile, 26 personas. `npm run test:feria` comprueba que no bloquea el paso.
 - [x] Casa Municipal de Cultura rehecha con geometría (sin la foto pegada).
+- [x] Auto y moto: giro de la moto más suave; pueden ir por cualquier suelo (acera, plaza, Manzana Uno), solo los frenan edificios y objetos.
+- [x] Choques (`src/vehicles/Impactos.ts`, `src/ambiente/Escombros.ts`): los kioscos de la feria se rompen en pedazos al chocarlos a más de 1.5 m/s (no se rearman: recargar la página) y la gente por la que se pasa de cerca sale despedida, cae y se levanta (`Npc.lanzar/volar`). Todo ajustable en `IMPACTO`.
 
 ## Continuar desde aquí (para una sesión nueva)
 

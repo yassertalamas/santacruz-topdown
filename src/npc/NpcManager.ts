@@ -484,6 +484,7 @@ export class NpcManager implements Mundo {
     this.frame++; this.actualizados = 0;
     for (const n of this.npcs) {
       if (!n.activo) continue;
+      if (n.lanzado) { n.volar(dt, this); this.render.escribir(n); this.actualizados++; continue; } // lanzado por un vehículo
       if (n.animador) { n.animador(dt); this.render.escribir(n); this.actualizados++; continue; } // gente de la feria: la anima `Feria`
       const d = Math.hypot(n.x - J.x, n.z - J.z), paso = d < L.cerca ? 1 : d < L.media ? L.pasoMedio : L.pasoLejos;
       n.dtAcum += dt;

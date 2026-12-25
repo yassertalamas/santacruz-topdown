@@ -62,7 +62,11 @@ export class Auto implements Rideable {
   /** Frenando por una persona delante (para el HUD de depuración y las pruebas). */
   cediendo = false;
   stats = { choques: 0 };
-  /** Personas a las que no se puede arrollar. */
+  /** Si es true no frena ante la gente (el choque lo resuelve `Impactos`: salen despedidos). */
+  atropella = false;
+  /** Velocidad (m/s) con la que chocó contra algo sólido en el último `update` (0 si no chocó). */
+  vImpacto = 0;
+  /** Personas a las que no se puede arrollar (si `atropella` es false). */
   gente: () => Iterable<{ x: number; z: number }> = () => [];
 
   private steer = 0;
@@ -128,6 +132,7 @@ export class Auto implements Rideable {
     if (dt <= 0) return;
     const inp = input ?? { throttle: 0, brake: 0, steer: 0, turbo: false };
     this.braking = this.ridden && inp.brake > 0;
+    this.vImpacto = 0;
 
     if (!this.ridden) this.speed = acercar(this.speed, 0, C.brakeDecel * dt);
     else if (inp.brake > 0) {
@@ -165,7 +170,7 @@ export class Auto implements Rideable {
   private mover(dt: number): void {
     this.cediendo = false;
     if (Math.abs(this.speed) < 1e-4) return;
-    const dir = Math.sign(this.speed), hueco = this.huecoPersona(dir);
+    const dir = Math.sign(this.speed), hueco = this.atropella ? Infinity : this.huecoPersona(dir);
     let avance = Math.abs(this.speed) * dt;
     if (hueco < Infinity) {
       const vmax = Math.sqrt(2 * C.frenoPersona * Math.max(0, hueco - C.holguraPersona));
@@ -184,6 +189,7 @@ export class Auto implements Rideable {
         for (const c of [h, this.heading, ...DESVIOS.map((d) => wrap(this.heading + d))]) if (this.cabe(c, ds * dir, antes)) { h2 = c; break; }
         if (h2 === null) {
           if (Math.abs(this.speed) > 2) this.stats.choques++;
+          this.vImpacto = Math.max(this.vImpacto, Math.abs(this.speed));
           this.speed = 0;
           return;
         }

@@ -26,6 +26,8 @@ import { esTactil, TouchControls } from './TouchControls';
 import { Auto, circulosAuto, enPeatonal, RADIO_AUTO } from '../vehicles/Auto';
 import { TomaVehiculo } from '../vehicles/TomaVehiculo';
 import { Feria } from '../ambiente/Feria';
+import { Escombros } from '../ambiente/Escombros';
+import { Impactos } from '../vehicles/Impactos';
 import { getPeatonales } from '../plaza/layout';
 import { Skateboard } from '../vehicles/Skateboard';
 import { Ciclo } from '../ambiente/Ciclo';
@@ -66,6 +68,8 @@ export class Game {
   autos: Auto[] = [];
   toma!: TomaVehiculo;
   feria: Feria | null = null;
+  escombros = new Escombros();
+  impactos!: Impactos;
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
@@ -208,11 +212,14 @@ export class Game {
     this.auto = new Auto(this.world, this.surface, getPeatonales(), sitio.x, sitio.z, sitio.heading);
     this.auto.gente = () => this.npcs.npcs.filter((p) => p.activo);
     this.vehicles.añadir(this.auto);
+    this.auto.atropella = true;
     this.autos = [this.auto];
+    this.scene.add(this.escombros.mesh);
+    this.impactos = new Impactos(this.world, this.escombros, () => this.autos, () => this.npcs.npcs, () => lm.feria?.kioscos ?? [], this.npcs, (n, t) => this.globos.mostrar(n, t));
     this.world.setExtra(this.autos.map((a) => a.solido()));
     // autos y motos del tráfico: se pueden tomar (el conductor baja de buena manera) y quedan donde se dejan
     this.toma = new TomaVehiculo(this.player, this.vehicles, this.traffic, this.npcs, this.world, this.surface, getPeatonales(), () => this.npcs.npcs.filter((p) => p.activo));
-    this.toma.alCrear = (a) => this.autos.push(a);
+    this.toma.alCrear = (a) => { a.atropella = true; this.autos.push(a); };
     this.toma.alQuitar = (a) => { this.autos = this.autos.filter((o) => o !== a); };
     this.toma.alHablar = (n, texto) => this.globos.mostrar(n, texto);
     this.vehicles.externo = (x, z) => this.toma.candidato(x, z);
@@ -404,7 +411,8 @@ export class Game {
     this.audio.niveles.grillos = A.grillosNoche * est.noche;
     this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
-    if (!enMenu) this.toma.update(Math.min(dt, 0.05));
+    if (!enMenu) { this.toma.update(Math.min(dt, 0.05)); this.impactos.update(); }
+    this.escombros.update(Math.min(dt, 0.05));
 
     // El sol (y su frustum de sombras) sigue al jugador (o a lo que muestra el menú).
     const { x, z } = portada ? this.menu.encuadrar(dt, this.camera) : this.player;
