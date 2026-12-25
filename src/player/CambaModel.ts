@@ -40,8 +40,9 @@ export class CambaModel {
   private sitTarget = 0;
   private ridePose = 0; // 0 = a pie, 1 = montado
   private rideTarget = 0;
-  private rideLean = 0;
   private rideSpeed = 0;
+  private gripH = 0.9;
+  private gripDz = 0.35;
   private phase = 0;
   private amount = 0; // 0 = quieto, 1 = animación completa
 
@@ -116,13 +117,14 @@ export class CambaModel {
   }
 
   /**
-   * Postura de patinador: de lado (el modelo debe girarse 90° respecto a la tabla), piernas abiertas con las
-   * rodillas «flexionadas» (cuerpo más bajo), brazos abiertos y sombrero que se echa atrás con la velocidad.
-   * @param lean inclinación lateral de la tabla (rad), @param speed velocidad con signo (m/s)
+   * Postura sobre el monopatín eléctrico: de pie mirando hacia adelante, rodillas algo flexionadas, torso inclinado
+   * y las dos manos en los puños del manubrio (los brazos se calculan para llegar a ellos).
+   * @param speed velocidad con signo (m/s),
+   * @param gripH altura de los puños sobre la plataforma (m), @param gripDz distancia hacia adelante desde donde se para (m)
    */
-  setRiding(on: boolean, lean = 0, speed = 0): void {
+  setRiding(on: boolean, speed = 0, gripH = 0.9, gripDz = 0.35): void {
     this.rideTarget = on ? 1 : 0;
-    this.rideLean = lean; this.rideSpeed = speed;
+    this.rideSpeed = speed; this.gripH = gripH; this.gripDz = gripDz;
   }
 
   /** Sentado (piernas a 90°) sobre un asiento a `seatY` metros del suelo. */
@@ -186,20 +188,28 @@ export class CambaModel {
 
   private updateRide(dt: number): void {
     const k = this.ridePose, t = performance.now() / 1000;
-    const wobble = Math.sin(t * 7) * 0.05 * Math.min(1, Math.abs(this.rideSpeed) / 6);
-    const spread = 0.38 * k;
-    this.legL.rotation.set(0, 0, -spread);
-    this.legR.rotation.set(0, 0, spread);
-    this.armL.rotation.set(0, 0, (-1.15 + wobble - this.rideLean * 0.8) * k);
-    this.armR.rotation.set(0, 0, (1.15 + wobble - this.rideLean * 0.8) * k);
-    // Rodillas flexionadas: el cuerpo baja lo que suben los pies al abrir las piernas, y un poco más.
-    this.body.position.y = -(0.9 * (1 - Math.cos(spread)) + 0.09 * k);
-    this.body.rotation.set(0, 0, 0);
-    this.body.rotation.x = 0.1 * k; // ligera inclinación del torso hacia delante
+    const wobble = Math.sin(t * 7) * 0.02 * Math.min(1, Math.abs(this.rideSpeed) / 6);
+    // piernas: cadera adelante y rodilla atrás, para bajar el cuerpo sin mover los pies
+    const crouch = 0.04 * k, lean = 0.06 * k;
+    this.legL.rotation.set(-0.2 * k, 0, -0.04 * k);
+    this.legR.rotation.set(-0.2 * k, 0, 0.04 * k);
+    this.kneeL.rotation.x = this.kneeR.rotation.x = 0.4 * k;
+    this.body.position.y = -crouch;
+    this.body.rotation.set(lean, 0, 0);
+    // brazos: se resuelve el alcance hasta los puños (dos segmentos: brazo 0.2 y antebrazo 0.27)
+    const L1 = 0.2, L2 = 0.27;
+    const dz = this.gripDz - 1.35 * Math.sin(lean), dy = this.gripH - (-crouch + 1.35 * Math.cos(lean));
+    const dist = Math.min(Math.hypot(dz, dy), L1 + L2 - 0.005), phi = Math.atan2(dz, -dy);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist))));
+    const beta = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - dist * dist) / (2 * L1 * L2))));
+    for (const [arm, elbow] of [[this.armL, this.elbowL], [this.armR, this.elbowR]] as const) {
+      arm.rotation.set(k * (-(phi - alpha) - lean + wobble), 0, 0);
+      elbow.rotation.x = -beta * k;
+    }
     // Sombrero: el viento lo echa hacia atrás (opuesto al avance) y lo hace bambolear.
     const wind = Math.min(1, Math.abs(this.rideSpeed) / 12);
     this.hat.rotation.set(0, 0, 0);
-    this.hat.rotation.z = (wind * 0.22 + Math.sin(t * 9) * 0.03 * wind) * k * Math.sign(this.rideSpeed || 1);
+    this.hat.rotation.x = -(wind * 0.22 + Math.sin(t * 9) * 0.03 * wind) * k * Math.sign(this.rideSpeed || 1);
     void dt;
   }
 }

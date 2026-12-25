@@ -9,15 +9,16 @@ import { Surface } from './Surface';
 const GRAVITY_HOP = 22;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Patineta eléctrica: física arcade (inercia, giro dependiente de la velocidad), colisiones, bordillos y batería. */
+/** Monopatín eléctrico: física arcade (inercia, giro dependiente de la velocidad), colisiones, bordillos y batería. */
 export class Skateboard implements Rideable {
   readonly id = 'patineta';
-  readonly name = 'patineta';
+  readonly name = 'monopatín';
   readonly object = new THREE.Group();
   readonly seat = new THREE.Object3D();
-  readonly seatYaw = -Math.PI / 2;
+  /** El conductor va de pie mirando hacia adelante. */
+  readonly seatYaw = 0;
   readonly interactRadius = C.interactRadius;
-  readonly prompts = { mount: 'Subir a la patineta', dismount: 'Bajar' };
+  readonly prompts = { mount: 'Subir al monopatín', dismount: 'Bajar' };
 
   x: number;
   z: number;
@@ -41,7 +42,7 @@ export class Skateboard implements Rideable {
     this.x = x; this.z = z; this.heading = heading;
     this.parts = createSkateboardModel();
     this.object.add(this.parts.tilt);
-    this.seat.position.set(0, this.parts.deckTop, 0);
+    this.seat.position.set(0, this.parts.deckTop, this.parts.standZ);
     this.parts.tilt.add(this.seat);
     this.syncObject();
   }
@@ -53,7 +54,7 @@ export class Skateboard implements Rideable {
   dismount(): void { this.ridden = false; }
   consumeCrash(): { vx: number; vz: number } | null { const c = this.pendingCrash; this.pendingCrash = null; return c; }
 
-  posarConductor(model: CambaModel): void { model.setRiding(true, this.lean, this.speed); }
+  posarConductor(model: CambaModel): void { model.setRiding(true, this.speed, this.parts.grips.y - this.parts.deckTop, this.parts.grips.z - this.parts.standZ); }
 
   update(dtRaw: number, input: RideInput | null): void {
     const dt = Math.min(dtRaw, 0.05);
@@ -205,7 +206,7 @@ export class Skateboard implements Rideable {
 
   debugText(): string {
     const i = this.lastInput;
-    return `patineta: ${(Math.abs(this.speed) * 3.6).toFixed(0)} km/h · batería ${this.battery.toFixed(0)}% · rumbo ${((this.heading * 180) / Math.PI).toFixed(0)}°\n` +
+    return `monopatín: ${(Math.abs(this.speed) * 3.6).toFixed(0)} km/h · batería ${this.battery.toFixed(0)}% · rumbo ${((this.heading * 180) / Math.PI).toFixed(0)}°\n` +
       `entrada W${i.throttle} S${i.brake} dir${i.steer} turbo${i.turbo ? 1 : 0} · choques fuertes ${this.stats.hardCrashes} suaves ${this.stats.softBounces}\n` +
       `bordillos subidos ${this.stats.curbClimbs} rebotes ${this.stats.curbBounces} · último impacto ${this.stats.lastImpact.toFixed(1)} m/s`;
   }

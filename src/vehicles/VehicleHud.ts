@@ -1,7 +1,7 @@
 import { VehicleHud as HudData } from './Rideable';
 
 /**
- * HUD de vehículos (DOM): panel lateral con las teclas de subir/bajar (la de subir se ilumina solo
+ * HUD de vehículos (DOM): panel lateral con las teclas de subir/bajar (la de subir se muestra solo
  * cuando hay un vehículo cerca; la de bajar, solo montado) + velocímetro y batería al conducir.
  */
 export class VehicleHudView {
@@ -37,8 +37,10 @@ export class VehicleHudView {
 
   /** @param mountActive hay un vehículo al alcance y voy a pie; @param dismountActive voy montado */
   setActive(mountActive: boolean, dismountActive: boolean): void {
-    this.mountRow.classList.toggle('active', mountActive);
-    this.dismountRow.classList.toggle('active', dismountActive);
+    // cada botón aparece solo cuando sirve: «subir» únicamente cerca de un vehículo, «bajar» únicamente montado
+    this.mountRow.classList.toggle('hidden', !mountActive);
+    this.dismountRow.classList.toggle('hidden', !dismountActive);
+    this.mountRow.classList.add('active'); this.dismountRow.classList.add('active');
   }
 
   show(on: boolean, d?: HudData): void {

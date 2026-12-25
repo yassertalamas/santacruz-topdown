@@ -1,5 +1,5 @@
 /**
- * Parámetros de la patineta eléctrica. Unidades: metros, segundos, radianes; velocidades en m/s
+ * Parámetros del monopatín eléctrico (antes patineta; el nombre de la config se conserva). Unidades: metros, segundos, radianes; velocidades en m/s
  * (1 m/s = 3.6 km/h). Para referencia: a pie el camba camina a 4.5 m/s y corre a 9 m/s (32 km/h).
  */
 export const PATINETA = {
@@ -68,7 +68,7 @@ export const PATINETA = {
   },
 
   // ── modelo ──
-  deckLength: 1.1,
-  deckWidth: 0.26,
-  wheelRadius: 0.05,
+  deckLength: 1.2, // largo total del monopatín (de eje a eje de las ruedas + guardabarros)
+  deckWidth: 0.2,
+  wheelRadius: 0.1,
 } as const;
