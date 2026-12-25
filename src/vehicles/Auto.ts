@@ -8,17 +8,23 @@ import { CameraRig, RideInput, Rideable, VehicleHud } from './Rideable';
 import { Surface } from './Surface';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Qué vehículo es: el sedán del jugador por omisión, o cualquier auto o moto del tráfico que el jugador toma. */
+export interface EspecAuto { tipo: 'auto' | 'moto'; modelo: string; color: string; largo: number; ancho: number }
+export const ESPEC_PROPIO: EspecAuto = { tipo: 'auto', modelo: C.modelo, color: C.color, largo: C.largo, ancho: C.ancho };
+
 /** La carrocería se aproxima con tres círculos a lo largo del eje. */
-const RADIO = C.ancho / 2;
-const CIRCULOS = [-(C.largo / 2 - RADIO), 0, C.largo / 2 - RADIO];
+const radioDe = (e: EspecAuto) => e.ancho / 2;
+const circulosDe = (e: EspecAuto) => { const r = radioDe(e); return [-(e.largo / 2 - r), 0, e.largo / 2 - r]; };
 const PASO = 0.25;
 const DESVIOS = [0.05, -0.05, 0.1, -0.1, 0.17, -0.17];
+/** Una moto es más ágil que un auto: cierra más, acelera más y llega más rápido. */
+const MOTO = { batalla: 1.25, giroMax: 0.75, accel: 5.5, turboAccel: 8, maxSpeed: 13, turboSpeed: 18, interactRadius: 2.4 } as const;
 
 /** Centros de los círculos de un auto en (x, z) con rumbo `h`. */
-export function circulosAuto(x: number, z: number, h: number): [number, number][] {
-  return CIRCULOS.map((o) => [x + Math.sin(h) * o, z + Math.cos(h) * o]);
+export function circulosAuto(x: number, z: number, h: number, e: EspecAuto = ESPEC_PROPIO): [number, number][] {
+  return circulosDe(e).map((o) => [x + Math.sin(h) * o, z + Math.cos(h) * o]);
 }
-export const RADIO_AUTO = RADIO;
+export const RADIO_AUTO = radioDe(ESPEC_PROPIO);
 
 /** ¿(x, z) está en una calle peatonal? */
 export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number, margen = 0): boolean {
@@ -37,13 +43,15 @@ export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number
  * bolardos y vehículos, y frena solo ante las personas (no atropella).
  */
 export class Auto implements Rideable {
-  readonly id = 'auto';
-  readonly name = 'auto';
+  readonly id: string;
+  readonly name: string;
   readonly object = new THREE.Group();
   readonly seat = new THREE.Object3D();
   readonly seatYaw = 0;
-  readonly interactRadius = C.interactRadius;
-  readonly prompts = { mount: 'Subir al auto', dismount: 'Bajar del auto' };
+  readonly interactRadius: number;
+  readonly prompts: { mount: string; dismount: string };
+  /** Mientras alguien lo está tomando (animación del conductor): no se puede subir por proximidad. */
+  reservado = false;
 
   x: number;
   z: number;
@@ -62,15 +70,28 @@ export class Auto implements Rideable {
   private readonly ruedas: THREE.Object3D[] = [];
   private readonly delanteras: THREE.Object3D[] = [];
   private readonly luces: THREE.MeshBasicMaterial;
-  private readonly rect: Dinamico = { x: 0, z: 0, yaw: 0, hw: RADIO, hl: C.largo / 2 };
+  private readonly rect: Dinamico;
+  readonly radio: number;
+  private readonly batalla: number;
+  private readonly P: { giroMax: number; accel: number; turboAccel: number; maxSpeed: number; turboSpeed: number };
+  /** Altura del asiento (m) donde se sienta el conductor. */
+  private readonly asientoY: number;
 
-  constructor(private readonly world: CollisionWorld, private readonly surface: Surface, private readonly peatonales: readonly Peatonal[], x: number, z: number, heading: number) {
+  constructor(private readonly world: CollisionWorld, private readonly surface: Surface, private readonly peatonales: readonly Peatonal[], x: number, z: number, heading: number, readonly espec: EspecAuto = ESPEC_PROPIO) {
     this.x = x; this.z = z; this.heading = heading;
-    const g = modeloGeo(C.modelo);
+    const moto = espec.tipo === 'moto';
+    this.id = moto ? 'moto' : 'auto'; this.name = this.id;
+    this.radio = radioDe(espec);
+    this.batalla = moto ? MOTO.batalla : espec.largo * (C.batalla / C.largo);
+    this.P = moto ? MOTO : { giroMax: C.giroMax, accel: C.accel, turboAccel: C.turboAccel, maxSpeed: C.maxSpeed, turboSpeed: C.turboSpeed };
+    this.interactRadius = moto ? MOTO.interactRadius : C.interactRadius;
+    this.prompts = moto ? { mount: 'Subir a la moto', dismount: 'Bajar de la moto' } : { mount: 'Subir al auto', dismount: 'Bajar del auto' };
+    this.rect = { x: 0, z: 0, yaw: 0, hw: this.radio, hl: espec.largo / 2 };
+    const g = modeloGeo(espec.modelo);
     const lambert = (o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...o });
     const malla = (geo: THREE.BufferGeometry, m: THREE.Material, sombra = true) => { const x2 = new THREE.Mesh(geo, m); x2.castShadow = sombra; x2.receiveShadow = sombra; this.object.add(x2); return x2; };
     this.luces = new THREE.MeshBasicMaterial({ vertexColors: true });
-    malla(g.pintura, lambert({ color: C.color }));
+    malla(g.pintura, lambert({ color: espec.color }));
     malla(g.detalles, lambert());
     if (g.vidrio) malla(g.vidrio, lambert({ transparent: true, opacity: 0.38, depthWrite: false }), false).renderOrder = 2;
     malla(g.luces, this.luces, false);
@@ -85,8 +106,7 @@ export class Auto implements Rideable {
       this.ruedas.push(rueda);
       if (rz > 0) this.delanteras.push(giro);
     }
-    const [cx, , cz] = g.conductor!;
-    this.seat.position.set(cx, 0, cz - 0.15);
+    if (g.conductor) { const [cx, , cz] = g.conductor; this.seat.position.set(cx, 0, cz - 0.15); this.asientoY = 0.38; } else { this.seat.position.set(0, 0, g.jinete!.z - 0.05); this.asientoY = g.jinete!.y; }
     this.object.add(this.seat);
     this.syncObject();
   }
@@ -95,12 +115,12 @@ export class Auto implements Rideable {
   solido(): Dinamico { const r = this.rect; r.x = this.x; r.z = this.z; r.yaw = this.heading; return r; }
 
   canMount(px: number, pz: number): boolean {
-    return !this.ridden && Math.abs(this.speed) < 1.5 && Math.hypot(px - this.x, pz - this.z) <= this.interactRadius;
+    return !this.ridden && !this.reservado && Math.abs(this.speed) < 1.5 && Math.hypot(px - this.x, pz - this.z) <= this.interactRadius;
   }
   mount(): void { this.ridden = true; this.speed = 0; }
   dismount(): void { this.ridden = false; this.steer = 0; }
   consumeCrash(): null { return null; }
-  posarConductor(model: CambaModel): void { model.setSitting(true, 0.38, false); }
+  posarConductor(model: CambaModel): void { model.setSitting(true, this.asientoY, this.espec.tipo === 'moto'); }
 
   update(dtRaw: number, input: RideInput | null): void {
     const dt = Math.min(dtRaw, 0.05);
@@ -113,7 +133,7 @@ export class Auto implements Rideable {
       if (this.speed > 0.3) this.speed = Math.max(0, this.speed - C.brakeDecel * inp.brake * dt);
       else this.speed = Math.max(-C.reverseSpeed, this.speed - C.reverseAccel * dt);
     } else if (inp.throttle > 0) {
-      const cap = inp.turbo ? C.turboSpeed : C.maxSpeed, a = (inp.turbo ? C.turboAccel : C.accel) * inp.throttle;
+      const cap = inp.turbo ? this.P.turboSpeed : this.P.maxSpeed, a = (inp.turbo ? this.P.turboAccel : this.P.accel) * inp.throttle;
       this.speed = this.speed < cap ? Math.min(cap, this.speed + a * dt) : Math.max(cap, this.speed - C.coastDecel * 2 * dt);
     } else this.speed = acercar(this.speed, 0, C.coastDecel * dt);
 
@@ -127,7 +147,7 @@ export class Auto implements Rideable {
     this.syncObject();
   }
 
-  private anguloMax(): number { return C.giroMax / (1 + C.giroPorVelocidad * Math.abs(this.speed)); }
+  private anguloMax(): number { return this.P.giroMax / (1 + C.giroPorVelocidad * Math.abs(this.speed)); }
 
   /** Hueco (m) hasta la persona más próxima en la dirección de la marcha. */
   private huecoPersona(dir: number): number {
@@ -135,8 +155,8 @@ export class Auto implements Rideable {
     let hueco = Infinity;
     for (const p of this.gente()) {
       const dx = p.x - this.x, dz = p.z - this.z, delante = dx * fx + dz * fz;
-      if (delante <= 0 || delante > 30 || Math.abs(dx * fz - dz * fx) > RADIO + 0.45) continue;
-      hueco = Math.min(hueco, delante - C.largo / 2 - 0.35);
+      if (delante <= 0 || delante > 30 || Math.abs(dx * fz - dz * fx) > this.radio + 0.45) continue;
+      hueco = Math.min(hueco, delante - this.espec.largo / 2 - 0.35);
     }
     return hueco;
   }
@@ -152,7 +172,7 @@ export class Auto implements Rideable {
       avance = Math.min(Math.abs(this.speed) * dt, Math.max(0, hueco - 0.25));
     }
     if (avance <= 0) return;
-    const giro = -(Math.tan(this.steer * this.anguloMax()) / C.batalla) * dir; // rad por metro avanzado
+    const giro = -(Math.tan(this.steer * this.anguloMax()) / this.batalla) * dir; // rad por metro avanzado
     const n = Math.ceil(avance / PASO), ds = avance / n;
     this.world.sinExtra(() => {
       for (let i = 0; i < n; i++) {
@@ -181,7 +201,7 @@ export class Auto implements Rideable {
   /** Cuántas cosas estorban en esa pose: círculos que tocan algo, más salirse de la calzada o entrar a una peatonal. */
   estorbos(x: number, z: number, h: number): number {
     let n = 0;
-    for (const [cx, cz] of circulosAuto(x, z, h)) if (this.world.collides(cx, cz, RADIO)) n++;
+    for (const [cx, cz] of circulosAuto(x, z, h, this.espec)) if (this.world.collides(cx, cz, this.radio)) n++;
     if (!this.surface.isRoad(x, z) || enPeatonal(this.peatonales, x, z, 0.5)) n++;
     return n;
   }

@@ -30,7 +30,7 @@ const fail = (m: string) => { failed = true; console.error('FALLO:', m); };
 
 const player = { x: 0, z: 0, heading: 0, speed: 0, externalControl: false, eReserved: false, keys: new Set<string>(), model: new CambaModel() };
 const vendedores: Npc[] = [];
-const veh = { state: 'foot', nearby: null as object | null, enabled: true };
+const veh = { state: 'foot', nearby: null as object | null, enabled: true, get hayCerca() { return this.nearby !== null; } };
 const it = new Interacciones(player as unknown as PlayerController, () => veh as unknown as VehicleManager, world, lm.seats, () => vendedores);
 const correr = (s: number) => { for (let t = 0; t < s; t += 1 / 60) it.update(1 / 60); };
 

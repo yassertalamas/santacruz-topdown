@@ -53,6 +53,9 @@ export const DIALOGOS = {
   ],
   /** Lo que dice el vendedor cuando le comprás. */
   venta: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Con cuidado, que quema.', '¡Gracias, mi vida! Volvé cuando quieras.', 'Para vos, calentito, nomás.'],
+  /** El conductor al que le piden el vehículo: primero se sorprende y luego lo deja ir de buena manera. */
+  conductorSorpresa: ['¡Epa, epa! ¿Qué pasa?', '¡Ey! ¿Qué hacés, pues?', '¡Hermano, un momento!'],
+  conductorSeVa: ['Bueno, bueno… llevátelo nomás.', 'Ya pues, ahí está. Con cuidado.', 'Qué cosas, pues… ya me bajo.'],
   /** Venta de somó o raspadillo (bebida fría). */
   ventaFria: ['¡Ya mismito te sirvo!', 'Aquí tenés, pues. Bien heladito.', '¡Gracias, mi vida! Volvé cuando quieras.', 'Para vos, fresquito, nomás.'],
   lustrabotas: [

@@ -20,6 +20,13 @@ export class VehicleManager {
   nearby: Rideable | null = null;
   /** false mientras otra interacción (sentado, comprando) tiene al camba: no se puede subir a nada. */
   enabled = true;
+  /**
+   * Vehículos que no están en esta lista (los del tráfico): el juego dice cuál hay al alcance de (x, z) y qué hacer con E.
+   * El botón de subir aparece igual que con un vehículo propio, solo cuando hay uno cerca.
+   */
+  externo: ((x: number, z: number) => { label: string } | null) | null = null;
+  alTomarExterno: (() => void) | null = null;
+  cercaExterno: { label: string } | null = null;
   private readonly hud = new VehicleHudView();
   private readonly zone: THREE.LineLoop;
   private brakeT = 0;
@@ -46,6 +53,7 @@ export class VehicleManager {
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'KeyE' || e.repeat) return;
       if (this.state === 'foot' && this.nearby) this.mount(this.nearby);
+      else if (this.state === 'foot' && this.cercaExterno && this.enabled) this.alTomarExterno?.();
       else if (this.state === 'riding') this.requestDismount();
     });
   }
@@ -80,7 +88,8 @@ export class VehicleManager {
       if (v.canMount(this.player.x, this.player.z) && d < bd) { best = v; bd = d; }
     }
     this.nearby = best;
-    this.player.eReserved = best !== null;
+    this.cercaExterno = !best && this.enabled && this.externo ? this.externo(this.player.x, this.player.z) : null;
+    this.player.eReserved = best !== null || this.cercaExterno !== null;
     this.player.rig.extraDist = 0; this.player.rig.extraPitch = 0; this.player.rig.fov = 60; this.player.rig.followHeading = null;
   }
 
@@ -94,6 +103,18 @@ export class VehicleManager {
   }
 
   // ── subir ──
+  /** Sube al camba a un vehículo (también los que se suman después, como los del tráfico). */
+  subir(v: Rideable): void { this.mount(v); }
+
+  /** ¿Hay algún vehículo al alcance para subir (propio o del tráfico)? */
+  get hayCerca(): boolean { return this.nearby !== null || this.cercaExterno !== null; }
+
+  /** Quita un vehículo del juego (por ejemplo, el más viejo de los dejados en la calle). */
+  quitar(v: Rideable): void {
+    const i = this.vehicles.indexOf(v);
+    if (i >= 0 && v !== this.active) { this.vehicles.splice(i, 1); this.scene.remove(v.object); }
+  }
+
   private mount(v: Rideable): void {
     this.active = v; this.state = 'riding'; this.nearby = null;
     v.mount();
@@ -227,9 +248,9 @@ export class VehicleManager {
   // ── HUD y depuración ──
   private updateHud(debugOn: boolean): void {
     const v = this.active ?? this.nearby ?? this.vehicles[0];
-    if (v) this.hud.setLabels(v.prompts.mount, v.prompts.dismount);
+    if (v) this.hud.setLabels(this.cercaExterno && !this.nearby && !this.active ? this.cercaExterno.label : v.prompts.mount, v.prompts.dismount);
     const riding = this.state === 'riding' || this.state === 'braking';
-    this.hud.setActive(this.state === 'foot' && this.nearby !== null, this.state === 'riding');
+    this.hud.setActive(this.state === 'foot' && this.hayCerca, this.state === 'riding');
     this.hud.show(riding, riding ? this.active!.hud() : undefined);
     this.hud.message(this.state === 'falling' ? '¡Te caíste!' : this.state === 'braking' ? 'Frenando para bajar…' : null);
     this.zone.visible = debugOn;

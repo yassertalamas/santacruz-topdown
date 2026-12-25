@@ -24,6 +24,7 @@ import { Minimap } from './Minimap';
 import { MenuInicio } from './MenuInicio';
 import { esTactil, TouchControls } from './TouchControls';
 import { Auto, circulosAuto, enPeatonal, RADIO_AUTO } from '../vehicles/Auto';
+import { TomaVehiculo } from '../vehicles/TomaVehiculo';
 import { getPeatonales } from '../plaza/layout';
 import { Skateboard } from '../vehicles/Skateboard';
 import { Ciclo } from '../ambiente/Ciclo';
@@ -60,6 +61,9 @@ export class Game {
   /** Puntos de asiento de la plaza (para los NPCs). */
   seats: Seat[] = [];
   auto!: Auto;
+  /** El auto del jugador más los autos y motos que tomó del tráfico (los que dejó en la calle siguen siendo sólidos). */
+  autos: Auto[] = [];
+  toma!: TomaVehiculo;
   private sun!: THREE.DirectionalLight;
   private debug!: DebugOverlay;
   private minimap!: Minimap;
@@ -186,9 +190,10 @@ export class Game {
       const j = out[n++], J = this.npcs.jugador;
       j.x = this.player.x; j.z = this.player.z; j.r = 0.45; j.vx = J.vx * 0.9; j.vz = J.vz * 0.9; j.margen = 0.7;
       for (const b of this.vehicles.vehicles) {
-        if (b === this.vehicles.active && b !== this.auto) continue;
-        const puntos: [number, number][] = b === this.auto ? circulosAuto(b.x, b.z, b.heading) : [[b.x, b.z]];
-        for (const [x, z] of puntos) if (n < out.length) { const o = out[n++]; o.x = x; o.z = z; o.r = b === this.auto ? RADIO_AUTO : 0.3; o.vx = 0; o.vz = 0; o.margen = 0.25; }
+        const esAuto = b instanceof Auto;
+        if (b === this.vehicles.active && !esAuto) continue;
+        const puntos: [number, number][] = esAuto ? circulosAuto(b.x, b.z, b.heading, b.espec) : [[b.x, b.z]];
+        for (const [x, z] of puntos) if (n < out.length) { const o = out[n++]; o.x = x; o.z = z; o.r = esAuto ? b.radio : 0.3; o.vx = 0; o.vz = 0; o.margen = 0.25; }
       }
       return n;
     };
@@ -200,7 +205,15 @@ export class Game {
     this.auto = new Auto(this.world, this.surface, getPeatonales(), sitio.x, sitio.z, sitio.heading);
     this.auto.gente = () => this.npcs.npcs.filter((p) => p.activo);
     this.vehicles.añadir(this.auto);
-    this.world.setExtra([this.auto.solido()]);
+    this.autos = [this.auto];
+    this.world.setExtra(this.autos.map((a) => a.solido()));
+    // autos y motos del tráfico: se pueden tomar (el conductor baja de buena manera) y quedan donde se dejan
+    this.toma = new TomaVehiculo(this.player, this.vehicles, this.traffic, this.npcs, this.world, this.surface, getPeatonales(), () => this.npcs.npcs.filter((p) => p.activo));
+    this.toma.alCrear = (a) => this.autos.push(a);
+    this.toma.alQuitar = (a) => { this.autos = this.autos.filter((o) => o !== a); };
+    this.toma.alHablar = (n, texto) => this.globos.mostrar(n, texto);
+    this.vehicles.externo = (x, z) => this.toma.candidato(x, z);
+    this.vehicles.alTomarExterno = () => { const c = this.toma.candidato(this.player.x, this.player.z); if (c) this.toma.iniciar(c.vehiculo); };
     this.debug.addExtra(() => this.traffic.debugText(this.camera));
     for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     // noche: farolas de las calles (+ halos en las de la plaza) y ventanas encendidas
@@ -355,13 +368,13 @@ export class Game {
     const enMenu = this.menu.abierto; // con el menú abierto la ciudad vive, pero no corren el reloj ni el jugador
     const portada = enMenu && this.menu.titulo;
     if (!enMenu) this.vehicles.update(dt, this.debug.enabled);
-    this.world.setExtra([this.auto.solido()]);
+    this.world.setExtra(this.autos.map((a) => a.solido()));
     if (!enMenu) { this.interacciones.update(Math.min(dt, 0.05)); }
     this.accionEl.classList.toggle('hidden', !this.interacciones.aviso);
     if (this.interacciones.aviso) this.accionEl.innerHTML = `<kbd>E</kbd> ${this.interacciones.aviso}`;
     if (this.tactil) {
       const v = this.vehicles;
-      this.tactil.accion(v.state === 'riding' ? 'Bajar' : v.state === 'foot' && v.nearby ? v.nearby.prompts.mount : this.interacciones.aviso);
+      this.tactil.accion(v.state === 'riding' ? 'Bajar' : v.state === 'foot' && v.hayCerca ? (v.nearby?.prompts.mount ?? v.cercaExterno!.label) : this.interacciones.aviso);
     }
     const bs = `Bs ${this.interacciones.dinero}`;
     if (this.dineroEl.textContent !== bs) this.dineroEl.textContent = bs;
@@ -388,6 +401,7 @@ export class Game {
     this.audio.niveles.grillos = A.grillosNoche * est.noche;
     this.traffic.update(dt);
     this.npcs.update(dt, { x: this.player.x, z: this.player.z, montado: this.vehicles.active !== null });
+    if (!enMenu) this.toma.update(Math.min(dt, 0.05));
 
     // El sol (y su frustum de sombras) sigue al jugador (o a lo que muestra el menú).
     const { x, z } = portada ? this.menu.encuadrar(dt, this.camera) : this.player;

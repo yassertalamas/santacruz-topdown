@@ -128,6 +128,30 @@ export class TrafficManager {
     }
   }
 
+  /**
+   * El vehículo del tráfico al alcance de (px, pz) que se puede tomar: a menos de `alcance` m de su carrocería y yendo a
+   * menos de `vMax` m/s (parado o despacio). Devuelve el más cercano o null.
+   */
+  tomable(px: number, pz: number, alcance: number, vMax: number): Vehiculo | null {
+    let mejor: Vehiculo | null = null, md = alcance;
+    for (const v of this.vehiculos) {
+      if (v.v > vMax) continue;
+      const dx = px - v.x, dz = pz - v.z, s = Math.sin(v.yaw), c = Math.cos(v.yaw);
+      const lz = dx * s + dz * c, lx = dx * c - dz * s; // coordenadas en el marco del vehículo
+      const d = Math.hypot(Math.max(0, Math.abs(lx) - v.ancho / 2), Math.max(0, Math.abs(lz) - v.largo / 2));
+      if (d < md) { md = d; mejor = v; }
+    }
+    return mejor;
+  }
+
+  /** Saca un vehículo del tráfico (el jugador lo tomó): deja de simularse y de dibujarse. */
+  retirar(v: Vehiculo): void {
+    v.activo = false;
+    const l = this.porCarril.get(v.carril); if (l && l.includes(v)) l.splice(l.indexOf(v), 1);
+    const i = this.vehiculos.indexOf(v); if (i >= 0) this.vehiculos.splice(i, 1);
+    if (v.cambioA) { const l2 = this.porCarril.get(v.cambioA); if (l2 && l2.includes(v)) l2.splice(l2.indexOf(v), 1); }
+  }
+
   contar(tipo: TipoVehiculo): number { let n = 0; for (const v of this.vehiculos) if (v.tipo === tipo) n++; return n; }
 
   /** Rellena las calles con vehículos ya en marcha, repartidos a lo largo de los carriles. */

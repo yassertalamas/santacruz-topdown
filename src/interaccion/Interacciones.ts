@@ -58,7 +58,7 @@ export class Interacciones {
     const v = this.vehiculos();
     if (v.state !== 'foot') return;
     if (this.estado === 'sentado') { this.levantarse(); return; }
-    if (this.estado !== 'libre' || v.nearby) return;
+    if (this.estado !== 'libre' || v.hayCerca) return;
     if (this.vendedor) { if (this.dinero >= PRODUCTOS[this.vendedor.producto].precio) this.comprar(this.vendedor); } else if (this.puesto) this.comprarEnPuesto(this.puesto); else if (this.conversador) this.hablar(this.conversador); else if (this.cercano) this.sentarse(this.cercano);
   }
 
@@ -149,7 +149,7 @@ export class Interacciones {
     this.hablaT -= dt;
     this.beber(dt);
     if (this.estado === 'libre') {
-      const libre = v.state === 'foot' && !v.nearby;
+      const libre = v.state === 'foot' && !v.hayCerca;
       const vend = libre ? this.vendedorCercano() : null;
       this.vendedor = vend && this.sorbos === 0 ? vend : null;
       this.puesto = libre && !this.vendedor && this.sorbos === 0

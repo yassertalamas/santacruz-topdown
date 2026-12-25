@@ -194,6 +194,23 @@ export class NpcManager implements Mundo {
     }
   }
 
+  /** Crea al conductor de un vehículo que el jugador va a tomar: sentado dentro, quieto hasta que `soltarConductor` lo deja ir. */
+  crearConductor(x: number, z: number, yaw: number, look: NpcLook = lookAleatorio(this.rng, { anciano: false })): Npc | null {
+    const n = this.crear('paseante', look, x, z, yaw);
+    if (!n) return null;
+    n.vida = Infinity; n.parado(600); n.nota = 'conductor (animación)';
+    return n;
+  }
+
+  /** El conductor ya está en la calle: pasa a ser un peatón más y se aleja de la plaza. */
+  soltarConductor(n: Npc): void {
+    n.seat = null; n.sit = 0; n.gesticula = false;
+    n.vida = 0; n.parado(0.2); n.nota = 'se aleja del vehículo';
+  }
+
+  /** Punto transitable (para peatones) más cercano a (x, z), si lo hay. */
+  puntoPeaton(x: number, z: number): [number, number] | null { return this.nav.puntoTransitable(x, z); }
+
   private pensarVendedor(v: Npc): void {
     const V = PLAZA.npc.venta;
     if (v.cliente) { v.parado(2); return; }

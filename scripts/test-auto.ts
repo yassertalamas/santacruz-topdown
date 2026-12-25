@@ -45,6 +45,35 @@ console.log(`conducción: ${salidas.length} salidas, ${metros.toFixed(0)} m, fra
 if (salidas.length < 40 || metros < 3000) fail('se condujo muy poco');
 if (malas) fail('el auto se metió en un edificio o se salió de la calzada');
 
+// 1b. cualquier auto o moto del tráfico se puede conducir sin meterse en edificios ni salirse de la calzada
+{
+  const especs = [
+    { tipo: 'auto', modelo: 'pickup', color: '#a8201a', largo: 5.2, ancho: 1.9 },
+    { tipo: 'auto', modelo: 'hatchback', color: '#1f4e8c', largo: 3.9, ancho: 1.7 },
+    { tipo: 'moto', modelo: 'scooter', color: '#e38b1d', largo: 1.75, ancho: 0.65 },
+    { tipo: 'moto', modelo: 'trabajo', color: '#2f7a46', largo: 2.1, ancho: 0.75 },
+  ] as const;
+  let m2 = 0, fuera = 0, n = 0;
+  for (const e of especs) {
+    for (const s2 of salidas.slice(0, 20)) {
+      if (!circulosAuto(s2.x, s2.z, s2.heading, e).every(([x, z]) => !world.collides(x, z, e.ancho / 2))) continue;
+      const v = new Auto(world, surface, [], s2.x, s2.z, s2.heading, e);
+      v.mount(); n++;
+      let inp = input({ throttle: 1 });
+      for (let i = 0; i < 900; i++) {
+        if (i % 60 === 0) inp = input({ throttle: 1, steer: Math.floor(rnd() * 3) - 1, turbo: rnd() < 0.3 });
+        const x = v.x, z = v.z;
+        v.update(1 / 60, inp);
+        m2 += Math.hypot(v.x - x, v.z - z);
+        if (v.estorbos(v.x, v.z, v.heading) > 0) fuera++;
+      }
+    }
+  }
+  console.log(`otros vehículos (autos y motos del tráfico): ${n} recorridos, ${m2.toFixed(0)} m, frames fuera de sitio: ${fuera}`);
+  if (n < 20 || m2 < 1000) fail('se condujo muy poco con los otros modelos');
+  if (fuera) fail('un auto o moto del tráfico se metió en un edificio o salió de la calzada');
+}
+
 // 2. personas: en un tramo recto y largo
 let probadas = 0, tocadas = 0;
 for (const s of salidas) {
