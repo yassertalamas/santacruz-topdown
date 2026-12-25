@@ -29,8 +29,15 @@ export const RADIO_AUTO = radioDe(ESPEC_PROPIO);
 
 /** ¿(x, z) está dentro de la plaza? Ahí los vehículos pueden entrar (siguen chocando con edificios, árboles y mobiliario). */
 function enPlaza(x: number, z: number): boolean {
-  try { return getPlazaLayout().inPlaza(x, z); } catch { return false; }
+  try {
+    const L = getPlazaLayout();
+    if (L.inPlaza(x, z)) return true;
+    // franja de acera pegada a la plaza (unos 7 m): es el paso entre la calzada y la plaza
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; if (L.inPlaza(x + Math.cos(a) * ACERA_PLAZA, z + Math.sin(a) * ACERA_PLAZA)) return true; }
+    return false;
+  } catch { return false; }
 }
+const ACERA_PLAZA = 7;
 
 /** ¿(x, z) está en una calle peatonal? */
 export function enPeatonal(peatonales: readonly Peatonal[], x: number, z: number, margen = 0): boolean {
