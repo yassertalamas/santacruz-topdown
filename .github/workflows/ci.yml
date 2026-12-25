@@ -23,4 +23,5 @@ jobs:
       - run: npm run test:dialogos
       - run: npm run test:palomas
       - run: npm run test:feria
+      - run: npm run test:fachadas
       - run: npm run build

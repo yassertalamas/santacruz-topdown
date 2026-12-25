@@ -95,6 +95,7 @@ export class Game {
   private ambient!: THREE.AmbientLight;
   private farolas!: Farolas;
   private ventanas!: Ventanas;
+  edificios!: ReturnType<typeof createBuildings>;
   private lucesReales!: LucesReales;
   private relojEl = document.getElementById('reloj')!;
   private relojT = 0;
@@ -139,11 +140,12 @@ export class Game {
     const map = this.map;
 
     const lm = createLandmarks(map);
-    this.scene.add(createGround(map), createRoads(map.roads), createBuildings(map.buildings, lm.replaced), lm.group, createPlazaLabel(map));
+    this.edificios = createBuildings(map, lm.propios);
+    this.scene.add(createGround(map), createRoads(map.roads), this.edificios.group, lm.group, createPlazaLabel(map));
 
     // calles con tráfico (carriles) y calles peatonales con sus cruces y bolardos
     const red = crearRed(map, PLAZA.monumento);
-    const base = [...solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), ...lm.solids];
+    const base = [...solidsFromBuildings(map.buildings, (b) => lm.heights.get(b.id) ?? buildingHeight(b)), ...lm.solids, ...this.edificios.solids];
     const previo = new CollisionWorld(base, map.width, map.height); // para elegir dónde caben los cruces (acera libre a ambos lados)
     const calles = crearPeatonales(map, red, (x, z, r) => !previo.collides(x, z, r));
     registrarPeatonales(calles.peatonales);
@@ -228,7 +230,7 @@ export class Game {
     for (const v of this.traffic.debug.objetos) { this.scene.add(v); this.debug.addVisual(v); }
     // noche: farolas de las calles (+ halos en las de la plaza) y ventanas encendidas
     this.farolas = new Farolas(puntosFarolas(map, PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0.4) && !this.surface.isRoad(x, z)), FAROLAS_PLAZA);
-    this.ventanas = new Ventanas(map.buildings, lm.replaced, (b) => lm.heights.get(b.id) ?? buildingHeight(b), PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0));
+    this.ventanas = new Ventanas(this.edificios.ventanas, PLAZA.monumento, (x, z) => !this.world.collides(x, z, 0));
     this.scene.add(this.farolas.group, this.ventanas.mesh);
     // palomas: bandadas repartidas por la plaza (en suelo libre) y el atrio de la Catedral
     const libre = (x: number, z: number) => !this.world.collides(x, z, 0.3) && !this.surface.isRoad(x, z);
@@ -430,6 +432,7 @@ export class Game {
       this.streetEl.textContent = this.street.nearest(x, z, 40) ?? '—';
     }
 
+    this.edificios.actualizar(x, z);
     this.minimap.update(x, z, this.player.viewYaw, this.vehicles.markers());
     this.debug.update(dt, x, z, this.player.speed, this.renderer);
     this.renderer.render(this.scene, this.camera);

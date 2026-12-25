@@ -16,6 +16,7 @@ import { PLAZA } from '../config/plaza';
 import { createMobiliario } from '../plaza/mobiliario';
 import { Seat } from '../plaza/layout';
 import { Solid } from '../physics/CollisionWorld';
+import type { Propio } from '../world/fachadas/generar';
 
 /** Edificios modelados a mano (el resto del mapa se extruye genéricamente). */
 const LANDMARKS: Landmark[] = [catedral, casaCultura, casaGobierno, clubSocial, shoppingBolivar, edificioArgentina, manzanaUno, ...minorLandmarks];
@@ -24,6 +25,8 @@ export interface LandmarkSet {
   group: THREE.Group;
   /** ids OSM que ya no deben extruirse de forma genérica */
   replaced: Set<number>;
+  /** lo que cada edificio modelado ya trae vestido (para el generador de fachadas) */
+  propios: Map<number, Propio>;
   /** altura de cada landmark (m), para la cámara */
   heights: Map<number, number>;
   /** Colisión extra de la plaza: troncos y mobiliario. */
@@ -42,6 +45,7 @@ export function createLandmarks(map: MapData): LandmarkSet {
   const group = new THREE.Group();
   const replaced = new Set<number>();
   const heights = new Map<number, number>();
+  const propios = new Map<number, Propio>();
   const extra: Solid[] = [];
   for (const lm of LANDMARKS) {
     const b = byId.get(lm.id);
@@ -49,6 +53,7 @@ export function createLandmarks(map: MapData): LandmarkSet {
     try {
       group.add(lm.build(b, ctx));
       replaced.add(lm.id); heights.set(lm.id, lm.height);
+      propios.set(lm.id, lm.propio?.(b, ctx) ?? { completo: true });
       if (lm.solids) extra.push(...lm.solids(b));
     } catch (e) {
       console.warn(`[landmarks] fallo al construir ${lm.name}`, e);
@@ -70,5 +75,5 @@ export function createLandmarks(map: MapData): LandmarkSet {
     feria = createFeria(map);
     if (feria) { group.add(feria.group); solids = [...solids, ...feria.solids]; }
   } catch (e) { console.warn('[landmarks] fallo al construir la feria', e); }
-  return { group, replaced, heights, solids, seats, puestos, feria };
+  return { group, replaced, propios, heights, solids, seats, puestos, feria };
 }

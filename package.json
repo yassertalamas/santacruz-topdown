@@ -21,7 +21,8 @@
     "test:tactil": "tsx scripts/test-tactil.ts",
     "test:dialogos": "tsx scripts/test-dialogos.ts",
     "test:palomas": "tsx scripts/test-palomas.ts",
-    "test:feria": "tsx scripts/test-feria.ts"
+    "test:feria": "tsx scripts/test-feria.ts",
+    "test:fachadas": "tsx scripts/test-fachadas.ts"
   },
   "dependencies": {
     "phaser": "^4.3.0",

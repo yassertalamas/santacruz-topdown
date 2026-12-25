@@ -56,6 +56,7 @@ export function facadeBuilding(cfg: FacadeCfg): Landmark {
     id: cfg.id,
     name: cfg.name,
     height: cfg.height + (cfg.centerTower?.rise ?? 0) + (cfg.tileRoof?.rise ?? 0),
+    propio: (b, ctx) => ({ frentes: [plazaFace(b, ctx)], muro: cfg.wall, adorno: cfg.trim, altura: cfg.height }),
     build(b: Building, ctx: Ctx): THREE.Object3D {
       const g = new THREE.Group();
       const f = plazaFace(b, ctx);

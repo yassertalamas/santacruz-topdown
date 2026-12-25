@@ -32,6 +32,7 @@ export const casaCultura: Landmark = {
   id: ID,
   name: 'Casa Municipal de Cultura Raúl Otero Reiche',
   height: H,
+  propio: (b, ctx) => ({ frentes: [plazaFace(b, ctx)], muro: C.pared, adorno: C.adorno, altura: H - 1.9 }),
   build(b: Building, ctx: Ctx): THREE.Object3D {
     const root = new THREE.Group();
     const f: Face = plazaFace(b, ctx);

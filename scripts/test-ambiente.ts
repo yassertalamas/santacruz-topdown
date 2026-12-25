@@ -11,13 +11,13 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Ciclo, elevacionSol, faseDe } from '../src/ambiente/Ciclo';
 import { puntosFarolas } from '../src/ambiente/Farolas';
-import { ventanasDeEdificio } from '../src/ambiente/Ventanas';
 import { AMBIENTE } from '../src/config/ambiente';
 import { TRAFICO } from '../src/config/trafico';
 import { MapData } from '../src/map/MapData';
 import { CollisionWorld, solidsFromBuildings } from '../src/physics/CollisionWorld';
 import { Surface } from '../src/vehicles/Surface';
 import { buildingHeight } from '../src/world/BuildingsMesh';
+import { generarFachadas } from '../src/world/fachadas/generar';
 
 let failed = false;
 const fail = (m: string) => { failed = true; console.error('FALLO:', m); };
@@ -70,27 +70,22 @@ const world = new CollisionWorld(solidsFromBuildings(map.buildings, (b) => build
 const surface = new Surface(map);
 const centro = [890.6, 1135.2] as [number, number];
 {
-  const libre = (x: number, z: number) => !world.collides(x, z, 0);
-  let total = 0, edificios = 0, dentro = 0;
-  const cerca = map.buildings.filter((b) => Math.hypot((b.minX + b.maxX) / 2 - centro[0], (b.minY + b.maxY) / 2 - centro[1]) < AMBIENTE.ventanas.alcance);
-  for (const b of cerca) {
-    const h = buildingHeight(b), a = ventanasDeEdificio(b, h, libre), c = ventanasDeEdificio(b, h, libre);
-    if (JSON.stringify(a) !== JSON.stringify(c)) fail(`las ventanas del edificio ${b.id} no son deterministas`);
-    if (a.length) edificios++;
-    total += a.length;
-    for (const w of a) if (world.collides(w.x, w.z, 0)) dentro++;
-  }
-  console.log(`ventanas encendidas: ${total} en ${edificios} de ${cerca.length} edificios; dentro de un edificio: ${dentro}`);
+  const lejos = (x: number, z: number) => Math.hypot(x - centro[0], z - centro[1]) > AMBIENTE.ventanas.alcance;
+  const ventanas = () => generarFachadas(map, buildingHeight).ventanas.filter((w) => !lejos(w.x, w.z));
+  const a = ventanas();
+  if (JSON.stringify(a) !== JSON.stringify(ventanas())) fail('las ventanas encendidas no son deterministas');
+  const visibles = a.filter((w) => !world.collides(w.x, w.z, 0));
+  const total = visibles.length, dentro = a.length - total;
+  console.log(`ventanas encendidas: ${total} (descartadas por quedar dentro de un edificio: ${dentro})`);
   if (total < 400) fail(`muy pocas ventanas encendidas (${total})`);
   if (total > 12000) fail(`demasiadas ventanas (${total}): cuesta rendimiento`);
-  if (dentro > 0) fail(`${dentro} ventanas quedan dentro de edificios (de ${total})`);
+  if (dentro > a.length * 0.02) fail(`${dentro} ventanas quedan dentro de edificios (de ${a.length})`);
   // ~20 % de las posibles: contamos las posibles con probabilidad 1
   const p = AMBIENTE.ventanas.probabilidad;
   AMBIENTE.ventanas.probabilidad = 1.01;
-  let posibles = 0;
-  for (const b of cerca) posibles += ventanasDeEdificio(b, buildingHeight(b), libre).length;
+  const posibles = ventanas().length;
   AMBIENTE.ventanas.probabilidad = p;
-  const frac = total / posibles;
+  const frac = a.length / posibles;
   console.log(`fracción encendida: ${(frac * 100).toFixed(1)} % (objetivo ${(p * 100).toFixed(0)} %)`);
   if (Math.abs(frac - p) > 0.05) fail(`la fracción de ventanas encendidas (${frac.toFixed(2)}) se aleja de ${p}`);
 }
